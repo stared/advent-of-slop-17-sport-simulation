@@ -69,7 +69,7 @@ $('#app').innerHTML = `
   <div class="legend">${Object.keys(layers)
     .map(
       (l, i) =>
-        `<button style="--key:${['#ffcc6c', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
+        `<button style="--key:${['#358eff', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
     )
     .join('')}</div>
   <details id="physics"><summary>${icon('M2 18c5 0 5-12 9-12s3 9 6 9 3-6 5-6')}Inertia &amp; torque ${chevron}</summary>
@@ -82,7 +82,7 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
-<p>Gold follows the spine from the sacrum to the base of the skull. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
+<p>The blue spine shows 24 stylized vertebrae and the sacrum. The gold axis marks the direction of rotation or bending used in the graphs. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
 <h3>Reading the curves</h3>
 <p>Inertia measures how far mass sits from the gold axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>

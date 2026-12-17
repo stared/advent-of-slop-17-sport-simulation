@@ -24,6 +24,14 @@ try {
       await page.screenshot({ path: '/tmp/zouk-' + name + '.png', fullPage: true })
   }
   await capture('start')
+  if (process.argv.includes('--study')) {
+    const body = page.getByRole('button', { name: 'Body', exact: true })
+    await body.click()
+    await page.selectOption('#view', '2')
+    await capture('spine')
+    await page.selectOption('#view', '0')
+    await body.click()
+  }
   if (process.argv.includes('--preview')) {
     // Photograph the live scene with the title legible even at thumbnail size.
     const trails = page.getByRole('button', { name: 'Trails', exact: true })
@@ -71,6 +79,19 @@ try {
     await show(name)
     assert.equal(await page.innerText('aside h2'), name)
     console.log(name, await page.evaluate(() => document.body.scrollHeight))
+  }
+  if (process.argv.includes('--study')) {
+    for (const figure of ['Rau', 'Body roll']) {
+      await show(figure)
+      await page.click('#physics summary')
+      const box = await page.locator('.graph svg').first().boundingBox()
+      for (let i = 0; i < 12; i++) {
+        await page.mouse.click(box.x + (box.width * i) / 12 + 1, box.y + 22)
+        await page.waitForTimeout(70)
+        await page.locator('section').screenshot({ path: '/tmp/' + figure.split(' ')[0] + '-' + i + '.png' })
+      }
+      await page.click('#physics summary')
+    }
   }
   await show('Snake')
   assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Head', 'Ribs', 'Hips'])

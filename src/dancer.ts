@@ -11,6 +11,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { surfaceLights } from './points'
+import { makeSpine } from './spine'
 import { makeAxis, makeTrails } from './guides'
 import { makeHair } from './hair'
 import meshUrl from './dancer.bin?url'
@@ -57,6 +58,9 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const mask = new Mesh(surface, new MeshBasicMaterial({ colorWrite: false }))
   mask.frustumCulled = false
   mask.renderOrder = -1
+  renderer.setClearColor(0, 0)
+  renderer.autoClear = false
+  const spine = makeSpine()
   const axis = makeAxis()
   const trails = makeTrails()
   const hair = makeHair()
@@ -176,6 +180,13 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     if (layers.Axis) axis.move(pose, eye.position.clone().sub(centre).normalize())
     trails.cloud.visible = layers.Trails
     if (layers.Trails) trails.move(paths, t, body.scale.value)
+    renderer.clear()
     renderer.render(scene, eye)
+    if (layers.Spine) {
+      // An independent depth pass keeps bone relief visible through the cloud.
+      spine.move(pose)
+      renderer.clearDepth()
+      renderer.render(spine.scene, eye)
+    }
   }
 }

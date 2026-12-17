@@ -67,20 +67,21 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.fill()
   }
   // Diffuse pool of light shows which foot bears the weight.
-  for (const l of p.limbs) {
-    const [x, y] = xy(new V(l.ball.x, 0, l.ball.z))
-    c.save()
-    c.translate(x, y)
-    c.scale(1, Math.max(0.15, Math.sin(camera.pitch)))
-    const width = k * (0.12 + 0.09 * l.load)
-    const glow = c.createRadialGradient(0, 0, 0, 0, 0, width)
-    glow.addColorStop(0, 'rgba(255,215,146,' + (0.06 + 0.7 * l.load) + ')')
-    glow.addColorStop(0.38, 'rgba(235,163,105,' + (0.03 + 0.25 * l.load) + ')')
-    glow.addColorStop(1, 'rgba(235,163,105,0)')
-    c.fillStyle = glow
-    c.fillRect(-width, -width, width * 2, width * 2)
-    c.restore()
-  }
+  if (layers.Body)
+    for (const l of p.limbs) {
+      const [x, y] = xy(new V(l.ball.x, 0, l.ball.z))
+      c.save()
+      c.translate(x, y)
+      c.scale(1, Math.max(0.15, Math.sin(camera.pitch)))
+      const width = k * (0.12 + 0.09 * l.load)
+      const glow = c.createRadialGradient(0, 0, 0, 0, 0, width)
+      glow.addColorStop(0, 'rgba(255,215,146,' + (0.06 + 0.7 * l.load) + ')')
+      glow.addColorStop(0.38, 'rgba(235,163,105,' + (0.03 + 0.25 * l.load) + ')')
+      glow.addColorStop(1, 'rgba(235,163,105,0)')
+      c.fillStyle = glow
+      c.fillRect(-width, -width, width * 2, width * 2)
+      c.restore()
+    }
   if (!dancer && layers.Trails)
     paths.forEach((path, j) => {
       line(path, '#fa91bd55')
@@ -134,31 +135,19 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.restore()
   }
   if (layers.Spine) {
-    if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#ffcb704d', 1.3)
-    if (!layers.Body) {
-      line(
-        p.limbs.map((l) => l.shoulder),
-        '#ffd688bc',
-        1.6,
-      )
-      line(
-        p.limbs.map((l) => l.hip),
-        '#ffd688bc',
-        1.6,
-      )
-      const sternum = p.spine[12]!
-      line([sternum, new V(0, 0, 0.135).applyQuaternion(p.frames[12]!).add(sternum)], '#ffd688', 1.6)
+    if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#5cadff52', 1.3)
+    if (!dancer) {
+      c.shadowBlur = 8
+      c.shadowColor = '#0077ff'
+      line(p.spine, '#429afa', 2.2)
+      for (const v of p.spine) {
+        dot(v, 2.7, '#0070ff')
+        dot(v, 2, '#91d6ff')
+      }
+      dot(pivot, 4.1, '#0070ff')
+      dot(pivot, 2.2, '#91d6ff')
+      c.shadowBlur = 0
     }
-    c.shadowBlur = 8
-    c.shadowColor = '#ffad43'
-    line(p.spine, '#ffbd67', 2.2)
-    for (const v of p.spine) {
-      dot(v, 2.7, '#eca854')
-      dot(v, 2, '#fff3c9')
-    }
-    dot(pivot, 4.1, '#ffcd68')
-    dot(pivot, 2.2, '#fffbea')
-    c.shadowBlur = 0
   }
   for (const [j, v] of tracked.entries()) {
     if (layers.Trails || highlight === j) {

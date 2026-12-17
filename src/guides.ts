@@ -25,7 +25,11 @@ export function makeAxis() {
     new MeshBasicMaterial({ color: 0xffedac }),
   )
   const tip = new Mesh(new ConeGeometry(0.019, 0.052, 24), gold)
-  const collar = new Mesh(new TorusGeometry(0.044, 0.0038, 8, 48), gold)
+  const collar = new Mesh(
+    new TorusGeometry(0.066, 0.0045, 8, 48),
+    new MeshBasicMaterial({ color: 0xffc15d, transparent: true, depthWrite: false }),
+  )
+  collar.renderOrder = 5
   collar.rotation.x = Math.PI / 2
   const halo = new Mesh(
     new CylinderGeometry(0.052, 0.052, 1, 48, 1, true),
@@ -60,7 +64,7 @@ export function makeAxis() {
     core.scale.y = halo.scale.y = positive + negative - 0.04
     core.position.y = halo.position.y = (positive - negative - 0.04) / 2
     tip.position.y = positive - 0.026
-    collar.position.y = positive - 0.065
+    collar.position.y = p.axis.dot(direction) > 0 ? positive - 0.065 : -negative + 0.065
     collar.visible = projected < 0.28
     halo.visible = projected > 0.02
   }
