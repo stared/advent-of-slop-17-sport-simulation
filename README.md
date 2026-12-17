@@ -16,7 +16,9 @@ The hair has 288 tapered strands that interpolate between 23 simulated chains of
 
 ## Anatomy review
 
-The [review sheets](./public/review.pdf) show each figure from the front and side with a close view of the back. Click any pose to open the corresponding time and camera angle in the live model. The sheets separate questions about body shape from questions about motion. Review by an anatomist is pending.
+The [illustrated comparison](./public/visual-study.pdf) puts the glowing dancer beside plain shaded views of the same poses and OpenStax anatomy drawings. It covers all six figures as of `e62e329`. Page one marks the earlier crease and the smaller corner that remains at the outer hip in Snake and Tree. These are visual observations made from rendered frames.
+
+The [review sheets](./public/review.pdf) show each figure from the front and side with a close view of the back. Click any pose to open the corresponding time and camera angle in the live model.
 
 The original sideways wave could change direction by 27° between the pelvis and first 39 mm of back at the default settings. This compressed the waist into a visible ledge. Those two frames now align. The mesh also blends thigh movement into the pelvis so a bent leg has less influence on the waist. The checks below cover geometry and timing. They cannot establish whether the pose is natural for a dancer or whether the assumed foot loads would balance the body.
 
@@ -26,6 +28,7 @@ The original sideways wave could change direction by 27° between the pelvis and
 - Turn studies from [Julinha](https://www.youtube.com/watch?v=woqKd7WHojg), [Helen Avelar](https://www.youtube.com/watch?v=NX30io-5lx8&t=60s) and [Salka & Phillip](https://www.youtube.com/watch?v=pENXh2wFeGk). [Rau / Elástico tutorial](https://www.youtube.com/watch?v=LDC2pP3eJts&t=432s) for the in-place sequence.
 - The dancer mesh in `src/dancer.bin` uses adapted [MakeHuman MPFB geometry, adult proportions and rig weights](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data) under [CC0](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.ASSETS.md). Glowing points follow the connected mesh as it moves. The choreography, point rendering and loose hair are procedural. No footage or audio is embedded.
 - The stylized vertebrae follow the diagrams in [OpenStax Anatomy and Physiology 2e](https://openstax.org/books/anatomy-and-physiology-2e/pages/7-3-the-vertebral-column).
+- The illustrated comparison reproduces OpenStax College’s [vertebral column](https://commons.wikimedia.org/wiki/File:715_Vertebral_Column.jpg) and [pelvis](https://commons.wikimedia.org/wiki/File:807_Pelvis.jpg) under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and a detail of OpenStax’s [muscle diagram](https://commons.wikimedia.org/wiki/File:1105_Anterior_and_Posterior_Views_of_Muscles.jpg) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Hip and lumbar coordination during side bending](https://pubmed.ncbi.nlm.nih.gov/27630428/) and [motion at individual lumbar levels](https://pubmed.ncbi.nlm.nih.gov/19301040/) informed the checks for concentrated bends. The model's link angles are animation parameters. Neither study measured Zouk.
 - [Three.js](https://threejs.org/) for 3D math and WebGL, with [Fraunces](https://fontsource.org/fonts/fraunces) and [Manrope](https://fontsource.org/fonts/manrope) hosted locally.
 
