@@ -6,8 +6,8 @@ export const turnSweep = Math.PI * 1.58
 export const pelvicRadius = 0.073
 export const pelvicSweep = Math.PI * 0.56
 
-// The straight reference passes through the origin used by measure().
-// The arrow indicates angular direction. Its radius is purely graphical.
+// Only turns get a shaft. A wave's measurement axis through the sacrum
+// is a convention for the plots, not a pivot constraining the dancer.
 export function guide(p: Pose, direction?: V) {
   const turn = settings.figure < 2
   const tilt = settings.figure === 1
@@ -16,8 +16,8 @@ export function guide(p: Pose, direction?: V) {
   // extended arms more space without moving the arrow as a hand rises.
   const height = tilt ? 1 + 0.25 * settings.reach ** 2 : 0.64
   const center = p.origin.clone().addScaledVector(axis, turn ? height : 0)
-  const start = p.origin.clone().addScaledVector(axis, tilt ? 0 : -0.54)
-  const end = p.origin.clone().addScaledVector(axis, turn ? height - 0.092 : 0.54)
+  const start = p.origin.clone().addScaledVector(axis, turn && !tilt ? -0.54 : 0)
+  const end = p.origin.clone().addScaledVector(axis, turn ? height - 0.092 : 0)
 
   // The tip follows the chest's forward direction around the axis.
   // This includes the upper body's lag relative to the stepping feet.

@@ -1,11 +1,11 @@
 import { Vector3 as V } from 'three'
-import { pose, ribs, settings, tau, type Pose } from './model'
+import { pose, ribs, settings, tau, trailSpan, type Pose } from './model'
 import { spineSamples } from './spine'
 import { guide, pelvicSweep, turnRadius, turnSweep } from './axis'
 import type { makeDancer } from './dancer'
 
 export const camera = { yaw: -0.38, pitch: 0.12, zoom: 1 }
-export const layers = { Spine: true, Axis: true, Trails: false, Body: true }
+export const layers = { Spine: true, Axis: true, 'Pelvic tilt': false, Trails: false, Body: true }
 let paths: V[][] = []
 let snapshots: V[][] = []
 let overhead = 0
@@ -43,7 +43,7 @@ export async function prepare(canvas: HTMLCanvasElement) {
   const rig = await import('./dancer')
   dancer = await rig.makeDancer(canvas)
 }
-export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: number) {
+export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: boolean, focus?: number) {
   const { pivot } = p
   const tracked = landmarks(p)
   const w = canvas.clientWidth,
@@ -96,23 +96,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.fillRect(-width, -width, width * 2, width * 2)
       c.restore()
     }
-  function drawTrails() {
-    c.save()
-    c.lineCap = 'round'
-    paths.forEach((path, j) => {
-      line(path, '#fa91bd55')
-      for (let i = 1; i <= 88; i++) {
-        const n = (Math.floor(t * 150) - i + 150) % 150
-        c.globalAlpha = (1 - i / 89) * 0.92
-        line([path[n]!, path[n + 1]!], j ? '#ff94bf' : '#ffc2d9', 1.8)
-      }
-      c.globalAlpha = 1
-    })
-    c.restore()
-  }
-  if (!dancer && layers.Trails && settings.figure < 2) drawTrails()
-
-  dancer?.(p, w, h, k, right, vertical, centre, t, layers, paths)
+  dancer?.(p, w, h, k, right, vertical, centre, t, layers, paths, focus)
   c = context(canvas)
   if (layers.Body && !dancer) {
     for (const l of p.limbs) {
@@ -142,14 +126,13 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.shadowBlur = 0
     }
   }
-  if (!dancer && layers.Trails && settings.figure >= 2) drawTrails()
-  if (!dancer && layers.Axis) {
+  if (!dancer && (settings.figure < 2 ? layers.Axis : layers['Pelvic tilt'])) {
     c.save()
     c.shadowColor = '#ff992a'
     c.shadowBlur = 6
     const g = guide(p, right.clone().cross(vertical))
     c.lineCap = 'round'
-    line([g.start, g.end], '#ffcb79cc', 2)
+    if (g.turn) line([g.start, g.end], '#ffcb79cc', 2)
     const arc = Array.from({ length: 81 }, (_, i) => {
       const a = g.turn ? (i / 80 - 1) * turnSweep : (i / 80 - 0.5) * pelvicSweep
       return g.center
@@ -172,17 +155,72 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     }
     c.restore()
   }
+  // Keep the present visible at a reversal, even if the projected tail
+  // vanishes. A phase stop isolates its landmark from the other paths.
+  const names = ['Head', settings.figure === 2 || settings.figure === 3 ? 'Ribs' : 'Chest',
+    settings.figure < 2 ? 'Wrist' : 'Hips', 'Wrist']
+  const labels: { x: number; y: number; width: number }[] = []
   for (const [j, v] of tracked.entries()) {
-    if (layers.Trails || highlight === j) {
-      dot(v, 4, '#25162b')
-      dot(v, 2.7, '#ffaccb')
+    if (focus !== undefined ? focus !== j : !layers.Trails) continue
+    c.save()
+    if (!dancer && layers.Trails) {
+      const path = paths[j]!
+      const count = path.length - 1
+      c.lineCap = 'round'
+      let end = v
+      for (let i = 1; i <= count * trailSpan; i++) {
+        const n = (Math.floor(t * count) - i + count) % count
+        const fade = 1 - i / (count * trailSpan)
+        c.globalAlpha = fade
+        line([path[n]!, end], '#ff91a7', 1 + 2 * fade)
+        end = path[n]!
+      }
+      c.globalAlpha = 1
     }
-    if (highlight === j) {
-      c.beginPath()
-      c.arc(...xy(v), 10, 0, tau)
-      c.lineWidth = 1.75
-      c.strokeStyle = '#ffaccb'
-      c.stroke()
+    const [x, y] = xy(v)
+    const r = Math.max(3, Math.min(4.5, k * 0.011))
+    const glow = c.createRadialGradient(x, y, 0, x, y, r * 3)
+    glow.addColorStop(0, '#ffeff3')
+    glow.addColorStop(0.26, '#ffbba4')
+    glow.addColorStop(0.36, '#ff7194')
+    glow.addColorStop(0.48, '#36142df5')
+    glow.addColorStop(1, '#ff669500')
+    c.fillStyle = glow
+    c.fillRect(x - r * 3, y - r * 3, r * 6, r * 6)
+    dot(v, r * 0.73, '#fffbed')
+    if (paused && x > 0 && x < w && y > 0 && y < h) {
+      c.font = '600 12px "Manrope Variable", sans-serif'
+      c.textBaseline = 'middle'
+      c.textAlign = 'center'
+      c.shadowColor = '#090b14'
+      c.shadowBlur = 4 * d
+      c.fillStyle = '#ffe5df'
+      c.strokeStyle = '#090b14dd'
+      c.lineJoin = 'round'
+      c.lineWidth = 3
+      const label = names[j]!
+      const width = c.measureText(label).width + 6
+      const side = Math.sign(x - w / 2) || 1
+      const gap = side * (width / 2 + r + 6)
+      const path = paths[j]!
+      const count = path.length - 1
+      // Try the outward side first. Keep type off the incoming stroke
+      // and the other landmarks when several points line up in a view.
+      for (const [cx, cy] of [[x + gap, y], [x - gap, y], [x, y - 20], [x, y + 20]] as const) {
+        if (cx < width / 2 || cx + width / 2 > w || cy < 10 || cy > h - 10) continue
+        if (labels.some((l) => Math.abs(cx - l.x) < (width + l.width) / 2 && Math.abs(cy - l.y) < 18)) continue
+        const covers = (v: V) => {
+          const [a, b] = xy(v)
+          return Math.abs(cx - a) < width / 2 + 5 && Math.abs(cy - b) < 13
+        }
+        if (tracked.some(covers)) continue
+        if (layers.Trails && path.some((v, i) => (t + 1 - i / count) % 1 < trailSpan * 0.8 && covers(v))) continue
+        c.strokeText(label, cx, cy)
+        c.fillText(label, cx, cy)
+        labels.push({ x: cx, y: cy, width })
+        break
+      }
     }
+    c.restore()
   }
 }

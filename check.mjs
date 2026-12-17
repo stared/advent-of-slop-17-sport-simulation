@@ -56,9 +56,13 @@ try {
     await page.selectOption('#view', '3')
     await shot('top')
     await show('Tree')
+    assert(await page.locator('[data-layer="Axis"]').isHidden())
+    assert.equal(await page.getAttribute('[data-layer="Pelvic tilt"]', 'aria-pressed'), 'false')
     await shot('tree')
+    await toggle('Pelvic tilt')
     await page.selectOption('#view', '2')
     await shot('wave')
+    await toggle('Pelvic tilt')
     await show('Rau')
     await shot('rau')
     await show('Roasted')
@@ -89,9 +93,16 @@ try {
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     )
+    // Capture a playback frame without paused landmark labels.
+    await page.evaluate(async () => {
+      const { draw } = await import('./src/render.ts')
+      const { pose } = await import('./src/model.ts')
+      draw(document.querySelector('#overlay'), pose(0.015), 0.015, false)
+    })
     await page.screenshot({ path: 'public/preview.png' })
     await style.evaluate((el) => el.remove())
-    await trails.click()
+    await page.reload()
+    await page.waitForSelector('#body[data-engine]')
   }
   if (process.argv.includes('--guides')) await checkGuides()
   await page.click('#physics summary')
@@ -172,8 +183,9 @@ try {
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))
   if (process.argv.includes('--review')) {
-    // At t=0 most of the Body roll hip loop is inside the silhouette.
-    // Check the actual pink stroke with the body, spine and axis still on.
+    // At t=0 the hips have just swept in from the left. The stroke should
+    // show through the body and stop at the current position. The right
+    // half of the old full loop would show an upcoming movement as well.
     const trails = page.getByRole('button', { name: 'Trails', exact: true })
     await page.goto(server.resolvedUrls.local[0] + '?figure=body-roll')
     await page.waitForSelector('#body[data-engine]')
@@ -192,30 +204,52 @@ try {
         ctx.drawImage(image, 0, 0)
         const pixels = ctx.getImageData(0, 0, w, h).data
         const scale = Math.min(w / 2.04, h / 2.01)
-        let columns = 0
+        let past = 0, future = 0
         for (let x = Math.floor(w / 2 - 0.13 * scale); x < w / 2 + 0.13 * scale; x++) {
           for (let y = Math.floor(h / 2); y < h / 2 + 0.12 * scale; y++) {
             const i = 4 * (y * w + x)
             const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
             if (r > b + 15 && b > g + 15) {
-              columns++
+              if (x < w / 2) past++
+              else future++
               break
             }
           }
         }
-        return columns / scale
+        return { past: past / scale, future: future / scale }
       }, png.toString('base64'))
     }
     for (const viewport of [{ width: 390, height: 850 }, { width: 1200, height: 630 }]) {
       await page.setViewportSize(viewport)
-      const visible = await hipTrailWidth()
-      assert(visible > 0.15, `Only ${visible.toFixed(3)} m of the 0.21 m hip sweep is visible`)
+      const { past, future } = await hipTrailWidth()
+      assert(past > 0.065, `Only ${past.toFixed(3)} m of the recent hip sweep is visible`)
+      assert(future < 0.01, `The trail extends ${future.toFixed(3)} m into the next part of the wave`)
     }
+    // The overlay holds the current tips and their paused labels. Pausing
+    // still needs to repaint it even though the pose has stopped changing.
+    const overlayInk = () => page.locator('#overlay').evaluate(async (canvas) => {
+      await new Promise(requestAnimationFrame)
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+      let total = 0
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 128) total++
+      return total
+    })
+    await page.click('#play')
+    await page.waitForTimeout(200)
+    const tips = await overlayInk()
+    await page.click('#play')
+    await page.waitForTimeout(100)
+    assert((await overlayInk()) > tips + 200, 'Pause should label the points')
     await trails.click()
-    assert((await hipTrailWidth()) < 0.01)
+    assert.equal(await overlayInk(), 0)
+    assert.deepEqual(await hipTrailWidth(), { past: 0, future: 0 })
     await show('Tree')
     assert.equal(await trails.getAttribute('aria-pressed'), 'false')
     await trails.click()
+    const all = await overlayInk()
+    await stop('Hips')
+    const one = await overlayInk()
+    assert(one > 0 && one < all / 2, 'The Hips stop should isolate the hip point')
     await show('Tilt')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
     console.log('Verified hip trail visibility on mobile and desktop and manual layer choice.')

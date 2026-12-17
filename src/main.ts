@@ -78,12 +78,12 @@ $('#app').innerHTML = `
   <div class="legend">${Object.keys(layers)
     .map(
       (l, i) =>
-        `<button data-layer="${l}" style="--key:${['#358eff', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
+        `<button data-layer="${l}" style="--key:${['#358eff', '#ffbf54', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
     )
     .join('')}</div>
   <details id="physics"><summary>${icon('M2 18c5 0 5-12 9-12s3 9 6 9 3-6 5-6')}Inertia &amp; torque ${chevron}</summary>
     <div id="plot"></div>
-    <p>Pick a moment on either curve to pause. Both use the gold axis.</p>
+    <p>Pick a moment on either curve to pause. <span id="reference"></span></p>
   </details>
   <a id="tutorial" href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Rau tutorial · 7:12 ↗</a>
 </aside>
@@ -92,10 +92,11 @@ $('#app').innerHTML = `
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
-<p>The gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves the short gold arc shows how the pelvis tilts.</p>
-<p>Pink trails show one cycle. Each dot marks the current position, with the brightest part of the trail just behind it. In Snake and Tree, follow the head, ribs and sacrum from the front. In Rau and Body roll, follow the head, sternum and midpoint between the hip joints from the side. In turns, the trails follow the head, sternum and wrists.</p>
+<p>In turns, the gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
+<p>Each white tip marks the current position. Its pink trail fades over the previous 1.5 seconds of the movement. Pause to see the names. Pick a phase to isolate one point.</p>
+<p>In Snake and Tree, follow the head, ribs and sacrum from the front. In Rau and Body roll, follow the head, sternum and midpoint between the hip joints from the side. In turns, the trails follow the head, sternum and wrists.</p>
 <h3>Reading the curves</h3>
-<p>Each mass contributes to inertia in proportion to its squared distance from the gold axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
+<p>Each mass contributes to inertia in proportion to its squared distance from the measurement axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
 <p>For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction.</p>
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
@@ -163,6 +164,7 @@ function highlightStop(index: number) {
 }
 function play(on: boolean) {
   playing = on
+  dirty = true
   if (on) {
     highlightStop(-1)
     plot()
@@ -243,6 +245,12 @@ function choose(i: number, review = false) {
   const lateral = i === 2 || i === 3
   const comparing = lateral && (prev === 2 || prev === 3)
   settings.figure = i
+  $('[data-layer="Axis"]').hidden = i >= 2
+  $('[data-layer="Pelvic tilt"]').hidden = i < 2
+  $('#reference').textContent = i < 2
+    ? 'Both curves use the gold axis.'
+    : 'Both curves use a horizontal axis through the sacrum, running ' +
+      (lateral ? 'back to front.' : 'from right to left.')
   // Show the sequence of a wave on first visit. Honour an explicit layer
   // choice across figures, and keep the anatomy review links unobstructed.
   layers.Trails = trailsPreference ?? (i >= 2 && !review)
@@ -358,7 +366,7 @@ function tick(now: number) {
   prev = now
   if (playing || dirty) {
     const p = pose(t)
-    draw(canvas, p, t, stops[selected]?.point)
+    draw(canvas, p, t, !playing, stops[selected]?.point)
     if (physics.open) {
       for (const path of document.querySelectorAll('.marker'))
         path.setAttribute('transform', 'translate(' + t * 240 + ' 0)')

@@ -22,7 +22,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new Scene()
   const body = surfaceLights(rest, indices)
-  // The surface dims occluded particles and hides the far side of turn trails.
+  // The surface dims occluded particles.
   const surface = new BufferGeometry()
   const vertices = new BufferAttribute(positions, 3)
   surface.setAttribute('position', vertices)
@@ -44,7 +44,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const axis = makeAxis()
   const trails = makeTrails()
   const hair = makeHair()
-  scene.add(mask, body.cloud, hair.cloud, trails.turns)
+  scene.add(mask, body.cloud, hair.cloud)
   const eye = new OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
   return (
     pose: Pose,
@@ -57,6 +57,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     t: number,
     layers: typeof import('./render').layers,
     paths: V[][],
+    focus?: number,
   ) => {
     const d = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.floor(w * d) || canvas.height !== Math.floor(h * d))
@@ -78,16 +79,20 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       hair.move(pose, t)
     }
     const wave = settings.figure >= 2
-    trails.turns.visible = layers.Trails && !wave
-    if (layers.Trails) trails.move(paths, t, body.scale.value, k * d)
     renderer.clear()
     renderer.render(scene, eye)
     if (layers.Spine) {
       spine.move(pose, body.scale.value)
       renderer.render(spine.scene, eye)
     }
-    if (layers.Trails && wave) renderer.render(trails.waves, eye)
-    if (layers.Axis) {
+    if (layers.Trails) {
+      // The reference points in a wave are inside the dancer. In turns,
+      // keep the far side of the wrist orbits behind the body.
+      if (wave) renderer.clearDepth()
+      trails.move(paths, t, body.scale.value, k * d, focus)
+      renderer.render(trails.group, eye)
+    }
+    if (wave ? layers['Pelvic tilt'] : layers.Axis) {
       axis.move(pose, eye.position.clone().sub(centre).normalize(), k * d)
       renderer.clearDepth()
       renderer.render(axis.group, eye)

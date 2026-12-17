@@ -44,6 +44,7 @@ for (let figure = 0; figure < 6; figure++) {
         if (figure === 1) near(g.start.distanceTo(p.pivot), 0)
       } else {
         near(g.center.distanceTo(p.pivot), 0)
+        near(g.start.distanceTo(g.end), 0)
       }
       // These bounds guard against concentrating a whole bend at one
       // control point. They are model tolerances, not clinical ranges.

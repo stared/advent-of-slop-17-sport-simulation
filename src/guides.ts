@@ -12,7 +12,7 @@ import {
   Vector3 as V,
 } from 'three'
 import { guide, pelvicRadius, pelvicSweep, turnRadius, turnSweep } from './axis'
-import type { Pose } from './model'
+import { trailSpan, type Pose } from './model'
 
 // Sweep a circular cross-section along the arc. The last part flares
 // out and tapers to a point, so the head follows the same curve as the shaft.
@@ -165,7 +165,7 @@ export function makeAxis() {
     line.position.copy(g.start).lerp(g.end, 0.5)
     line.quaternion.setFromUnitVectors(up, p.axis)
     line.scale.y = g.start.distanceTo(g.end)
-    line.visible = facing < 0.999
+    line.visible = g.turn && facing < 0.999
     arrow.visible = g.turn
     arc.visible = !g.turn && facing > 0.04
     const cue = g.turn ? arrow : arc
@@ -188,42 +188,13 @@ export function makeTrails() {
   const time = { value: 0 },
     scale = { value: 1 },
     pixelsPerMetre = { value: 1 }
-  const cloud = new Points(
-    geometry,
-    new ShaderMaterial({
-      transparent: true,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      uniforms: { time, scale },
-      vertexShader: `
-      uniform float time;
-      uniform float scale;
-      varying float brightness;
-      void main(){
-        float age=fract(time-float(gl_VertexID % ${samples})/float(${samples}));
-        brightness=.09+.46*pow(1.-age,2.);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        gl_PointSize=scale*7.;
-      }`,
-      fragmentShader: `
-      varying float brightness;
-      void main(){
-        vec2 delta=gl_PointCoord-.5;
-        float r=dot(delta,delta);
-        gl_FragColor=vec4(1.,.37,.60,brightness*(exp(-75.*r)+.13*exp(-14.*r)));
-      }`,
-    }),
-  )
-  cloud.frustumCulled = false
-
-  // The wave landmarks are inside the dancer. Draw their paths through the
-  // surface like the spine, with a soft dark edge against the skin lights.
-  const waves = new Group()
+  // Cover just the most recent motion, even while paused or stepping
+  // across the loop boundary.
+  const group = new Group()
   for (const core of [false, true]) {
     const material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      depthTest: false,
       ...(core ? { blending: AdditiveBlending } : {}),
       defines: { CORE: core },
       uniforms: { time, scale, pixelsPerMetre },
@@ -236,12 +207,12 @@ export function makeTrails() {
         varying float recent;
         void main(){
           float age=fract(time-float(gl_VertexID % ${samples})/float(${samples}));
-          recent=pow(1.-age,3.);
+          recent=1.-smoothstep(.06,${trailSpan},age);
           // Weight by projected distance travelled, so slow or reversing
           // points don't pile up into a bright ball at the end of a path.
           spacing=length((normalMatrix*stepVector).xy)*pixelsPerMetre/scale;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-          gl_PointSize=scale*12.;
+          gl_PointSize=scale*(10.+3.*recent);
         }`,
       fragmentShader: `
         varying float spacing;
@@ -250,11 +221,11 @@ export function makeTrails() {
           vec2 offset=gl_PointCoord-.5;
           float r=dot(offset,offset);
           #ifdef CORE
-            vec3 color=vec3(1.,.38,.61);
-            float opacity=(.28+.59*recent)*(exp(-185.*r)+.09*exp(-22.*r));
+            vec3 color=vec3(1.,.41,.63);
+            float opacity=.89*recent*(exp(-155.*r)+.11*exp(-21.*r));
             gl_FragColor=vec4(color,opacity*spacing);
           #else
-            float opacity=.33*exp(-42.*r);
+            float opacity=.54*recent*exp(-38.*r);
             gl_FragColor=vec4(.08,.02,.1,1.-exp(-opacity*spacing));
           #endif
         }`,
@@ -262,16 +233,16 @@ export function makeTrails() {
     const pass = new Points(geometry, material)
     pass.frustumCulled = false
     pass.renderOrder = core ? 2 : 1
-    waves.add(pass)
+    group.add(pass)
   }
   let previous: V[][] | undefined
-  function move(paths: V[][], t: number, pixels: number, density: number) {
+  function move(paths: V[][], t: number, pixels: number, density: number, focus?: number) {
     time.value = t
     scale.value = pixels
     pixelsPerMetre.value = density
+    geometry.setDrawRange((focus ?? 0) * samples, (focus === undefined ? paths.length : 1) * samples)
     if (previous === paths) return
     previous = paths
-    geometry.setDrawRange(0, paths.length * samples)
     const point = new V(),
       delta = new V()
     paths.forEach((path, j) => {
@@ -287,5 +258,5 @@ export function makeTrails() {
     points.needsUpdate = true
     step.needsUpdate = true
   }
-  return { turns: cloud, waves, move }
+  return { group, move }
 }

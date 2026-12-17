@@ -8,6 +8,7 @@ const X = new V(1, 0, 0),
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
 export const settings = { figure: 0, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, size: 1 }
 export const period = 4
+export const trailSpan = 1.5 / period // recent motion as a fraction of the cycle
 const neckLength = dimensions.head
 export const ribs = 9
 export const ribFraction = (ribs * link) / (spineLength + neckLength)
