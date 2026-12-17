@@ -2,67 +2,132 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  CylinderGeometry,
+  Group,
+  Matrix4,
+  Mesh,
   Points,
   ShaderMaterial,
+  TorusGeometry,
   Vector3 as V,
 } from 'three'
-import { axisLights } from './axis'
+import { guide, turnRadius, turnSweep } from './axis'
 import type { Pose } from './model'
 
-// Gold lights have a warm falloff and a bright centre. Draw after the
-// body and spine so the reference stays legible against either cloud.
-export function makeAxis() {
-  const geometry = new BufferGeometry()
-  const positions = new BufferAttribute(new Float32Array(2048 * 3), 3)
-  const lights = new BufferAttribute(new Float32Array(2048 * 2), 2)
-  geometry.setAttribute('position', positions)
-  geometry.setAttribute('light', lights)
-  const scale = { value: 1 }
-  const cloud = new Points(
-    geometry,
-    new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      uniforms: { scale },
-      vertexShader: `
-      attribute vec2 light;
-      uniform float scale;
-      varying float opacity;
-      varying float marker;
-      void main(){
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        gl_PointSize=light.x*scale*6.;
-        opacity=light.y;
-        marker=step(2.,light.x);
-      }`,
-      fragmentShader: `
-      varying float opacity;
-      varying float marker;
-      void main(){
-        vec2 v=gl_PointCoord-.5;
-        float r=dot(v,v);
-        float core=1.-smoothstep(.002,.012,r);
-        float glow=.34*exp(-24.*r);
-        float rim=marker*(1.-smoothstep(.01,.023,r));
-        vec3 warm=mix(vec3(1.,.60,.14),vec3(.62,.27,.03),rim);
-        vec3 color=mix(warm,vec3(1.,.94,.56),core);
-        gl_FragColor=vec4(color,opacity*max(max(core,glow),rim*.93));
-      }`,
-    }),
-  )
-  cloud.frustumCulled = false
-  function move(p: Pose, direction: V, pixels: number) {
-    scale.value = pixels
-    let at = 0
-    axisLights(p, direction, (v, size, opacity) => {
-      positions.setXYZ(at, v.x, v.y, v.z)
-      lights.setXY(at++, size, opacity)
-    })
-    geometry.setDrawRange(0, at)
-    positions.needsUpdate = lights.needsUpdate = true
+// Sweep a circular cross-section along the arc. The last part flares
+// out and tapers to a point, so the head follows the same curve as the shaft.
+function arrowGeometry(radius: number, glow: boolean) {
+  const ring = new TorusGeometry(radius, 1, 16, 144, turnSweep)
+  const pos = ring.getAttribute('position'),
+    uv = ring.getAttribute('uv')
+  const head = 0.067 / radius
+  for (let i = 0; i < pos.count; i++) {
+    const u = uv.getX(i)
+    const b = uv.getY(i) * Math.PI * 2
+    const tip = (u * 144 - 131) / 13
+    const a = tip <= 0 ? ((u * 144) / 131 - 1) * (turnSweep - head) - head : (tip - 1) * head
+    const width = glow ? 0.035 : tip <= 0 ? 0.0058 : 0.026 * (1 - tip)
+    const r = radius + width * Math.cos(b)
+    pos.setXYZ(i, r * Math.cos(a), r * Math.sin(a), width * Math.sin(b))
   }
-  return { cloud, move }
+  ring.computeVertexNormals()
+  return ring
+}
+
+function gold(kind: 'axis' | 'turn' | 'ring', glow: boolean, opacity = { value: 1 }) {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: !glow,
+    ...(glow ? { blending: AdditiveBlending } : {}),
+    defines: { AXIS: kind === 'axis', TURN: kind === 'turn', GLOW: glow },
+    uniforms: { opacity },
+    vertexShader: `
+      varying vec3 n;
+      varying float u;
+      void main(){
+        n=normalMatrix*normal;
+        #ifdef AXIS
+          u=uv.y;
+        #else
+          u=uv.x;
+        #endif
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      uniform float opacity;
+      varying vec3 n;
+      varying float u;
+      void main(){
+        float fade=opacity;
+        #ifdef AXIS
+          fade*=smoothstep(0.,.12,u)*smoothstep(0.,.1,1.-u);
+        #endif
+        #ifdef TURN
+          fade*=smoothstep(0.,.24,u)*(.44+.56*u);
+        #endif
+        vec3 N=normalize(n);
+        float front=max(0.,N.z);
+        #ifdef GLOW
+          #ifdef TURN
+            fade*=smoothstep(0.,.065,1.-u);
+          #endif
+          gl_FragColor=vec4(1.,.51,.075,.53*fade*pow(front,5.));
+        #else
+          float light=dot(N,normalize(vec3(-.32,.68,.67)));
+          vec3 gold=mix(vec3(.91,.42,.045),vec3(1.,.91,.54),.25+.75*front);
+          gold+=vec3(.18,.24,.35)*pow(max(light,0.),6.);
+          gl_FragColor=vec4(gold,fade);
+        #endif
+      }`,
+  })
+}
+
+export function makeAxis() {
+  const group = new Group()
+  const line = new Group(),
+    arrow = new Group(),
+    ring = new Group()
+  group.add(line, arrow, ring)
+  const lineOpacity = { value: 1 },
+    ringOpacity = { value: 1 }
+  const curves = [true, false].map((glow) => {
+    const thickness = glow ? 0.026 : 0.004
+    line.add(
+      new Mesh(new CylinderGeometry(thickness, thickness, 1, 28, 1, true), gold('axis', glow, lineOpacity)),
+    )
+    ring.add(
+      new Mesh(new TorusGeometry(0.061, glow ? 0.021 : 0.004, 16, 80), gold('ring', glow, ringOpacity)),
+    )
+    const curve = new Mesh(arrowGeometry(turnRadius, glow), gold('turn', glow))
+    arrow.add(curve)
+    return { curve, glow }
+  })
+  let radius = turnRadius
+  const up = new V(0, 1, 0)
+  const basis = new Matrix4()
+  function move(p: Pose, right: V, direction: V) {
+    const facing = Math.abs(p.axis.dot(direction))
+    const g = guide(p, right, direction)
+    if (g.turn && Math.abs(g.radius - radius) > 0.0001) {
+      radius = g.radius
+      for (const { curve, glow } of curves) {
+        curve.geometry.dispose()
+        curve.geometry = arrowGeometry(radius, glow)
+      }
+    }
+    line.position.copy(g.start).lerp(g.end, 0.5)
+    line.quaternion.setFromUnitVectors(up, p.axis)
+    line.scale.y = g.start.distanceTo(g.end)
+    line.visible = facing < 0.999
+    arrow.visible = g.turn
+    ring.visible = !g.turn && facing > 0.04
+    const cue = g.turn ? arrow : ring
+    cue.position.copy(g.center)
+    cue.quaternion.setFromRotationMatrix(basis.makeBasis(g.radial, g.tangent, p.axis))
+    lineOpacity.value = 0.82 * Math.min(1, (1 - facing) * 12)
+    ringOpacity.value = Math.min(1, facing * 3)
+  }
+  return { group, move }
 }
 
 export function makeTrails() {

@@ -8,7 +8,7 @@ A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 
 - **Snake and Tree** send the same sideways displacement through the body in opposite directions. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Tree.
 - **Rau** starts low over a staggered stance. The pelvis sweeps forward, tucks and lifts before the chest follows. Elástico adds travel. In **Body roll**, the wave travels from the base of the skull through the chest to the hips. The delay slider sets the travel time.
 
-Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. Gold dots mark the measurement axis. In turns, the gold arc lies in a plane perpendicular to that axis. Its radius is the current distance from the axis to the shoulder in Roasted or the head in Tilt. Pink trails show past positions.
+Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. A gold line marks the measurement axis. A curved arrow above the head shows the direction of rotation in a plane perpendicular to the axis. The arrow expands for clarity in overhead views. Pink trails show past positions.
 
 Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
 

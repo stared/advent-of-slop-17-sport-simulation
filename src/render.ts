@@ -1,7 +1,7 @@
 import { Vector3 as V } from 'three'
 import { pose, ribs, settings, tau, type Pose } from './model'
 import { spineSamples } from './spine'
-import { axisLights } from './axis'
+import { guide, turnRadius, turnSweep } from './axis'
 import type { makeDancer } from './dancer'
 
 export const camera = { yaw: -0.38, pitch: 0.12, zoom: 1 }
@@ -20,6 +20,11 @@ export function trace() {
     const p = pose(i / 150)
     // Fit the whole cycle once so a high hand never pushes the camera around.
     for (const limb of p.limbs) overhead = Math.max(overhead, limb.hand.y - 1.78)
+    if (settings.figure < 2) {
+      const { center } = guide(p, new V(1, 0, 0))
+      const top = center.y + turnRadius * Math.sqrt(1 - p.axis.y ** 2)
+      overhead = Math.max(overhead, top - 1.74)
+    }
     if (i % 15 === 0 && i < 150) snapshots.push(p.spine)
     landmarks(p).forEach((v, j) => paths[j]!.push(v))
   }
@@ -130,10 +135,29 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.save()
     c.shadowColor = '#ff992a'
     c.shadowBlur = 6
-    axisLights(p, right.clone().cross(vertical), (v, size, alpha) => {
-      c.globalAlpha = alpha
-      dot(v, (size * k) / 550, '#ffdc85')
+    const g = guide(p, right, right.clone().cross(vertical))
+    c.lineCap = 'round'
+    line([g.start, g.end], '#ffcb79cc', 2)
+    const arc = Array.from({ length: 81 }, (_, i) => {
+      const a = (i / 80 - 1) * (g.turn ? turnSweep : tau)
+      return g.center
+        .clone()
+        .addScaledVector(g.radial, g.radius * Math.cos(a))
+        .addScaledVector(g.tangent, g.radius * Math.sin(a))
     })
+    line(arc, '#ffdf89', 2)
+    if (g.turn) {
+      const [x, y] = xy(arc[80]!),
+        [a, b] = xy(arc[78]!)
+      c.translate(x, y)
+      c.rotate(Math.atan2(y - b, x - a))
+      c.fillStyle = '#ffdf89'
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(-14, -5)
+      c.lineTo(-14, 5)
+      c.fill()
+    }
     c.restore()
   }
   for (const [j, v] of tracked.entries()) {

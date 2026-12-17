@@ -250,8 +250,9 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       renderer.render(spine.scene, eye)
     }
     if (layers.Axis) {
-      axis.move(pose, eye.position.clone().sub(centre).normalize(), body.scale.value)
-      renderer.render(axis.cloud, eye)
+      axis.move(pose, right, eye.position.clone().sub(centre).normalize())
+      renderer.clearDepth()
+      renderer.render(axis.group, eye)
     }
   }
 }

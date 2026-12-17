@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import { axisLights, orbit } from './src/axis.ts'
+import { guide } from './src/axis.ts'
 import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
 import { pose, measure, settings, period, ribs } from './src/model.ts'
 
@@ -26,27 +26,16 @@ for (let figure = 0; figure < 6; figure++) {
       const p = pose(t)
       const m = measure(p, t)
       assert(Number.isFinite(m.torque) && Number.isFinite(m.inertia) && m.inertia > 0)
+      const g = guide(p, new Vector3(1, 0, 0))
+      near(g.start.clone().sub(p.origin).cross(p.axis).length(), 0)
+      near(g.end.clone().sub(p.origin).cross(p.axis).length(), 0)
+      near(g.radial.clone().cross(g.tangent).dot(p.axis), 1)
       if (figure < 2) {
-        const target = figure === 0 ? p.limbs[1].shoulder : p.head
-        const { center, radial, tangent } = orbit(p, target)
-        near(center.clone().sub(p.origin).cross(p.axis).length(), 0)
-        near(radial.dot(p.axis), 0)
-        near(radial.length(), tangent.length())
-        near(center.clone().add(radial).distanceTo(target), 0)
-        if (figure === 1) {
-          near(center.y, p.head.y)
-          near(center.x, p.pivot.x)
-          near(center.z, p.pivot.z)
-        }
-      }
-      if (i % 30 === 0) {
-        let count = 0
-        axisLights(p, new Vector3(0, 0, 1), (v, size, opacity) => {
-          assert(Number.isFinite(v.lengthSq()) && size > 0 && opacity >= 0 && opacity <= 1)
-          if (figure === 1) assert(v.y >= p.pivot.y)
-          count++
-        })
-        assert(count > 0 && count <= 2048)
+        assert(g.turn)
+        assert(g.center.clone().sub(p.head).dot(p.axis) > 0.2)
+        if (figure === 1) near(g.start.distanceTo(p.pivot), 0)
+      } else {
+        near(g.center.distanceTo(p.pivot), 0)
       }
       for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), 0.039)
       near(p.limbs[0].load + p.limbs[1].load, 1)

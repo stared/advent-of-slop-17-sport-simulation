@@ -8,7 +8,7 @@ import { camera, draw, layers, trace, prepare } from './render'
 const studies = [
   [
     'Roasted',
-    'Follow the shoulder on the gold arc. As weight passes from foot to foot, the axis keeps the same diagonal.',
+    'The shoulders turn around a steady diagonal. Watch the feet change places while the axis keeps its angle.',
   ],
   [
     'Tilt',
@@ -91,8 +91,8 @@ $('#app').innerHTML = `
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
-<p>Gold dots mark the axis used in the graphs. The gold arc shows a circle around that axis at the current distance of the shoulder in Roasted or the head in Tilt. The arc fades when you view it edge-on. In waves, look along the axis to see a small gold ring at the pelvis.</p>
-<p>Pink trails show where the head and wrists have been in turns, or the head, ribs and hips in waves.</p>
+<p>The gold line marks the axis used in the graphs. The curved arrow above the head shows which way the dancer turns. In waves, look along the axis to see a small gold ring at the pelvis.</p>
+<p>Turn on pink trails to see where the head and wrists have been in turns, or the head, ribs and hips in waves.</p>
 <h3>Reading the curves</h3>
 <p>Each mass contributes to inertia in proportion to its squared distance from the gold axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
 <p>For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction.</p>
