@@ -133,11 +133,24 @@ export function makeSkin(data: ArrayBuffer) {
     if ((ids[first] === 10 || ids[first] === 17) && rest[3 * i + 1]! > hipY - 0.28) {
       const y = rest[3 * i + 1]!
       const x = Math.abs(rest[3 * i]!)
-      const along = MathUtils.smoothstep(y, hipY - 0.28, hipY + 0.05)
-      const medial =
-        MathUtils.smoothstep(y, hipY - 0.28, hipY - 0.125) * (1 - MathUtils.smoothstep(x, 0, 0.095)) * 0.76
-      const share = (1 - along) * (1 - medial)
-      for (let j = first; j < at; j++) weights[j] = (weights[j]! * total * share) / (total - torso)
+      // The inner thigh meets the pelvis lower than the outer thigh.
+      // Use one gradual handover at each edge, then interpolate across it.
+      const lateral = MathUtils.smoothstep(y, hipY - 0.28, hipY + 0.05)
+      const medial = MathUtils.smoothstep(y, hipY - 0.28, hipY - 0.044)
+      const share = 1 - MathUtils.lerp(medial, lateral, MathUtils.smoothstep(x, 0.036, 0.118))
+      // Share both rotations at the midline. Narrow this band down the
+      // legs so each thigh follows its own knee as the feet step apart.
+      const halfWidth = 0.046 * MathUtils.smoothstep(y, hipY - 0.28, hipY - 0.144)
+      if (x < halfWidth) {
+        const right = MathUtils.smoothstep(rest[3 * i]!, -halfWidth, halfWidth)
+        at = first
+        ids[at] = 17
+        weights[at++] = total * share * (1 - right)
+        ids[at] = 10
+        weights[at++] = total * share * right
+      } else {
+        for (let j = first; j < at; j++) weights[j] = (weights[j]! * total * share) / (total - torso)
+      }
       torso = total * (1 - share)
       if (!share) at = first
     }
@@ -171,9 +184,14 @@ export function makeSkin(data: ArrayBuffer) {
       const thigh = smoothstep(y, 0.47, 0.72) * (1 - smoothstep(y, 0.76, 0.99))
       const outer = smoothstep(Math.abs(x), 0.055, 0.182)
       const hip = Math.exp(-(((y - 0.908) / 0.083) ** 2))
-      const inner = (1 - smoothstep(Math.abs(x), 0, 0.11)) * Math.exp(-(((y - 0.78) / 0.075) ** 2))
+      // Round the arch where the legs join, and undo the small inward
+      // ridge one row below it in the source mesh.
+      const inner = 1 - smoothstep(Math.abs(x), 0.015, 0.085)
+      const crease = Math.exp(-(((y - 0.756) / 0.018) ** 2))
+      const arch = Math.exp(-(((y - 0.799) / 0.032) ** 2))
       rest[3 * i] =
-        x * (1 + 0.16 * flank - 0.27 * inner) + Math.sign(x) * outer * (0.0065 * hip - 0.016 * thigh)
+        x * (1 + 0.16 * flank + inner * (0.1 * crease - 0.41 * arch)) +
+        Math.sign(x) * outer * (0.0065 * hip - 0.016 * thigh)
       const depth = rest[3 * i + 2]!
       // Spread the rear volume over both hips, away from the sacral midline.
       const rear = smoothstep(-depth, 0.006, 0.078) * Math.exp(-(((y - 0.888) / 0.09) ** 2))
