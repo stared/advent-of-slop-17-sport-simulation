@@ -1,8 +1,13 @@
-"""Rebuild the dance figure from the CC0 MPFB adult base, using only Python 3.
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy==2.5.5", "scipy==1.18.1"]
+# ///
+"""Rebuild the dance figure from the CC0 MPFB adult base.
 
 Run with a directory of source files (flat, by filename). Without a directory
 the inputs are downloaded from the pinned revision into a temporary directory.
 """
+
 from collections import defaultdict
 from gzip import decompress
 from hashlib import sha1
@@ -12,6 +17,10 @@ from struct import pack
 import sys
 import tempfile
 from urllib.request import urlopen
+
+import numpy as np
+from scipy.sparse import coo_matrix, diags
+from scipy.sparse.linalg import splu
 
 REVISION = "232321450cb8f1090efb30dd70465c6749dc94d6"
 ROOT = f"https://raw.githubusercontent.com/makehumancommunity/mpfb2/{REVISION}/src/mpfb/data"
@@ -93,17 +102,13 @@ def export(folder):
         text += f"  {name}: {[round(v, 6) for v in pos]},\n"
     (DEST / "landmarks.ts").write_text(text + "} as const\n")
 
-    # Single connected skin. Work on the artist's quad edges, never across
-    # empty space between limbs, and triangulate only after binding.
-    neighbours = defaultdict(set)
-    for face in quads:
-        for a, b in zip(face, face[1:] + face[:1]):
-            neighbours[a].add(b)
-            neighbours[b].add(a)
-    order = sorted(neighbours)
+    order = sorted({i for face in quads for i in face})
     index = {n: i for i, n in enumerate(order)}
-    ids = {side + name: 2 + j * len(names) + k
-           for j, side in enumerate(["Left", "Right"]) for k, name in enumerate(names)}
+    ids = {
+        side + name: 2 + j * len(names) + k
+        for j, side in enumerate(["Left", "Right"])
+        for k, name in enumerate(names)
+    }
     ids["Head"] = 1
     # ID 0 is the trunk. At load time it is split over the spine links.
     blend = defaultdict(lambda: defaultdict(float))
@@ -119,16 +124,55 @@ def export(folder):
         total = sum(blend[i].values())
         blend[i] = {j: w / total for j, w in blend[i].items()}
 
-    # Diffuse the *weights* on the quad graph. Keep the rest surface intact.
-    for _ in range(8):
-        updated = {}
-        for i in order:
-            row = defaultdict(float, blend[i])
-            for n in neighbours[i]:
-                for bone, w in blend[n].items():
-                    row[bone] += w / len(neighbours[i])
-            updated[i] = {j: w / 2 for j, w in row.items()}
-        blend = updated
+    xyz = np.array([points[i] for i in order])
+    faces = np.array([[index[i] for i in f] for f in quads])
+    # Evaluate the limit surface of the subdivision cage at its control points.
+    neighbours = np.zeros_like(xyz)
+    valence = np.bincount(faces.ravel())
+    for k in range(4):
+        np.add.at(
+            neighbours, faces[:, k], 4 * xyz[faces[:, (k + 1) % 4]] + xyz[faces[:, (k + 2) % 4]]
+        )
+    n = valence[:, None]
+    xyz = (n * n * xyz + neighbours) / (n * (n + 5))
+    for k, i in enumerate(order):
+        points[i] = xyz[k]
+    # Average the cotangent Laplacians of both quad triangulations.
+    # Areas give the mass of each vertex, so the diffusion distance is
+    # stable across changes in edge density. Clamp negative cotangents
+    # to keep diffusion weights non-negative on obtuse triangles.
+    tris = np.vstack(
+        [faces[:, [0, 1, 2]], faces[:, [2, 3, 0]], faces[:, [1, 2, 3]], faces[:, [3, 0, 1]]]
+    )
+    a, b, c = tris.T
+    ab, ac = xyz[b] - xyz[a], xyz[c] - xyz[a]
+    area = np.linalg.norm(np.cross(ab, ac), axis=1)
+    mass = np.bincount(tris.ravel(), np.repeat(area / 12, 3))
+    laplace = 0
+    for _ in range(3):
+        ab, ac = xyz[b] - xyz[a], xyz[c] - xyz[a]
+        cot = (ab * ac).sum(1) / area
+        laplace = (
+            laplace
+            + coo_matrix((np.maximum(cot, 0) / 4, (b, c)), shape=(len(order), len(order))).tocsc()
+        )
+        a, b, c = b, c, a
+    laplace = laplace + laplace.T
+    laplace = diags(np.array(laplace.sum(1)).ravel()) - laplace
+    W = np.zeros((len(order), 2 + len(names) * 2))
+    for k, i in enumerate(order):
+        for j, w in blend[i].items():
+            W[k, j] = w
+    # Approximate diffusion radii in metres for trunk, head, and the
+    # eight segments of each side in the same order as names. These are
+    # binding parameters, not offsets applied to the body.
+    # Four implicit heat steps with total diffusion time radius²/2.
+    radius = np.array([0.085, 0.02] + [0.04, 0.04, 0.03, 0.02, 0.095, 0.055, 0.01, 0.01] * 2)
+    M = diags(mass / (W @ radius) ** 2)
+    solver = splu((M + laplace / 8).tocsc())
+    for _ in range(4):
+        W = solver.solve(M @ W)
+    blend = {i: dict(enumerate(W[k])) for k, i in enumerate(order)}
 
     # Store xyz in 1/16000 m units and up to four (index, weight) pairs.
     triangles = []
@@ -140,8 +184,14 @@ def export(folder):
         top = sorted(blend[i].items(), key=lambda p: -p[1])[:4]
         total = sum(w for _, w in top)
         top += [(0, 0)] * (4 - len(top))
-        out.extend(pack("<3h4B4B", *(round(x * 16000) for x in points[i]),
-                        *(j for j, _ in top), *(round(255 * w / total) for _, w in top)))
+        out.extend(
+            pack(
+                "<3h4B4B",
+                *(round(x * 16000) for x in points[i]),
+                *(j for j, _ in top),
+                *(round(255 * w / total) for _, w in top),
+            )
+        )
     out.extend(pack(f"<{len(triangles)}H", *triangles))
     (DEST / "body.bin").write_bytes(out)
 
