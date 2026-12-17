@@ -16,11 +16,11 @@ The hair has 288 tapered strands that interpolate between 23 simulated chains of
 
 ## Anatomy review
 
-The [illustrated comparison](./public/visual-study.pdf) puts the glowing dancer beside plain shaded views of the same poses and OpenStax anatomy drawings. It covers all six figures as of `e62e329`. Page one marks the earlier crease and the smaller corner that remains at the outer hip in Snake and Tree. These are visual observations made from rendered frames.
+The [illustrated comparison](./public/visual-study.pdf) puts the glowing dancer beside plain shaded views of the same poses and OpenStax anatomy drawings. Page one compares the previous and current waist, hip and thigh contours with a fixed camera. The other pages cover the spine, side views and turns. These are visual observations made from rendered frames.
 
 The [review sheets](./public/review.pdf) show each figure from the front and side with a close view of the back. Click any pose to open the corresponding time and camera angle in the live model.
 
-The original sideways wave could change direction by 27° between the pelvis and first 39 mm of back at the default settings. This compressed the waist into a visible ledge. Those two frames now align. The mesh also blends thigh movement into the pelvis so a bent leg has less influence on the waist. The checks below cover geometry and timing. They cannot establish whether the pose is natural for a dancer or whether the assumed foot loads would balance the body.
+The original sideways wave could change direction by 27° between the pelvis and first 39 mm of back at the default settings. This compressed the waist into a visible ledge. Those two frames now align. The revised mesh has a fuller waist and a gradual taper into the thighs. After the joints move, three local smoothing passes soften the surface around the hips and knees before the lights are drawn. The checks below cover geometry and timing. They cannot establish whether the pose is natural for a dancer or whether the assumed foot loads would balance the body.
 
 ## Sources
 
