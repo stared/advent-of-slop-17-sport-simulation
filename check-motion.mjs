@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { Vector3 } from 'three'
+import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
 import { pose, measure, settings, period, ribs } from './src/model.ts'
 
 // Validate the loop across parameter ranges. Metres, seconds.
@@ -76,4 +78,26 @@ for (const j of [16, 12, 9, 4, 0]) {
   const p = pose(0.25 - ((j / 16) * settings.delay) / period)
   near(p.spine[j].z, 0.105)
 }
-console.log('Passed cycle, limb length, planted foot, weight transfer and wave timing checks.')
+for (let figure = 0; figure < 6; figure++) {
+  Object.assign(settings, { figure, amplitude: 36, shift: 0.15, size: 1 })
+  const sample = simulateHair()
+  for (let k = 0; k < 256; k++) {
+    const t = k / 256
+    const p = pose(t)
+    for (let j = 0; j < guides; j++) {
+      const root = sample(new Vector3(), t, j, 0)
+      near(root.distanceTo(scalp(new Vector3(), p, rootAngle(j), 1)), 0)
+      let prev = root,
+        length = 0
+      for (let i = 1; i <= segments; i++) {
+        const node = sample(new Vector3(), t, j, i)
+        length += node.distanceTo(prev)
+        prev = node
+      }
+      assert(Math.abs(length - lockLength(j)) < 0.01)
+      assert(prev.distanceTo(sample(new Vector3(), t + 1 / 256, j, segments)) < 0.05)
+      if (figure === 5) assert(root.y - prev.y > 0.23)
+    }
+  }
+}
+console.log('Passed motion, limb length, planted foot, weight transfer, wave timing and hair loop checks.')

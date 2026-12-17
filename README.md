@@ -6,9 +6,11 @@ A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 
 
 - **Roasted and Tilt** share a four-step weight transfer. Each supporting forefoot stays planted while its heel can pivot. The free foot lifts and steps. The diagonal stays parallel to itself in Roasted and turns with the body in Tilt.
 - **Snake and Tree** send the same sideways displacement through the body in opposite directions. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Tree.
-- **Rau** isolates the in-place action over a staggered stance. Elástico adds travel. **Body roll** sends the bend down the spine in profile.
+- **Rau** starts low over a staggered stance. The pelvis sweeps forward, tucks and lifts before the chest follows. Elástico adds travel. In **Body roll**, the wave travels from the base of the skull through the chest to the hips. The delay slider sets the travel time.
 
 The 24 blue vertebrae and sacrum follow 16 fixed-length links. The gold guide shows the measurement axis. Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
+
+Hair moves under gravity using 13 chains of nine links each. The model integrates the chains 64 times a second with damping, bend resistance and approximate collisions against the head, neck, shoulders and back. The browser caches one loop so the hair follows the same path when you scrub backward.
 
 ## Sources
 
