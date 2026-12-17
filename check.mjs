@@ -121,7 +121,7 @@ try {
     console.log(name, await page.evaluate(() => document.body.scrollHeight))
   }
   if (process.argv.includes('--study')) {
-    for (const figure of ['Tilt', 'Rau', 'Body roll']) {
+    for (const figure of ['Tilt', 'Snake', 'Tree', 'Rau', 'Body roll']) {
       await show(figure)
       await page.click('#physics summary')
       // Reopening the graph replaces both SVGs on the details toggle.
@@ -171,6 +171,36 @@ try {
   await stop('Hips')
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))
+  if (process.argv.includes('--review')) {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    for (const [figure, view, time] of [
+      ['Roasted', 'front', 0],
+      ['Tilt', 'side', 1.2],
+      ['Snake', 'back', 1.4],
+      ['Tree', 'back', 2],
+      ['Rau', 'side', 2.6],
+      ['Body roll', 'front', 0.35],
+    ]) {
+      const slug = figure.toLowerCase().replace(' ', '-')
+      await page.goto(server.resolvedUrls.local[0] + `?figure=${slug}&view=${view}&t=${time}`)
+      await page.waitForSelector('#body[data-engine]')
+      assert.equal(await page.innerText('aside h2'), figure)
+      assert.equal((await page.innerText('#view option:checked')).toLowerCase(), view)
+      assert.equal(await page.getAttribute('#play', 'aria-label'), 'Play')
+      assert.equal(await page.inputValue('#speed'), '0.25')
+      assert.equal(
+        await page.getAttribute('.legend button:first-child', 'aria-pressed'),
+        String(view !== 'back'),
+      )
+      assert.equal(await page.getAttribute('.legend button:nth-child(2)', 'aria-pressed'), 'false')
+      await page.click('#physics summary')
+      await page.waitForFunction((x) => {
+        const marker = document.querySelector('.marker')
+        return marker && Math.abs(marker.transform.baseVal.getItem(0).matrix.e - x) < 0.001
+      }, time * 60)
+    }
+    console.log('Verified paused review links for all six figures.')
+  }
 } finally {
   await browser.close()
   await server.close()

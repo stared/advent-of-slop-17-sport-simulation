@@ -39,6 +39,7 @@ const sliders = {
   delay: ['Head–hip delay', 18, 14, ' s', 10],
 } as const
 const parameters = Object.keys(sliders) as (keyof typeof sliders)[]
+const views = ['3D', 'Front', 'Side', 'Top', 'Back', 'Orbit']
 const chevron = icon('M6 9l6 6 6-6')
 $('#app').innerHTML = `
 <header><h1>Physics of <i>Zouk</i></h1></header>
@@ -61,7 +62,7 @@ $('#app').innerHTML = `
   <button id="play"></button>
   <button id="next" title="Next frame (→)" aria-label="Next frame">${icon('M9 5l7 7-7 7')}</button>
   <label><select id="speed" aria-label="Playback speed">${[0.25, 0.5, 1, 1.5].map((x) => `<option value="${x}" ${x === 1 ? 'selected' : ''}>${x}×</option>`).join('')}</select>${chevron}</label>
-  <label><select id="view" aria-label="Camera view">${['3D', 'Front', 'Side', 'Top', 'Orbit'].map((x, i) => `<option value="${i}" ${i === 4 ? 'hidden' : ''}>${x}</option>`).join('')}</select>${chevron}</label>
+  <label><select id="view" aria-label="Camera view">${views.map((x, i) => `<option value="${i}" ${x === 'Orbit' ? 'hidden' : ''}>${x}</option>`).join('')}</select>${chevron}</label>
 </div>
 <aside>
   <div class="summary"><h2></h2><p id="notes"></p></div>
@@ -112,8 +113,8 @@ let t = 0.015,
 
 function setView(i: number) {
   view.value = String(i)
-  camera.yaw = [0.26, 0, -Math.PI / 2, 0][i]!
-  camera.pitch = [0.24, 0, 0, Math.PI / 2][i]!
+  camera.yaw = [0.26, 0, -Math.PI / 2, 0, Math.PI][i]!
+  camera.pitch = [0.24, 0, 0, Math.PI / 2, 0][i]!
   camera.zoom = 1
   dirty = true
 }
@@ -298,13 +299,13 @@ canvas.onpointermove = (e) => {
   camera.yaw -= (e.clientX - last[0]!) * 0.009
   camera.pitch = Math.max(-0.45, Math.min(Math.PI / 2, camera.pitch + (e.clientY - last[1]!) * 0.009))
   last = [e.clientX, e.clientY]
-  view.value = '4'
+  view.value = '5'
   dirty = true
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
   camera.zoom = Math.max(0.6, Math.min(2, camera.zoom * Math.exp(-e.deltaY * 0.001)))
-  view.value = '4'
+  view.value = '5'
   dirty = true
 }
 $('#play').onclick = () => play(!playing)
@@ -326,7 +327,21 @@ window.onkeydown = (e) => {
     seek(t + (e.key === 'ArrowLeft' ? -1 : 1) / 80)
   }
 }
-choose(0)
+// The review sheets link to paused poses. Keep the usual landing view
+// and playback preference when there is no review link.
+const query = new URLSearchParams(location.search)
+const figure = studies.findIndex(([name]) => name.toLowerCase().replace(' ', '-') === query.get('figure'))
+choose(Math.max(0, figure))
+if (figure >= 0 && query.has('t')) {
+  const seconds = Number(query.get('t'))
+  const angle = views.findIndex((v) => v !== 'Orbit' && v.toLowerCase() === query.get('view'))
+  if (angle >= 0) setView(angle)
+  if (seconds >= 0 && seconds < period) seek(seconds / period)
+  speed.value = '0.25'
+  const keys = document.querySelectorAll<HTMLButtonElement>('.legend button')
+  for (const key of keys)
+    if (key.textContent === 'Axis' || (angle === 4 && key.textContent === 'Spine')) key.click()
+}
 play(playing)
 new ResizeObserver(() => (dirty = true)).observe(canvas)
 let prev = performance.now()
