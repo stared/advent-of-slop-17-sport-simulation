@@ -124,7 +124,11 @@ try {
     for (const figure of ['Tilt', 'Rau', 'Body roll']) {
       await show(figure)
       await page.click('#physics summary')
-      const box = await page.locator('.graph svg').first().boundingBox()
+      // Reopening the graph replaces both SVGs on the details toggle.
+      const chart = page.locator('#physics[open] .graph svg').first()
+      await chart.waitFor({ state: 'visible' })
+      const box = await chart.boundingBox()
+      assert(box)
       for (let i = 0; i < 12; i++) {
         await page.mouse.click(box.x + (box.width * i) / 12 + 1, box.y + 22)
         await page.waitForTimeout(70)

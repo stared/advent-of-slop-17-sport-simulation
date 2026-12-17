@@ -10,7 +10,9 @@ export function guide(p: Pose, right: V, direction?: V) {
   const turn = settings.figure < 2
   const tilt = settings.figure === 1
   const axis = p.axis
-  const height = tilt ? p.spine[16]!.y - p.pivot.y + 0.36 : 0.64
+  // In Tilt the raised hand can pass directly over the pelvis. Give
+  // extended arms more space without moving the arrow as a hand rises.
+  const height = tilt ? 1 + 0.25 * settings.reach ** 2 : 0.64
   const center = p.origin.clone().addScaledVector(axis, turn ? height : 0)
   const start = p.origin.clone().addScaledVector(axis, tilt ? 0 : -0.54)
   const end = p.origin.clone().addScaledVector(axis, turn ? height - 0.092 : 0.54)
