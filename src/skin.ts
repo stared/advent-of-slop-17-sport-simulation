@@ -107,6 +107,20 @@ export function makeSkin(data: ArrayBuffer) {
       const waist = Math.exp(-(((y - 1.106) / 0.097) ** 2))
       rest[3 * i + 2] = z - (waist * (0.014 + 0.012 * Math.min(1, Math.max(0, z / 0.12))) * torso) / total
     }
+    // Reshape the bind pose once, before sampling surface lights. Bring
+    // volume into the flanks, then taper only the outside of each thigh.
+    // Fade both changes out before reaching the ribs and knees.
+    const x = rest[3 * i]!
+    const y = rest[3 * i + 1]!
+    if (y > 0.47 && y < 1.29 && (torso || ids[first] === 10 || ids[first] === 17)) {
+      const { smoothstep } = MathUtils
+      const flank = smoothstep(y, 0.94, 1.1) * (1 - smoothstep(y, 1.12, 1.29))
+      const thigh = smoothstep(y, 0.47, 0.72) * (1 - smoothstep(y, 0.76, 0.99))
+      const outer = smoothstep(Math.abs(x), 0.06, 0.19)
+      rest[3 * i] = x * (1 + 0.16 * flank) - Math.sign(x) * 0.014 * outer * thigh
+      const depth = rest[3 * i + 2]!
+      rest[3 * i + 2] = depth + (depth - 0.027) * (0.12 * flank - 0.045 * thigh)
+    }
     for (let k = i * influences; k < at; k++) weights[k] = weights[k]! / total
   }
   const positions = new Float32Array(size * 3)
