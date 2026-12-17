@@ -96,7 +96,9 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.fillRect(-width, -width, width * 2, width * 2)
       c.restore()
     }
-  if (!dancer && layers.Trails)
+  function drawTrails() {
+    c.save()
+    c.lineCap = 'round'
     paths.forEach((path, j) => {
       line(path, '#fa91bd55')
       for (let i = 1; i <= 88; i++) {
@@ -106,6 +108,9 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       }
       c.globalAlpha = 1
     })
+    c.restore()
+  }
+  if (!dancer && layers.Trails && settings.figure < 2) drawTrails()
 
   dancer?.(p, w, h, k, right, vertical, centre, t, layers, paths)
   c = context(canvas)
@@ -137,6 +142,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.shadowBlur = 0
     }
   }
+  if (!dancer && layers.Trails && settings.figure >= 2) drawTrails()
   if (!dancer && layers.Axis) {
     c.save()
     c.shadowColor = '#ff992a'

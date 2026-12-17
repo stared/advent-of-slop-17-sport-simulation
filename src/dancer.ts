@@ -14,7 +14,7 @@ import { makeAxis, makeTrails } from './guides'
 import { makeSkin } from './skin'
 import { makeHair } from './hair'
 import meshUrl from './body.bin?url'
-import type { Pose } from './model'
+import { settings, type Pose } from './model'
 
 export async function makeDancer(canvas: HTMLCanvasElement) {
   const data = await (await fetch(meshUrl)).arrayBuffer()
@@ -22,7 +22,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new Scene()
   const body = surfaceLights(rest, indices)
-  // The surface dims occluded particles and hides the far side of the trails.
+  // The surface dims occluded particles and hides the far side of turn trails.
   const surface = new BufferGeometry()
   const vertices = new BufferAttribute(positions, 3)
   surface.setAttribute('position', vertices)
@@ -44,7 +44,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const axis = makeAxis()
   const trails = makeTrails()
   const hair = makeHair()
-  scene.add(mask, body.cloud, hair.cloud, trails.cloud)
+  scene.add(mask, body.cloud, hair.cloud, trails.turns)
   const eye = new OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
   return (
     pose: Pose,
@@ -77,14 +77,16 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       body.move(positions)
       hair.move(pose, t)
     }
-    trails.cloud.visible = layers.Trails
-    if (layers.Trails) trails.move(paths, t, body.scale.value)
+    const wave = settings.figure >= 2
+    trails.turns.visible = layers.Trails && !wave
+    if (layers.Trails) trails.move(paths, t, body.scale.value, k * d)
     renderer.clear()
     renderer.render(scene, eye)
     if (layers.Spine) {
       spine.move(pose, body.scale.value)
       renderer.render(spine.scene, eye)
     }
+    if (layers.Trails && wave) renderer.render(trails.waves, eye)
     if (layers.Axis) {
       axis.move(pose, eye.position.clone().sub(centre).normalize(), k * d)
       renderer.clearDepth()

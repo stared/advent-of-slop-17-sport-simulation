@@ -175,9 +175,12 @@ export function makeTrails() {
   const maxPaths = 4
   const geometry = new BufferGeometry()
   const points = new BufferAttribute(new Float32Array(samples * maxPaths * 3), 3)
+  const step = new BufferAttribute(new Float32Array(points.array.length), 3)
   geometry.setAttribute('position', points)
+  geometry.setAttribute('stepVector', step)
   const time = { value: 0 },
-    scale = { value: 1 }
+    scale = { value: 1 },
+    pixelsPerMetre = { value: 1 }
   const cloud = new Points(
     geometry,
     new ShaderMaterial({
@@ -205,23 +208,77 @@ export function makeTrails() {
     }),
   )
   cloud.frustumCulled = false
+
+  // The wave landmarks are inside the dancer. Draw their paths through the
+  // surface like the spine, with a soft dark edge against the skin lights.
+  const waves = new Group()
+  for (const core of [false, true]) {
+    const material = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      ...(core ? { blending: AdditiveBlending } : {}),
+      defines: { CORE: core },
+      uniforms: { time, scale, pixelsPerMetre },
+      vertexShader: `
+        uniform float time;
+        uniform float scale;
+        uniform float pixelsPerMetre;
+        attribute vec3 stepVector;
+        varying float spacing;
+        varying float recent;
+        void main(){
+          float age=fract(time-float(gl_VertexID % ${samples})/float(${samples}));
+          recent=pow(1.-age,3.);
+          // Weight by projected distance travelled, so slow or reversing
+          // points don't pile up into a bright ball at the end of a path.
+          spacing=length((normalMatrix*stepVector).xy)*pixelsPerMetre/scale;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_PointSize=scale*12.;
+        }`,
+      fragmentShader: `
+        varying float spacing;
+        varying float recent;
+        void main(){
+          vec2 offset=gl_PointCoord-.5;
+          float r=dot(offset,offset);
+          #ifdef CORE
+            vec3 color=vec3(1.,.38,.61);
+            float opacity=(.215+.65*recent)*(exp(-185.*r)+.09*exp(-22.*r));
+            gl_FragColor=vec4(color,opacity*spacing);
+          #else
+            float opacity=.33*exp(-42.*r);
+            gl_FragColor=vec4(.08,.02,.1,1.-exp(-opacity*spacing));
+          #endif
+        }`,
+    })
+    const pass = new Points(geometry, material)
+    pass.frustumCulled = false
+    pass.renderOrder = core ? 2 : 1
+    waves.add(pass)
+  }
   let previous: V[][] | undefined
-  function move(paths: V[][], t: number, pixels: number) {
+  function move(paths: V[][], t: number, pixels: number, density: number) {
     time.value = t
     scale.value = pixels
+    pixelsPerMetre.value = density
     if (previous === paths) return
     previous = paths
     geometry.setDrawRange(0, paths.length * samples)
-    const point = new V()
+    const point = new V(),
+      delta = new V()
     paths.forEach((path, j) => {
       for (let i = 0; i < samples; i++) {
         const phase = (i * (path.length - 1)) / samples,
           a = Math.floor(phase)
         point.copy(path[a]!).lerp(path[a + 1]!, phase - a)
         points.setXYZ(j * samples + i, point.x, point.y, point.z)
+        delta.subVectors(path[a + 1]!, path[a]!).multiplyScalar((path.length - 1) / samples)
+        step.setXYZ(j * samples + i, delta.x, delta.y, delta.z)
       }
     })
     points.needsUpdate = true
+    step.needsUpdate = true
   }
-  return { cloud, move }
+  return { turns: cloud, waves, move }
 }
