@@ -20,13 +20,27 @@ export function sideDelay(u: number) {
 }
 
 function lateralWave(phase: number) {
-  const x = (height: number) =>
-    settings.shift * Math.sin(phase - (tau * sideDelay(height / (spineLength + neckLength))) / period)
+  // The head and sacrum set the lean. Bow the trunk through a third
+  // landmark at the ribs, keeping its peak at the selected time. A full
+  // sinusoid at every level forces the pelvis to tip by 45° at high delay.
+  const wave = (u: number) => Math.sin(phase - (tau * sideDelay(u)) / period)
+  const hip = settings.shift * wave(0)
+  const head = settings.shift * wave(1)
+  // Blend a straight line and a cubic with level ends. Limit the extra
+  // excursion of the ribs to 7 cm as the head and hips move out of phase.
+  const lean = (u: number) => hip + (head - hip) * (0.52 * u + 0.48 * u * u * (3 - 2 * u))
+  const straight = settings.shift * Math.cos((Math.PI * settings.delay) / period)
+  const bow = 0.07 * Math.tanh((settings.shift - straight) / 0.07)
+  const offset = (straight + bow) * wave(ribFraction) - lean(ribFraction)
+  const x = (height: number) => {
+    const u = height / (spineLength + neckLength)
+    return lean(u) + (Math.sin(Math.PI * u) * offset) / Math.sin(Math.PI * ribFraction)
+  }
   // Recover the vertical component by inclining each link without stretching it.
-  // At the slider limits the maximum slope is 0.18 * 2π * 0.45 / 0.718 < 1.
   const roll = (start: number, length: number) => rot(Z, -Math.asin((x(start + length) - x(start)) / length))
   return {
-    pivot: new V(x(0), 0.882 + 0.026 * (x(0) / 0.18) ** 2, 0),
+    pivot: new V(hip, 0.882 + 0.026 * (hip / 0.18) ** 2, 0),
+    pelvis: roll(0, link), // sacrum and first link have one continuous tangent
     frame: (i: number) => roll((i - 1) * link, link),
     neck: roll(spineLength, neckLength),
   }
@@ -105,7 +119,7 @@ export function pose(t: number) {
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
   const feet = step?.feet ?? groundedFeet(pressure, pivot.z, (rau?.heel ?? 0) / 0.13, !!rau, f === 5)
-  const pelvis = turn ? rot(Y, spin) : side ? rot(Z, 0.55 * pivot.x) : (rau?.pelvis ?? roll!.pelvis)
+  const pelvis = turn ? rot(Y, spin) : (side ?? rau ?? roll!).pelvis
   const axis = [Y.clone().applyQuaternion(rot(Z, -a)), Y, Z, Z, X, X][f]!
   const spine = [pivot]
   const frames = [pelvis]

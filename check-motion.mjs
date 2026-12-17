@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { guide } from './src/axis.ts'
 import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
-import { pose, measure, settings, period, ribs } from './src/model.ts'
+import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from './src/model.ts'
 
 // Validate the loop across parameter ranges. Metres, seconds.
 const near = (x, y) => assert(Math.abs(x - y) < 1e-7, `${x} differs from ${y}`)
@@ -70,11 +70,26 @@ for (let figure = 0; figure < 6; figure++) {
   }
 }
 for (const figure of [2, 3]) {
-  Object.assign(settings, { figure, delay: 1.4, shift: 0.15 })
-  const first = pose(0.25),
-    last = pose(0.25 + settings.delay / period)
-  near(first[figure === 2 ? 'head' : 'pivot'].x, settings.shift)
-  near(last[figure === 2 ? 'pivot' : 'head'].x, settings.shift)
+  for (const shift of [0.05, 0.15, 0.18]) {
+    for (const delay of [0.3, 1.4, 1.8]) {
+      Object.assign(settings, { figure, delay, shift })
+      const first = pose(0.25),
+        last = pose(0.25 + delay / period)
+      near(first[figure === 2 ? 'head' : 'pivot'].x, shift)
+      near(last[figure === 2 ? 'pivot' : 'head'].x, shift)
+      const peak = 0.25 + sideDelay(ribFraction) / period
+      const ribX = (t) => pose(t).spine[ribs].x
+      near(ribX(peak - 0.01), ribX(peak + 0.01))
+      assert(ribX(peak) > ribX(peak - 0.01))
+      for (let i = 0; i < 180; i++) {
+        const { frames, limbs } = pose(i / 180)
+        near(frames[0].angleTo(frames[1]), 0)
+        for (let j = 1; j < frames.length; j++)
+          assert(frames[j].angleTo(frames[j - 1]) < 0.08, 'Local kink in the lateral wave')
+        for (const l of limbs) assert(l.hip.distanceTo(l.ankle) < 0.85)
+      }
+    }
+  }
   settings.delay = 0
   const p = pose(0.11)
   near(p.pivot.x, p.spine[ribs].x)
