@@ -2,73 +2,67 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  ConeGeometry,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
   Points,
   ShaderMaterial,
-  TorusGeometry,
   Vector3 as V,
 } from 'three'
-import { settings, type Pose } from './model'
+import { axisLights } from './axis'
+import type { Pose } from './model'
 
-// A world-space shaft, with a bright core and a translucent outer cylinder.
-// The shell gets fainter at grazing angles. End-on we see the collar instead.
+// Gold lights have a warm falloff and a bright centre. Draw after the
+// body and spine so the reference stays legible against either cloud.
 export function makeAxis() {
-  const group = new Group()
-  const up = new V(0, 1, 0)
-  const gold = new MeshBasicMaterial({ color: 0xffcf76 })
-  const core = new Mesh(
-    new CylinderGeometry(0.0045, 0.0045, 1, 16),
-    new MeshBasicMaterial({ color: 0xffedac }),
-  )
-  const tip = new Mesh(new ConeGeometry(0.019, 0.052, 24), gold)
-  const collar = new Mesh(
-    new TorusGeometry(0.066, 0.0045, 8, 48),
-    new MeshBasicMaterial({ color: 0xffc15d, transparent: true, depthWrite: false }),
-  )
-  collar.renderOrder = 5
-  collar.rotation.x = Math.PI / 2
-  const halo = new Mesh(
-    new CylinderGeometry(0.052, 0.052, 1, 48, 1, true),
+  const geometry = new BufferGeometry()
+  const positions = new BufferAttribute(new Float32Array(2048 * 3), 3)
+  const lights = new BufferAttribute(new Float32Array(2048 * 2), 2)
+  geometry.setAttribute('position', positions)
+  geometry.setAttribute('light', lights)
+  const scale = { value: 1 }
+  const cloud = new Points(
+    geometry,
     new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      depthTest: false,
+      uniforms: { scale },
       vertexShader: `
-      varying float distanceFromAxis;
+      attribute vec2 light;
+      uniform float scale;
+      varying float opacity;
+      varying float marker;
       void main(){
-        vec3 axis=normalMatrix*vec3(0.,1.,0.);
-        vec3 n=normalMatrix*normal;
-        distanceFromAxis=dot(n.xy,vec2(axis.y,-axis.x))/max(.001,length(axis.xy));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_PointSize=light.x*scale*6.;
+        opacity=light.y;
+        marker=step(2.,light.x);
       }`,
       fragmentShader: `
-      varying float distanceFromAxis;
+      varying float opacity;
+      varying float marker;
       void main(){
-        float d=abs(distanceFromAxis);
-        float glow=.93*exp(-7.*d)+.28*exp(-4.*d*d);
-        gl_FragColor=vec4(1.,.51,.07,glow);
+        vec2 v=gl_PointCoord-.5;
+        float r=dot(v,v);
+        float core=1.-smoothstep(.002,.012,r);
+        float glow=.34*exp(-24.*r);
+        float rim=marker*(1.-smoothstep(.01,.023,r));
+        vec3 warm=mix(vec3(1.,.60,.14),vec3(.62,.27,.03),rim);
+        vec3 color=mix(warm,vec3(1.,.94,.56),core);
+        gl_FragColor=vec4(color,opacity*max(max(core,glow),rim*.93));
       }`,
     }),
   )
-  group.add(core, halo, tip, collar)
-  function move(p: Pose, direction: V) {
-    group.position.copy(p.origin)
-    group.quaternion.setFromUnitVectors(up, p.axis)
-    const positive = settings.figure === 0 ? 0.6 : 0.92
-    const negative = settings.figure === 0 ? 1.27 : 0.9
-    const projected = p.axis.clone().cross(direction).length()
-    core.scale.y = halo.scale.y = positive + negative - 0.04
-    core.position.y = halo.position.y = (positive - negative - 0.04) / 2
-    tip.position.y = positive - 0.026
-    collar.position.y = p.axis.dot(direction) > 0 ? positive - 0.065 : -negative + 0.065
-    collar.visible = projected < 0.28
-    halo.visible = projected > 0.02
+  cloud.frustumCulled = false
+  function move(p: Pose, direction: V, pixels: number) {
+    scale.value = pixels
+    let at = 0
+    axisLights(p, direction, (v, size, opacity) => {
+      positions.setXYZ(at, v.x, v.y, v.z)
+      lights.setXY(at++, size, opacity)
+    })
+    geometry.setDrawRange(0, at)
+    positions.needsUpdate = lights.needsUpdate = true
   }
-  return { group, move }
+  return { cloud, move }
 }
 
 export function makeTrails() {

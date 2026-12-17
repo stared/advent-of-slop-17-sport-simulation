@@ -8,11 +8,11 @@ import { camera, draw, layers, trace, prepare } from './render'
 const studies = [
   [
     'Roasted',
-    'Follow the light under each foot. As the weight changes sides, the shoulders turn around a steady diagonal.',
+    'Follow the shoulder on the gold arc. As weight passes from foot to foot, the axis keeps the same diagonal.',
   ],
   [
     'Tilt',
-    'Watch the weight pass from foot to foot. The lean turns with the pelvis, carrying the head around the vertical axis.',
+    'The axis stays vertical above the pelvis. Watch the head sweep around it, then try the Top view.',
   ],
   ['Snake', 'The head leads the sideways wave. The ribs follow, then the weight settles over the foot.'],
   [
@@ -90,9 +90,12 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
-<p>The blue spine shows 24 stylized vertebrae and the sacrum. The gold axis marks the direction of rotation or bending used in the graphs. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
+<p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
+<p>Gold dots mark the axis used in the graphs. The gold arc shows a circle around that axis at the current distance of the shoulder in Roasted or the head in Tilt. The arc fades when you view it edge-on. In waves, look along the axis to see a small gold ring at the pelvis.</p>
+<p>Pink trails show where the head and wrists have been in turns, or the head, ribs and hips in waves.</p>
 <h3>Reading the curves</h3>
-<p>Inertia measures how far mass sits from the gold axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
+<p>Each mass contributes to inertia in proportion to its squared distance from the gold axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
+<p>For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction.</p>
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
@@ -109,8 +112,8 @@ let t = 0.015,
 
 function setView(i: number) {
   view.value = String(i)
-  camera.yaw = [-0.18, 0, -Math.PI / 2, 0][i]!
-  camera.pitch = [0.16, 0, 0, Math.PI / 2][i]!
+  camera.yaw = [0.26, 0, -Math.PI / 2, 0][i]!
+  camera.pitch = [0.24, 0, 0, Math.PI / 2][i]!
   camera.zoom = 1
   dirty = true
 }

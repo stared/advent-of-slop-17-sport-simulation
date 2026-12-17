@@ -117,7 +117,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const positions = new Float32Array(size * 3)
   const indices = new Uint16Array(data, offset)
   const body = surfaceLights(rest, indices)
-  // Hide the back sections of the external guides and dim occluded particles.
+  // The surface dims occluded particles and hides the far side of the trails.
   const surface = new BufferGeometry()
   const vertices = new BufferAttribute(positions, 3)
   surface.setAttribute('position', vertices)
@@ -139,7 +139,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const axis = makeAxis()
   const trails = makeTrails()
   const hair = makeHair()
-  scene.add(mask, body.cloud, hair.cloud, axis.group, trails.cloud)
+  scene.add(mask, body.cloud, hair.cloud, trails.cloud)
   const eye = new OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
   const transforms = anchors.map(() => new Matrix4())
   function bone(i: number, target: V, q: Quaternion) {
@@ -241,8 +241,6 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       skin(pose)
       hair.move(pose, t)
     }
-    axis.group.visible = layers.Axis
-    if (layers.Axis) axis.move(pose, eye.position.clone().sub(centre).normalize())
     trails.cloud.visible = layers.Trails
     if (layers.Trails) trails.move(paths, t, body.scale.value)
     renderer.clear()
@@ -250,6 +248,10 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     if (layers.Spine) {
       spine.move(pose, body.scale.value)
       renderer.render(spine.scene, eye)
+    }
+    if (layers.Axis) {
+      axis.move(pose, eye.position.clone().sub(centre).normalize(), body.scale.value)
+      renderer.render(axis.cloud, eye)
     }
   }
 }

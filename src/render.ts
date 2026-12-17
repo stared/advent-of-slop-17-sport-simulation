@@ -1,5 +1,6 @@
 import { Vector3 as V } from 'three'
 import { pose, ribs, settings, tau, type Pose } from './model'
+import { axisLights } from './axis'
 import type { makeDancer } from './dancer'
 
 export const camera = { yaw: -0.38, pitch: 0.12, zoom: 1 }
@@ -103,37 +104,6 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     line(p.spine, '#98a9de', 6)
     dot(p.head, k * 0.082, '#98a9de')
   }
-  if (!dancer && layers.Axis) {
-    c.save()
-    c.shadowColor = '#ff9e38'
-    c.shadowBlur = 10
-    const a = p.axis
-    const origin = p.origin
-    const b = origin.clone().addScaledVector(a, settings.figure === 0 ? 0.56 : 0.905)
-    const end = origin.clone().addScaledVector(a, settings.figure === 0 ? -1.25 : -0.9)
-    const [x, y] = xy(b),
-      [x0, y0] = xy(origin)
-    if (Math.hypot(x - x0, y - y0) < 3) {
-      c.strokeStyle = '#ffcc6c'
-      c.lineWidth = 1.6
-      c.beginPath()
-      c.arc(x0, y0, 12, 0, tau)
-      c.stroke()
-    } else {
-      line([end, b], '#ffdd94', 2.5)
-      c.setLineDash([])
-      c.save()
-      c.translate(x, y)
-      c.rotate(Math.atan2(y - y0, x - x0))
-      c.beginPath()
-      c.moveTo(-9, 3)
-      c.lineTo(0, 0)
-      c.lineTo(-9, -3)
-      c.stroke()
-      c.restore()
-    }
-    c.restore()
-  }
   if (layers.Spine) {
     if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#5cadff52', 1.3)
     if (!dancer) {
@@ -148,6 +118,16 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       dot(pivot, 2.2, '#91d6ff')
       c.shadowBlur = 0
     }
+  }
+  if (!dancer && layers.Axis) {
+    c.save()
+    c.shadowColor = '#ff992a'
+    c.shadowBlur = 6
+    axisLights(p, right.clone().cross(vertical), (v, size, alpha) => {
+      c.globalAlpha = alpha
+      dot(v, (size * k) / 550, '#ffdc85')
+    })
+    c.restore()
   }
   for (const [j, v] of tracked.entries()) {
     if (layers.Trails || highlight === j) {

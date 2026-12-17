@@ -24,7 +24,7 @@ try {
       await page.screenshot({ path: '/tmp/zouk-' + name + '.png', fullPage: true })
   }
   await capture('start')
-  if (process.argv.includes('--guides')) {
+  async function checkGuides() {
     const shot = async (label) => {
       await page.waitForTimeout(80)
       await page.locator('section').screenshot({ path: '/tmp/guide-' + label + '.png' })
@@ -42,6 +42,8 @@ try {
     await shot('side')
     await show('Tilt')
     await shot('tilt')
+    await page.selectOption('#view', '1')
+    await shot('front')
     await page.selectOption('#view', '3')
     await shot('top')
     await show('Tree')
@@ -82,6 +84,7 @@ try {
     await style.evaluate((el) => el.remove())
     await trails.click()
   }
+  if (process.argv.includes('--guides')) await checkGuides()
   await page.click('#physics summary')
   await page.waitForSelector('#inertia')
   await page.locator('#reach').press('Home')
@@ -109,7 +112,7 @@ try {
     console.log(name, await page.evaluate(() => document.body.scrollHeight))
   }
   if (process.argv.includes('--study')) {
-    for (const figure of ['Rau', 'Body roll']) {
+    for (const figure of ['Tilt', 'Rau', 'Body roll']) {
       await show(figure)
       await page.click('#physics summary')
       const box = await page.locator('.graph svg').first().boundingBox()
