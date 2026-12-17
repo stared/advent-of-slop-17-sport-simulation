@@ -16,7 +16,7 @@ import type { Pose } from './model'
 
 // Sweep a circular cross-section along the arc. The last part flares
 // out and tapers to a point, so the head follows the same curve as the shaft.
-function arrowGeometry(radius: number, glow: boolean) {
+function arrowGeometry(radius: number) {
   const ring = new TorusGeometry(radius, 1, 16, 144, turnSweep)
   const pos = ring.getAttribute('position'),
     uv = ring.getAttribute('uv')
@@ -26,57 +26,91 @@ function arrowGeometry(radius: number, glow: boolean) {
     const b = uv.getY(i) * Math.PI * 2
     const tip = (u * 144 - 131) / 13
     const a = tip <= 0 ? ((u * 144) / 131 - 1) * (turnSweep - head) - head : (tip - 1) * head
-    const width = glow ? 0.035 : tip <= 0 ? 0.0058 : 0.026 * (1 - tip)
+    const width = tip <= 0 ? 0.003 + 0.003 * u : 0.026 * (1 - tip)
     const r = radius + width * Math.cos(b)
     pos.setXYZ(i, r * Math.cos(a), r * Math.sin(a), width * Math.sin(b))
   }
-  ring.computeVertexNormals()
   return ring
 }
 
-function gold(kind: 'axis' | 'turn' | 'ring', glow: boolean, opacity = { value: 1 }) {
+// Overlap small pools of emitted light along the centreline. A second
+// transparent tube produces a double outline when the ring is edge-on.
+function haloGeometry(radius: number, sweep: number) {
+  const count = Math.ceil((radius * sweep) / 0.004)
+  const geometry = new BufferGeometry()
+  const pos = new BufferAttribute(new Float32Array(count * 3), 3)
+  const uv = new BufferAttribute(new Float32Array(count * 2), 2)
+  for (let i = 0; i < count; i++) {
+    const u = (i + 0.5) / count
+    const a = sweep * (u - 1)
+    pos.setXYZ(i, radius * Math.cos(a), radius * Math.sin(a), 0)
+    uv.setXY(i, u, 0)
+  }
+  geometry.setAttribute('position', pos)
+  geometry.setAttribute('uv', uv)
+  return geometry
+}
+
+function gold(
+  kind: 'axis' | 'turn' | 'ring',
+  glow: boolean,
+  pixels: { value: number },
+  opacity = { value: 1 },
+) {
   return new ShaderMaterial({
     transparent: true,
-    depthWrite: !glow,
-    ...(glow ? { blending: AdditiveBlending } : {}),
-    defines: { AXIS: kind === 'axis', TURN: kind === 'turn', GLOW: glow },
-    uniforms: { opacity },
+    depthWrite: false,
+    blending: AdditiveBlending,
+    defines: { AXIS: kind === 'axis', TURN: kind === 'turn', RING: kind === 'ring', GLOW: glow },
+    uniforms: { opacity, pixels },
     vertexShader: `
-      varying vec3 n;
+      uniform float pixels;
       varying float u;
+      varying float density;
       void main(){
-        n=normalMatrix*normal;
         #ifdef AXIS
           u=uv.y;
+          density=normalize(normalMatrix*normal).z;
         #else
           u=uv.x;
+          // Foreshortening packs more samples into each screen pixel.
+          vec3 tangent=normalMatrix*normalize(vec3(-position.y,position.x,0.));
+          density=max(.22,length(tangent.xy));
+          gl_PointSize=pixels*.115;
         #endif
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader: `
       uniform float opacity;
-      varying vec3 n;
+      varying float density;
       varying float u;
       void main(){
         float fade=opacity;
         #ifdef AXIS
           fade*=smoothstep(0.,.12,u)*smoothstep(0.,.1,1.-u);
         #endif
+        float intensity=0.76;
         #ifdef TURN
-          fade*=smoothstep(0.,.24,u)*(.44+.56*u);
+          intensity=smoothstep(0.,1.,u);
+          fade*=smoothstep(0.,.21,u)*(.36+.64*intensity);
         #endif
-        vec3 N=normalize(n);
-        float front=max(0.,N.z);
+        #ifdef RING
+          // A brighter arc marks the local up direction of the sacrum.
+          intensity=pow(.5+.5*cos(u*6.2831853),3.);
+          fade*=.32+.68*intensity;
+        #endif
         #ifdef GLOW
-          #ifdef TURN
-            fade*=smoothstep(0.,.065,1.-u);
+          #ifdef AXIS
+            float d2=max(0.,1.-density*density);
+            float halo=.65*exp(-28.*d2)+.32*exp(-4.5*d2);
+          #else
+            vec2 v=gl_PointCoord-.5;
+            float d2=dot(v,v);
+            float halo=density*(.14*exp(-100.*d2)+.032*exp(-17.*d2));
           #endif
-          gl_FragColor=vec4(1.,.51,.075,.53*fade*pow(front,5.));
+          gl_FragColor=vec4(1.,.45,.055,fade*halo);
         #else
-          float light=dot(N,normalize(vec3(-.32,.68,.67)));
-          vec3 gold=mix(vec3(.91,.42,.045),vec3(1.,.91,.54),.25+.75*front);
-          gold+=vec3(.18,.24,.35)*pow(max(light,0.),6.);
-          gl_FragColor=vec4(gold,fade);
+          gl_FragColor=vec4(mix(vec3(1.,.46,.06),vec3(1.,.79,.38),intensity),fade);
         #endif
       }`,
   })
@@ -90,30 +124,36 @@ export function makeAxis() {
   group.add(line, arrow, ring)
   const lineOpacity = { value: 1 },
     ringOpacity = { value: 1 }
-  const curves = [true, false].map((glow) => {
-    const thickness = glow ? 0.026 : 0.004
+  const pixels = { value: 1 }
+  for (const glow of [true, false]) {
+    const thickness = glow ? 0.038 : 0.0035
     line.add(
-      new Mesh(new CylinderGeometry(thickness, thickness, 1, 28, 1, true), gold('axis', glow, lineOpacity)),
+      new Mesh(
+        new CylinderGeometry(thickness, thickness, 1, 28, 1, true),
+        gold('axis', glow, pixels, lineOpacity),
+      ),
     )
-    ring.add(
-      new Mesh(new TorusGeometry(0.061, glow ? 0.021 : 0.004, 16, 80), gold('ring', glow, ringOpacity)),
-    )
-    const curve = new Mesh(arrowGeometry(turnRadius, glow), gold('turn', glow))
-    arrow.add(curve)
-    return { curve, glow }
-  })
+  }
+  ring.add(
+    new Mesh(new TorusGeometry(0.061, 0.004, 16, 80), gold('ring', false, pixels, ringOpacity)),
+    new Points(haloGeometry(0.061, Math.PI * 2), gold('ring', true, pixels, ringOpacity)),
+  )
+  const curve = new Mesh(arrowGeometry(turnRadius), gold('turn', false, pixels))
+  const halo = new Points(haloGeometry(turnRadius, turnSweep), gold('turn', true, pixels))
+  arrow.add(curve, halo)
   let radius = turnRadius
   const up = new V(0, 1, 0)
   const basis = new Matrix4()
-  function move(p: Pose, direction: V) {
+  function move(p: Pose, direction: V, pixelsPerMetre: number) {
+    pixels.value = pixelsPerMetre
     const facing = Math.abs(p.axis.dot(direction))
     const g = guide(p, direction)
     if (g.turn && Math.abs(g.radius - radius) > 0.0001) {
       radius = g.radius
-      for (const { curve, glow } of curves) {
-        curve.geometry.dispose()
-        curve.geometry = arrowGeometry(radius, glow)
-      }
+      curve.geometry.dispose()
+      halo.geometry.dispose()
+      curve.geometry = arrowGeometry(radius)
+      halo.geometry = haloGeometry(radius, turnSweep)
     }
     line.position.copy(g.start).lerp(g.end, 0.5)
     line.quaternion.setFromUnitVectors(up, p.axis)
