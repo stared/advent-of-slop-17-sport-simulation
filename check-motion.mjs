@@ -28,6 +28,12 @@ for (let figure = 0; figure < 6; figure++) {
       near(p.limbs[0].load + p.limbs[1].load, 1)
       if (p.limbs[0].load > 0.5 !== last.limbs[0].load > 0.5) transfers++
       for (const [j, l] of p.limbs.entries()) {
+        near(l.shoulder.distanceTo(l.elbow), 0.266)
+        near(l.elbow.distanceTo(l.wrist), 0.237)
+        near(l.wrist.distanceTo(l.hand), 0.172)
+        const arm = l.wrist.clone().sub(l.elbow)
+        assert(arm.angleTo(l.hand.clone().sub(l.wrist)) < 0.2)
+        if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1-j].wrist) > 0.15)
         near(l.hip.distanceTo(l.knee), 0.411)
         near(l.ankle.distanceTo(l.knee), 0.439)
         if (l.load > 1e-6) {

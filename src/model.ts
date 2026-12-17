@@ -131,27 +131,43 @@ export function pose(t: number) {
   masses.push([head, 4.6])
   const limbs = [-1, 1].map((s) => {
     const shoulder = local(spine[12]!, chest, s * 0.174, 0, 0.022)
-    // Keep styling out of the wave studies. In Rau the elbows stay bent and
-    // the arms follow only part of the torso pitch.
-    const lift = 0.5 + 0.5 * Math.sin(phase - 0.9)
-    const spread = turn
-      ? 0.26 + reach * (s < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
-      : rau
-        ? 0.12 + reach * 0.36
+    // Carry the hands with a slight delay and soften each wrist separately.
+    // In profile the far arm reaches a little farther forward.
+    const follow = Math.sin(phase - 0.9 + 0.12 * s)
+    let arm: Quaternion, fore: Quaternion
+    if (rau) {
+      const sway = settings.size * Math.sin(phase + 0.28 + s * 0.1)
+      const lift = settings.size * Math.sin(phase - 0.11 + s * 0.08)
+      arm = rot(X, 0.06 - 0.41 * sway - 0.14 * s).multiply(rot(Z, s * (0.21 + 0.47 * reach)))
+      fore = rot(X, -1.82 - 0.57 * lift - 0.14 * s + 0.28 * (1 - reach)).multiply(rot(Z, -s * 0.31))
+    } else if (f === 5) {
+      const swing = 0.22 * a * follow
+      arm = rot(X, 0.23 - 0.27 * s - swing).multiply(rot(Z, s * 0.38))
+      fore = rot(X, -0.23 - 0.32 * s - 1.4 * swing).multiply(rot(Z, s * 0.07))
+    } else {
+      const lift = 0.5 + 0.5 * follow
+      const spread = turn
+        ? 0.26 + reach * (s < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
         : 0.16 + reach * 0.6
-    const base = rau ? new Quaternion().slerp(chest, 0.45) : chest.clone()
-    const arm = base.multiply(rot(Z, s * spread)).multiply(rot(X, turn ? -0.28 : -0.08))
-    const elbow = local(shoulder, arm, 0, -0.266, 0)
-    const flex = turn ? 0.43 + (1 - reach) * 1.15 + 0.22 * Math.cos(phase - 0.4) : rau ? 1.86 : 0.43
-    const fore = arm
-      .clone()
-      .multiply(rot(X, -flex))
-      .multiply(rot(Z, s * (rau ? -0.23 : turn ? 0.42 : 0.16)))
-    const wrist = local(elbow, fore, 0, -0.237, 0)
+      arm = chest
+        .clone()
+        .multiply(rot(Z, s * spread))
+        .multiply(rot(X, turn ? -0.28 : -0.08))
+      const flex = turn ? 0.43 + (1 - reach) * 1.15 + 0.22 * Math.cos(phase - 0.4) : 0.43
+      fore = arm
+        .clone()
+        .multiply(rot(X, -flex))
+        .multiply(rot(Z, s * (turn ? 0.42 : 0.16)))
+    }
+    const roll = -s * (rau ? 0.96 : f === 5 ? 0.42 : 0.71)
     const palm = fore
       .clone()
-      .multiply(rot(Z, -s * 0.12))
-      .multiply(rot(X, 0.06))
+      .multiply(rot(Y, roll))
+      .multiply(rot(Z, -s * (0.015 + 0.065 * follow)))
+      .multiply(rot(X, 0.03 + 0.06 * follow))
+    fore.multiply(rot(Y, 0.56 * roll))
+    const elbow = local(shoulder, arm, 0, -0.266, 0)
+    const wrist = local(elbow, fore, 0, -0.237, 0)
     const hand = local(wrist, palm, 0, -0.172, 0)
     masses.push(
       [shoulder.clone().lerp(elbow, 0.45), 1.8],

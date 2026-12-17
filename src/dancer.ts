@@ -21,8 +21,23 @@ import type { Pose } from './model'
 // Six torso bones, then seven bones on each side, all in world coordinates.
 const count = 20
 const influences = 5 // one torso weight can split across two spine links
-const down = new V(0, -1, 0)
 const xAxis = new V(1, 0, 0)
+
+// Use the palm itself to orient each hand. The fingertips curve away from
+// the wrist, so aiming at a fingertip puts a kink in the back of the hand.
+function bindHand(side: number) {
+  // Vectors from the wrist to the knuckles on this mesh, in millimetres.
+  const middle = new V(41.9 * side, -51.2, 69.4)
+  const index = new V(26.6 * side, -42, 87)
+  const pinky = new V(50.2 * side, -65.3, 34.8)
+  const y = middle.normalize().negate()
+  const z = index.sub(pinky).projectOnPlane(y).normalize()
+  const x = y.clone().cross(z)
+  const fromPalm = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
+  const toPalm = fromPalm.clone().invert()
+  return { toPalm, fromPalm }
+}
+
 export async function makeDancer(canvas: HTMLCanvasElement) {
   const data = await (await fetch(meshUrl)).arrayBuffer()
   const header = new DataView(data)
@@ -30,6 +45,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const anchors = Array.from({ length: count }, (_, i) =>
     new V().fromArray(new Float32Array(data, 8 + i * 12, 3)),
   )
+  const hands = [bindHand(-1), bindHand(1)]
   // Fit each cross-section of the trunk to the animated centreline. The hip,
   // shoulder and skull landmarks line up with joints 0, 12 and 16.
   const hipY = anchors[0]!.y,
@@ -54,6 +70,21 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       const w = header.getUint8(offset + 10 + k)
       if (!w) continue
       total += w
+      if (id === 9 || id === 16) {
+        // Bring the splayed digits closer together beyond the knuckles,
+        // keeping the thumb opposed and the wrist seam untouched.
+        const { toPalm, fromPalm } = hands[id === 9 ? 1 : 0]!
+        const point = new V()
+          .fromArray(rest, 3 * i)
+          .sub(anchors[id]!)
+          .applyQuaternion(toPalm)
+        const curl = Math.min(1, Math.max(0, (-point.y - 0.074) / 0.07))
+        point.z *= 1 - 0.32 * curl
+        point
+          .applyQuaternion(fromPalm)
+          .add(anchors[id]!)
+          .toArray(rest, 3 * i)
+      }
       if (id < 5) torso += w
       else {
         ids[at] = id
@@ -143,9 +174,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       limb(at + 1, l.shoulder, l.elbow, l.arm.clone().multiply(unbend))
       const unlock = new Quaternion().setFromAxisAngle(xAxis, 0.69).multiply(unbend)
       limb(at + 2, l.elbow, l.wrist, l.fore.clone().multiply(unlock))
-      const handAxis = new V(0.051 * s, -0.098, 0.103).normalize().applyQuaternion(unlock)
-      const align = new Quaternion().setFromUnitVectors(handAxis, down).multiply(unlock)
-      bone(at + 3, l.wrist, l.palm.clone().multiply(align))
+      bone(at + 3, l.wrist, l.palm.clone().multiply(hands[j]!.toPalm))
       limb(at + 4, l.hip, l.knee, frames[0]!)
       limb(at + 5, l.knee, l.ankle, frames[0]!)
       bone(at + 6, l.ankle, l.frame)
