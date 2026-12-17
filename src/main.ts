@@ -69,12 +69,12 @@ $('#app').innerHTML = `
   <div class="legend">${Object.keys(layers)
     .map(
       (l, i) =>
-        `<button style="--key:${['#ffcc6c', '#76e4d7', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
+        `<button style="--key:${['#ffcc6c', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
     )
     .join('')}</div>
   <details id="physics"><summary>${icon('M2 18c5 0 5-12 9-12s3 9 6 9 3-6 5-6')}Inertia &amp; torque ${chevron}</summary>
     <div id="plot"></div>
-    <p>Pick a moment on either curve to pause. Both use the mint axis.</p>
+    <p>Pick a moment on either curve to pause. Both use the gold axis.</p>
   </details>
   <a id="tutorial" href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Rau tutorial · 7:12 ↗</a>
 </aside>
@@ -84,7 +84,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Gold follows the spine from the sacrum to the base of the skull. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
 <h3>Reading the curves</h3>
-<p>Inertia measures how far mass sits from the mint axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
+<p>Inertia measures how far mass sits from the gold axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>

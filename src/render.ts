@@ -81,7 +81,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.fillRect(-width, -width, width * 2, width * 2)
     c.restore()
   }
-  if (layers.Trails)
+  if (!dancer && layers.Trails)
     paths.forEach((path, j) => {
       line(path, '#fa91bd55')
       for (let i = 1; i <= 88; i++) {
@@ -92,9 +92,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.globalAlpha = 1
     })
 
-  const body = document.querySelector<HTMLCanvasElement>('#body')!
-  body.hidden = !layers.Body
-  if (layers.Body && dancer) dancer(p, w, h, k, right, vertical, centre, t)
+  dancer?.(p, w, h, k, right, vertical, centre, t, layers, paths)
   c = context(canvas)
   if (layers.Body && !dancer) {
     for (const l of p.limbs) {
@@ -104,7 +102,10 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     line(p.spine, '#98a9de', 6)
     dot(p.head, k * 0.082, '#98a9de')
   }
-  if (layers.Axis) {
+  if (!dancer && layers.Axis) {
+    c.save()
+    c.shadowColor = '#ff9e38'
+    c.shadowBlur = 10
     const a = p.axis
     const origin = p.origin
     const b = origin.clone().addScaledVector(a, settings.figure === 0 ? 0.56 : 0.905)
@@ -112,14 +113,13 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     const [x, y] = xy(b),
       [x0, y0] = xy(origin)
     if (Math.hypot(x - x0, y - y0) < 3) {
-      c.strokeStyle = '#79eadb'
+      c.strokeStyle = '#ffcc6c'
       c.lineWidth = 1.6
       c.beginPath()
       c.arc(x0, y0, 12, 0, tau)
       c.stroke()
     } else {
-      c.setLineDash([6, 5])
-      line([end, b], '#76e4d7cc', 1.5)
+      line([end, b], '#ffdd94', 2.5)
       c.setLineDash([])
       c.save()
       c.translate(x, y)
@@ -131,6 +131,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       c.stroke()
       c.restore()
     }
+    c.restore()
   }
   if (layers.Spine) {
     if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#ffcb704d', 1.3)

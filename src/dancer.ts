@@ -1,5 +1,17 @@
-import { Matrix4, OrthographicCamera, Quaternion, Scene, Vector3 as V, WebGLRenderer } from 'three'
+import {
+  BufferGeometry,
+  BufferAttribute,
+  Mesh,
+  MeshBasicMaterial,
+  Matrix4,
+  OrthographicCamera,
+  Quaternion,
+  Scene,
+  Vector3 as V,
+  WebGLRenderer,
+} from 'three'
 import { surfaceLights } from './points'
+import { makeAxis, makeTrails } from './guides'
 import { makeHair } from './hair'
 import meshUrl from './dancer.bin?url'
 import type { Pose } from './model'
@@ -34,9 +46,21 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new Scene()
   const positions = new Float32Array(size * 3)
-  const body = surfaceLights(rest, new Uint16Array(data, offset))
+  const indices = new Uint16Array(data, offset)
+  const body = surfaceLights(rest, indices)
+  // Hide the back sections of the external guides inside the dancer. The
+  // particles remain translucent and draw independently of this depth mask.
+  const surface = new BufferGeometry()
+  const vertices = new BufferAttribute(positions, 3)
+  surface.setAttribute('position', vertices)
+  surface.setIndex(new BufferAttribute(indices, 1))
+  const mask = new Mesh(surface, new MeshBasicMaterial({ colorWrite: false }))
+  mask.frustumCulled = false
+  mask.renderOrder = -1
+  const axis = makeAxis()
+  const trails = makeTrails()
   const hair = makeHair()
-  scene.add(body.cloud, hair.cloud)
+  scene.add(mask, body.cloud, hair.cloud, axis.group, trails.cloud)
   const eye = new OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
   const transforms = anchors.map(() => new Matrix4())
   function bone(i: number, target: V, q: Quaternion) {
@@ -116,9 +140,21 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       positions[3 * i + 1] = Math.max(0, py)
       positions[3 * i + 2] = pz
     }
+    vertices.needsUpdate = true
     body.move(positions)
   }
-  return (pose: Pose, w: number, h: number, k: number, right: V, vertical: V, centre: V, t: number) => {
+  return (
+    pose: Pose,
+    w: number,
+    h: number,
+    k: number,
+    right: V,
+    vertical: V,
+    centre: V,
+    t: number,
+    layers: typeof import('./render').layers,
+    paths: V[][],
+  ) => {
     const d = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.floor(w * d) || canvas.height !== Math.floor(h * d))
       renderer.setSize(w * d, h * d, false)
@@ -131,8 +167,15 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     eye.lookAt(centre)
     eye.updateProjectionMatrix()
     body.scale.value = hair.scale.value = d * Math.pow(k / 275, 0.82)
-    skin(pose)
-    hair.move(pose, t)
+    mask.visible = body.cloud.visible = hair.cloud.visible = layers.Body
+    if (layers.Body) {
+      skin(pose)
+      hair.move(pose, t)
+    }
+    axis.group.visible = layers.Axis
+    if (layers.Axis) axis.move(pose, eye.position.clone().sub(centre).normalize())
+    trails.cloud.visible = layers.Trails
+    if (layers.Trails) trails.move(paths, t, body.scale.value)
     renderer.render(scene, eye)
   }
 }
