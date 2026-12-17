@@ -1,6 +1,6 @@
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
-import { dimensions, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
+import { dimensions, hands, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
 export const tau = 2 * Math.PI
 const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
@@ -216,7 +216,8 @@ export function pose(t: number) {
     const shoulder = joint('Arm', s).sub(joint('Clavicle', s)).applyQuaternion(girdle).add(clavicle)
     const elbow = local(shoulder, arm, 0, -dimensions.upperArm, 0)
     const wrist = local(elbow, fore, 0, -dimensions.forearm, 0)
-    const hand = local(wrist, palm, 0, -dimensions.hand, 0)
+    const knuckle = hands[i]!.knuckle.clone().applyQuaternion(palm).add(wrist)
+    const hand = hands[i]!.tip.clone().applyQuaternion(palm).add(wrist)
     masses.push(
       [shoulder.clone().lerp(elbow, 0.45), 1.8],
       [elbow.clone().lerp(wrist, 0.45), 1.1],
@@ -228,6 +229,7 @@ export function pose(t: number) {
       shoulder,
       elbow,
       wrist,
+      knuckle,
       hand,
       arm,
       fore,

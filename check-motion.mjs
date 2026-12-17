@@ -64,7 +64,7 @@ for (let figure = 0; figure < 6; figure++) {
         near(l.elbow.distanceTo(l.wrist), dimensions.forearm)
         near(l.wrist.distanceTo(l.hand), dimensions.hand)
         const arm = l.wrist.clone().sub(l.elbow)
-        assert(arm.angleTo(l.hand.clone().sub(l.wrist)) < 0.2)
+        assert(arm.angleTo(l.knuckle.clone().sub(l.wrist)) < 0.2)
         if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1 - j].wrist) > 0.15)
         near(l.hip.distanceTo(p.pivot), hipOffsets[j].length())
         near(l.hip.distanceTo(l.knee), dimensions.thigh)

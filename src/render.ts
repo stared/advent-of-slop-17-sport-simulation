@@ -112,7 +112,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
   if (layers.Body && !dancer) {
     for (const l of p.limbs) {
       line([l.toe, l.ankle, l.knee, l.hip, pivot], '#98a9de', 6)
-      line([l.hand, l.wrist, l.elbow, l.shoulder, p.spine[12]!], '#98a9de', 4)
+      line([l.hand, l.knuckle, l.wrist, l.elbow, l.shoulder, p.spine[12]!], '#98a9de', 4)
     }
     if (!layers.Spine) line(p.spine, '#98a9de', 6)
     dot(p.head, k * 0.082, '#98a9de')

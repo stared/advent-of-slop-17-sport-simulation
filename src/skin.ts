@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 as V } from 'three'
-import { joint, link, restRoot, restSpine } from './rig.ts'
+import { basis, hands, joint, link, restRoot, restSpine } from './rig.ts'
 import type { Pose } from './model'
 
 // Slots 0–16 follow the spine, 17 follows the head. Each side then
@@ -8,23 +8,12 @@ const head = restSpine.length
 const stride = 8
 const influences = 5 // each trunk influence may straddle two links
 
-// In each rest frame -Y points along the limb. The plane of flexion
-// determines twist, including the bend already present in the source.
-function basis(along: V, forward: V) {
-  const y = along.normalize().negate()
-  const z = forward.projectOnPlane(y).normalize()
-  const x = y.clone().cross(z)
-  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
-}
-
 function bindSide(side: number) {
   const shoulder = joint('Arm', side),
     elbow = joint('ForeArm', side),
     wrist = joint('Hand', side)
   const upper = elbow.clone().sub(shoulder),
     lower = wrist.clone().sub(elbow)
-  const palm = joint('HandMiddle1', side).sub(wrist)
-  const across = joint('HandIndex1', side).sub(joint('HandPinky1', side))
   const hip = joint('UpLeg', side),
     knee = joint('Leg', side),
     ankle = joint('Foot', side)
@@ -40,7 +29,7 @@ function bindSide(side: number) {
     ball: joint('ToeBase', side),
     arm: basis(upper.clone(), lower.clone()).invert(),
     fore: basis(lower, upper.negate()).invert(),
-    palm: basis(palm, across).invert(),
+    palm: hands[side === 1 ? 1 : 0]!.toPalm,
     thigh: basis(thigh.clone(), shin.clone().negate()).invert(),
     shin: basis(shin, thigh).invert(),
   }

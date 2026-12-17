@@ -1,4 +1,4 @@
-import { Vector3 as V } from 'three'
+import { Matrix4, Quaternion, Vector3 as V } from 'three'
 import { landmarks } from './landmarks.ts'
 
 // The mesh and the inverse kinematics share this one reference skeleton.
@@ -22,3 +22,23 @@ export const spineLength = joint('Head').y - restRoot.y
 export const link = spineLength / 16
 export const shoulderLevel = 12
 export const restSpine = Array.from({ length: 17 }, (_, i) => restRoot.clone().add(new V(0, i * link, 0)))
+
+// Local -Y runs along the segment. Its plane of flexion fixes the twist.
+export function basis(along: V, forward: V) {
+  const y = along.normalize().negate()
+  const z = forward.projectOnPlane(y).normalize()
+  const x = y.clone().cross(z)
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z))
+}
+
+export const hands = [-1, 1].map((side) => {
+  const wrist = joint('Hand', side)
+  const knuckle = joint('HandMiddle1', side).sub(wrist)
+  const across = joint('HandIndex1', side).sub(joint('HandPinky1', side))
+  const toPalm = basis(knuckle.clone(), across).invert()
+  return {
+    toPalm,
+    knuckle: knuckle.applyQuaternion(toPalm),
+    tip: joint('Fingertip', side).sub(wrist).applyQuaternion(toPalm),
+  }
+})
