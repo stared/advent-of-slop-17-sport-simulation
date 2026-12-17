@@ -5,7 +5,7 @@ A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 
 ## Movement model
 
 - **Roasted and Tilt** share a four-step weight transfer. Each supporting forefoot stays planted while its heel can pivot. The free foot lifts and steps. The diagonal stays parallel to itself in Roasted and turns with the body in Tilt.
-- **Snake and Drzewo** send the same sideways displacement through the body in opposite directions. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Drzewo (tree).
+- **Snake and Tree** send the same sideways displacement through the body in opposite directions. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Tree.
 - **Rau** isolates the in-place action over a staggered stance. Elástico adds travel. **Body roll** sends the bend down the spine in profile.
 
 The gold chain has 16 fixed-length links. Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
@@ -14,7 +14,7 @@ The gold chain has 16 fixed-length links. Leg positions follow foot contact and 
 
 - Whole-body references from [Evelyn Magyari & Xandy Liberato](https://www.youtube.com/watch?v=ITRCYkFMqfk), [Organic Flow by Pati & Luke](https://www.youtube.com/watch?v=TkGseQXCOOw) (storyboard stills) and [Pati & Luke at Zouk RMN](https://www.youtube.com/watch?v=LyWCDFwKzdU).
 - Turn studies from [Julinha](https://www.youtube.com/watch?v=woqKd7WHojg), [Helen Avelar](https://www.youtube.com/watch?v=NX30io-5lx8&t=60s) and [Salka & Phillip](https://www.youtube.com/watch?v=pENXh2wFeGk). [Rau / Elástico tutorial](https://www.youtube.com/watch?v=LDC2pP3eJts&t=432s) for the in-place sequence.
-- The dancer mesh in `src/dancer.bin` uses adapted [MakeHuman MPFB geometry, adult proportions and rig weights](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data) under [CC0](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.ASSETS.md). The choreography, shaders and loose hair are procedural. No footage or audio is embedded.
+- The dancer mesh in `src/dancer.bin` uses adapted [MakeHuman MPFB geometry, adult proportions and rig weights](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data) under [CC0](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.ASSETS.md). Glowing points follow the connected mesh as it moves. The choreography, point rendering and loose hair are procedural. No footage or audio is embedded.
 - [Three.js](https://threejs.org/) for 3D math and WebGL, with [Fraunces](https://fontsource.org/fonts/fraunces) and [Manrope](https://fontsource.org/fonts/manrope) hosted locally.
 
 ## How it was made

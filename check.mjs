@@ -46,7 +46,7 @@ try {
     }
   }
   await page.click('#physics summary')
-  for (const name of ['Roasted', 'Tilt', 'Body roll', 'Snake', 'Drzewo', 'Rau']) {
+  for (const name of ['Roasted', 'Tilt', 'Body roll', 'Snake', 'Tree', 'Rau']) {
     await show(name)
     assert.equal(await page.innerText('aside h2'), name)
     console.log(name, await page.evaluate(() => document.body.scrollHeight))
@@ -55,7 +55,7 @@ try {
   assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Head', 'Ribs', 'Hips'])
   await stop('Head')
   await capture('snake')
-  await show('Drzewo')
+  await show('Tree')
   assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Hips', 'Ribs', 'Head'])
   await capture('tree')
   assert.equal(await page.textContent('#stops [aria-pressed=true]'), 'Hips')
@@ -81,7 +81,7 @@ try {
   await page.click('#close')
   await page.setViewportSize({ width: 390, height: 850 })
   await page.click('.legend button:last-child')
-  await show('Drzewo')
+  await show('Tree')
   await stop('Hips')
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))

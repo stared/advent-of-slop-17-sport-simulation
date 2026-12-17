@@ -16,8 +16,8 @@ const studies = [
   ],
   ['Snake', 'The head leads the sideways wave. The ribs follow, then the weight settles over the foot.'],
   [
-    'Drzewo',
-    'In the tree, pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
+    'Tree',
+    'Pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
   ],
   [
     'Rau',
@@ -81,13 +81,13 @@ $('#app').innerHTML = `
 <button id="info">About &amp; sources ${icon('M6 18L18 6 M7 6h11v11')}</button>
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
-<p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Drzewo, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
+<p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Gold follows the spine from the sacrum to the base of the skull. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
 <h3>Reading the curves</h3>
 <p>Inertia measures how far mass sits from the mint axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
-<p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. Drzewo is their “tree”.</p>
+<p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg">Julinha on axes</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a>, <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a> and the <a href="https://youtu.be/LDC2pP3eJts?t=432">in-place Rau exercise</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 </dialog>`
 
