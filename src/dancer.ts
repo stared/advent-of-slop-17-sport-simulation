@@ -248,9 +248,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     renderer.clear()
     renderer.render(scene, eye)
     if (layers.Spine) {
-      // An independent depth pass keeps bone relief visible through the cloud.
-      spine.move(pose)
-      renderer.clearDepth()
+      spine.move(pose, body.scale.value)
       renderer.render(spine.scene, eye)
     }
   }

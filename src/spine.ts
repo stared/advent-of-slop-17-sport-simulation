@@ -1,88 +1,51 @@
 import {
+  AdditiveBlending,
+  BufferAttribute,
   BufferGeometry,
-  CylinderGeometry,
-  Group,
-  InstancedMesh,
-  LatheGeometry,
   Matrix4,
-  Mesh,
+  Points,
   Quaternion,
   Scene,
   ShaderMaterial,
-  SphereGeometry,
-  Vector2,
   Vector3 as V,
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { randomSequence } from './points'
 import type { Pose } from './model'
 
-// Stylized anatomy based on OpenStax Anatomy & Physiology 2e, figure 7.23.
-// Local +Z faces the dancer's front. The projections are enlarged for clarity
-// at the whole-body scale. All parts move together in the local spinal frame.
-function vertebra() {
-  const centre = new LatheGeometry(
-    [
-      [0, -0.39],
-      [0.92, -0.39],
-      [1, -0.31],
-      [0.92, -0.17],
-      [0.9, 0],
-      [0.94, 0.19],
-      [1, 0.32],
-      [0.92, 0.39],
-      [0, 0.39],
-    ].map(([r, y]) => new Vector2(r, y)),
-    20,
-  )
-    .scale(0.65, 1, 0.48)
-    .translate(0, 0, 0.26)
-  const parts: BufferGeometry[] = [centre]
-  function projection(from: V, to: V, radius: number) {
-    const length = to.distanceTo(from)
-    const bone = new SphereGeometry(1, 10, 8).scale(radius, length * 0.5 + radius * 0.6, radius)
-    const middle = from.clone().lerp(to, 0.5)
-    bone.applyQuaternion(
-      new Quaternion().setFromUnitVectors(new V(0, 1, 0), to.clone().sub(from).normalize()),
-    )
-    parts.push(bone.translate(middle.x, middle.y, middle.z))
+// Each vertebra is a small cloud in its own local frame. Most of the
+// lights sit on the rounded body. The wings and rear process give the
+// cloud a different silhouette from the front and from the side.
+function vertebra(rand: () => number) {
+  const dots: V[] = []
+  for (let i = 0; i < 20; i++) {
+    const a = 2.4 * i + rand() * 0.55
+    const radius = Math.sqrt(rand())
+    dots.push(new V(0.61 * radius * Math.cos(a), 0.65 * (rand() - 0.5), 0.16 + 0.52 * radius * Math.sin(a)))
   }
   for (const s of [-1, 1]) {
-    const joint = new V(s * 0.43, 0, -0.49)
-    projection(new V(s * 0.39, 0, 0.06), joint, 0.18)
-    projection(joint, new V(0, 0, -0.77), 0.15)
-    projection(joint, new V(s * 1.12, 0.13, -0.72), 0.14)
-    projection(new V(s * 0.39, -0.35, -0.52), new V(s * 0.45, 0.37, -0.43), 0.16)
+    for (let i = 0; i < 6; i++) {
+      const t = (i + rand()) / 6
+      dots.push(
+        new V(s * (0.25 + 0.8 * t), 0.24 * (rand() - 0.5) + 0.12 * t, -0.23 - 0.42 * t + 0.15 * rand()),
+      )
+    }
   }
-  projection(new V(0, 0, -0.67), new V(0, -0.29, -1.34), 0.16)
-  return mergeGeometries(parts)
+  for (let i = 0; i < 5; i++) {
+    dots.push(new V(0.2 * (rand() - 0.5), -0.06 * i, -0.38 - 0.19 * i))
+  }
+  return dots
 }
 
-const boneMaterial = new ShaderMaterial({
-  transparent: true,
-  vertexShader: `
-    varying vec3 n;
-    void main() {
-      vec3 local=normal;
-      vec4 v=vec4(position,1.);
-      #ifdef USE_INSTANCING
-        mat3 basis=mat3(instanceMatrix);
-        local=basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2])));
-        v=instanceMatrix*v;
-      #endif
-      n=normalMatrix*local;
-      gl_Position=projectionMatrix*modelViewMatrix*v;
-    }`,
-  fragmentShader: `
-    varying vec3 n;
-    void main() {
-      vec3 N=normalize(n);
-      float light=.5+.5*dot(N,normalize(vec3(-.38,.83,.44)));
-      float edge=pow(1.-clamp(N.z,0.,1.),2.);
-      vec3 col=mix(vec3(.015,.115,.61),vec3(.06,.68,1.),light*light);
-      col+=vec3(.29,.50,.42)*(edge+.85*pow(light,14.));
-      gl_FragColor=vec4(col,.96);
-    }`,
-})
+function sacrum(rand: () => number) {
+  return Array.from({ length: 80 }, () => {
+    const u = 1 - Math.sqrt(rand())
+    return new V(
+      (rand() - 0.5) * (0.092 - 0.07 * u),
+      0.005 - 0.084 * u,
+      -0.01 - 0.03 * u + 0.028 * (rand() - 0.5),
+    )
+  })
+}
 
 // Spread 5 lumbar, 12 thoracic and 7 cervical vertebrae over the same
 // 16-link motion path. The smaller neck vertebrae are closer together.
@@ -100,20 +63,70 @@ function location(p: Pose, distance: number) {
 }
 export function makeSpine() {
   const scene = new Scene()
-  const bones = new InstancedMesh(vertebra(), boneMaterial, heights.length)
-  bones.frustumCulled = false
-  const sacrum = new Group()
-  const base = new CylinderGeometry(0.051, 0.012, 0.08, 12)
-    .scale(1, 1, 0.47)
-    .rotateX(0.4)
-    .translate(0, -0.033, -0.023)
-  sacrum.add(new Mesh(base, boneMaterial))
-  scene.add(bones, sacrum)
-  const matrix = new Matrix4()
-  const scale = new V()
-  function move(p: Pose) {
-    sacrum.position.copy(p.pivot)
-    sacrum.quaternion.copy(p.frames[0]!)
+  const rand = randomSequence()
+  const bones = heights.map(() => vertebra(rand))
+  const base = sacrum(rand)
+  const count = base.length + bones.reduce((sum, dots) => sum + dots.length, 0)
+  const geometry = new BufferGeometry()
+  const positions = new BufferAttribute(new Float32Array(count * 3), 3)
+  geometry.setAttribute('position', positions)
+  geometry.setAttribute('spark', new BufferAttribute(Float32Array.from({ length: count }, rand), 1))
+  const scale = { value: 1 }
+  // A soft blue falloff separates the sparks from the white skin lights.
+  // Render the bright cores together so no point hides its neighbours.
+  for (const core of [false, true]) {
+    const material = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      ...(core ? { blending: AdditiveBlending } : {}),
+      defines: { CORE: core },
+      uniforms: { scale },
+      vertexShader: `
+        uniform float scale;
+        attribute float spark;
+        varying float brightness;
+        void main() {
+          brightness=spark;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          #ifdef CORE
+            gl_PointSize=scale*(3.5+2.7*spark);
+          #else
+            gl_PointSize=scale*(11.+3.*spark);
+          #endif
+        }`,
+      fragmentShader: `
+        varying float brightness;
+        void main(){
+          vec2 offset=gl_PointCoord-.5;
+          float d=dot(offset,offset);
+          #ifdef CORE
+            vec3 color=mix(vec3(.015,.22,1.),vec3(.28,.92,1.),pow(brightness,3.));
+            gl_FragColor=vec4(color,(.48+.65*brightness)*exp(-45.*d));
+          #else
+            gl_FragColor=vec4(.015,.19,.68,.22*exp(-20.*d));
+          #endif
+        }`,
+    })
+    const points = new Points(geometry, material)
+    points.frustumCulled = false
+    points.renderOrder = core ? 2 : 1
+    scene.add(points)
+  }
+  const matrix = new Matrix4(),
+    size = new V(),
+    pos = new V()
+  function move(p: Pose, pixels: number) {
+    scale.value = pixels
+    let at = 0
+    function place(dots: V[]) {
+      for (const dot of dots) {
+        pos.copy(dot).applyMatrix4(matrix)
+        positions.setXYZ(at++, pos.x, pos.y, pos.z)
+      }
+    }
+    matrix.makeRotationFromQuaternion(p.frames[0]!).setPosition(p.pivot)
+    place(base)
     let h = 0
     let low = location(p, 0)
     for (const [i, height] of heights.entries()) {
@@ -126,12 +139,13 @@ export function makeSpine() {
         high.clone().sub(low).normalize(),
       )
       const width = 0.043 - 0.016 * (i / 23)
-      scale.set(width, low.distanceTo(high), width * 0.77)
-      bones.setMatrixAt(i, matrix.compose(low.lerp(high, 0.5), align.multiply(twist), scale))
+      size.set(width, low.distanceTo(high), width * 0.77)
+      matrix.compose(low.lerp(high, 0.5), align.multiply(twist), size)
+      place(bones[i]!)
       low = high
       h += height
     }
-    bones.instanceMatrix.needsUpdate = true
+    positions.needsUpdate = true
   }
   return { scene, move }
 }

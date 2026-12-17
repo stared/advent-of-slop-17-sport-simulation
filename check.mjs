@@ -24,6 +24,34 @@ try {
       await page.screenshot({ path: '/tmp/zouk-' + name + '.png', fullPage: true })
   }
   await capture('start')
+  if (process.argv.includes('--guides')) {
+    const shot = async (label) => {
+      await page.waitForTimeout(80)
+      await page.locator('section').screenshot({ path: '/tmp/guide-' + label + '.png' })
+    }
+    const toggle = (name) => page.getByRole('button', { name, exact: true }).click()
+    await shot('roasted')
+    await toggle('Axis')
+    await shot('body')
+    await toggle('Body')
+    await shot('spine')
+    await page.selectOption('#view', '2')
+    await shot('profile')
+    await toggle('Body')
+    await toggle('Axis')
+    await shot('side')
+    await show('Tilt')
+    await shot('tilt')
+    await page.selectOption('#view', '3')
+    await shot('top')
+    await show('Tree')
+    await shot('tree')
+    await page.selectOption('#view', '2')
+    await shot('wave')
+    await show('Rau')
+    await shot('rau')
+    await show('Roasted')
+  }
   if (process.argv.includes('--study')) {
     const body = page.getByRole('button', { name: 'Body', exact: true })
     await body.click()

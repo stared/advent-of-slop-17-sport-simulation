@@ -2,7 +2,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMateri
 
 // Stable samples keep each light attached to the same patch of skin even when
 // the dancer bends, the camera orbits, or the viewer scrubs backwards.
-function randomSequence() {
+export function randomSequence() {
   let seed = 4391
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
