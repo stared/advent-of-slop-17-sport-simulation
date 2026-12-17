@@ -43,7 +43,10 @@ const parameters = Object.keys(sliders) as (keyof typeof sliders)[]
 const chevron = icon('M6 9l6 6 6-6')
 $('#app').innerHTML = `
 <header><h1>Physics of <i>Zouk</i></h1></header>
-<nav aria-label="Movement">${studies.map(([name], i) => `${i === 0 ? '<small>Turns</small>' : i === 2 ? '<small>Waves</small>' : ''}<button>${name}</button>`).join('')}</nav>
+<nav aria-label="Movement">
+  <div role="group" aria-label="Turns">${studies.slice(0, 2).map(([name]) => `<button>${name}</button>`).join('')}</div>
+  <div role="group" aria-label="Waves">${studies.slice(2).map(([name]) => `<button>${name}</button>`).join('')}</div>
+</nav>
 <section>
   <canvas id="floor"></canvas><canvas id="body"></canvas>
   <canvas id="overlay" aria-label="Dancer. Drag to orbit, scroll to zoom, use arrow keys to step through the movement." tabindex="0"></canvas>

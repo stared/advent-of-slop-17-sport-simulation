@@ -87,17 +87,8 @@ nav {
   z-index: 1;
   align-self: center;
 }
-small {
-  display: block;
-  color: #9195ac;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-nav button + small {
-  margin-top: clamp(22px, 4.7vh, 58px);
+nav [role='group'] + [role='group'] {
+  margin-top: clamp(18px, 3.5vh, 38px);
 }
 nav button {
   font-size: clamp(21px, 1.9vw, 31px);
@@ -423,8 +414,8 @@ a {
   nav [aria-pressed='true']::before {
     display: none;
   }
-  small {
-    display: none;
+  nav [role='group'] {
+    display: contents;
   }
   section {
     margin: 0 -5%;
@@ -487,22 +478,6 @@ a {
   nav button {
     font-size: 18px;
     justify-content: center;
-  }
-  nav button:nth-of-type(3) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  nav button:nth-of-type(4) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  nav button:nth-of-type(5) {
-    grid-column: 3;
-    grid-row: 2;
-  }
-  nav button:last-child {
-    grid-column: 3;
-    grid-row: 1;
   }
   #info {
     font-size: 11px;
