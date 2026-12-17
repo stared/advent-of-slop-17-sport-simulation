@@ -1,32 +1,19 @@
-# My Advent of AI Slop entry
+# Physics of Zouk
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+An interactive 3D study for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Compare Roasted and Tilt from above, or watch Snake, Drzewo, Raul and Body roll in profile or from the front. Pause with Space, scrub, drag to orbit and scroll to zoom. Hide Body with Trails on to see ten spine shapes at once.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+## How it works
 
-## Publishing
+The model integrates 16 spine tangents from a fixed sacrum. Roasted and Tilt reverse the order of spin and inclination. The waves vary the phase of a bend along the spine. Upper-body inertia and net torque are computed from point masses about the mint axis. Motion is prescribed, with schematic footwork and no partner simulation. Drzewo and Raul are tentative interpretations.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Sources
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Movement references were [Evelyn Magyari & Xandy Liberato](https://www.youtube.com/watch?v=ITRCYkFMqfk), [Organic Flow by Pati & Luke](https://www.youtube.com/watch?v=TkGseQXCOOw) (storyboard stills) and [Pati & Luke at Zouk RMN](https://www.youtube.com/watch?v=LyWCDFwKzdU). The [Art of Movement syllabus](https://theartofmovement.studio/brazilian-zouk-progressive-series-intermediate/) lists rotisserie and tilted turns separately. All poses and artwork are procedural. No footage, audio or measured motion data are embedded.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+[Three.js](https://threejs.org/) provides vector and quaternion math. [Fraunces](https://fontsource.org/fonts/fraunces) and [Manrope](https://fontsource.org/fonts/manrope) are hosted locally via Fontsource.
 
-## More
+## How it was made
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+GPT-6 in Codex wrote the TypeScript, Canvas renderer and controls and checked them with Playwright. Exact token usage was unavailable.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
-
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Run `pnpm install`, then `pnpm dev`. Use `pnpm build` for the static site. With Chrome installed, `node check.mjs` runs the browser checks and `node check.mjs --preview` also captures the sharing image.
