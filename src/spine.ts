@@ -61,16 +61,55 @@ function location(p: Pose, distance: number) {
   const depth = -0.003 + 0.018 * Math.sin(distance * 12.3 + 0.28)
   return offset.add(new V(0, 0, depth).applyQuaternion(rotation))
 }
-export function makeSpine() {
-  const scene = new Scene()
+export function spineSamples() {
   const rand = randomSequence()
   const bones = heights.map(() => vertebra(rand))
   const base = sacrum(rand)
   const count = base.length + bones.reduce((sum, dots) => sum + dots.length, 0)
-  const geometry = new BufferGeometry()
   const positions = new BufferAttribute(new Float32Array(count * 3), 3)
+  const spark = new BufferAttribute(Float32Array.from({ length: count }, rand), 1)
+  const matrix = new Matrix4(),
+    size = new V(),
+    pos = new V()
+  function update(p: Pose) {
+    let at = 0
+    function place(dots: V[]) {
+      for (const dot of dots) {
+        pos.copy(dot).applyMatrix4(matrix)
+        positions.setXYZ(at++, pos.x, pos.y, pos.z)
+      }
+    }
+    matrix.makeRotationFromQuaternion(p.frames[0]!).setPosition(p.pivot)
+    place(base)
+    let h = 0
+    let low = location(p, 0)
+    for (const [i, height] of heights.entries()) {
+      const high = location(p, h + height)
+      const frame = (h + height / 2) / 0.039
+      const j = Math.floor(frame)
+      const twist = p.frames[j]!.clone().slerp(p.frames[j + 1]!, frame - j)
+      const align = new Quaternion().setFromUnitVectors(
+        up.clone().applyQuaternion(twist),
+        high.clone().sub(low).normalize(),
+      )
+      const width = 0.043 - 0.016 * (i / 23)
+      size.set(width, low.distanceTo(high), width * 0.77)
+      matrix.compose(low.lerp(high, 0.5), align.multiply(twist), size)
+      place(bones[i]!)
+      low = high
+      h += height
+    }
+    positions.needsUpdate = true
+  }
+  return { positions, spark, update }
+}
+
+export function makeSpine() {
+  const scene = new Scene()
+  const { positions, spark, update } = spineSamples()
+  const geometry = new BufferGeometry()
   geometry.setAttribute('position', positions)
-  geometry.setAttribute('spark', new BufferAttribute(Float32Array.from({ length: count }, rand), 1))
+  geometry.setAttribute('spark', spark)
   const scale = { value: 1 }
   // A soft blue falloff separates the sparks from the white skin lights.
   // Render the bright cores together so no point hides its neighbours.
@@ -113,39 +152,9 @@ export function makeSpine() {
     points.renderOrder = core ? 2 : 1
     scene.add(points)
   }
-  const matrix = new Matrix4(),
-    size = new V(),
-    pos = new V()
   function move(p: Pose, pixels: number) {
     scale.value = pixels
-    let at = 0
-    function place(dots: V[]) {
-      for (const dot of dots) {
-        pos.copy(dot).applyMatrix4(matrix)
-        positions.setXYZ(at++, pos.x, pos.y, pos.z)
-      }
-    }
-    matrix.makeRotationFromQuaternion(p.frames[0]!).setPosition(p.pivot)
-    place(base)
-    let h = 0
-    let low = location(p, 0)
-    for (const [i, height] of heights.entries()) {
-      const high = location(p, h + height)
-      const frame = (h + height / 2) / 0.039
-      const j = Math.floor(frame)
-      const twist = p.frames[j]!.clone().slerp(p.frames[j + 1]!, frame - j)
-      const align = new Quaternion().setFromUnitVectors(
-        up.clone().applyQuaternion(twist),
-        high.clone().sub(low).normalize(),
-      )
-      const width = 0.043 - 0.016 * (i / 23)
-      size.set(width, low.distanceTo(high), width * 0.77)
-      matrix.compose(low.lerp(high, 0.5), align.multiply(twist), size)
-      place(bones[i]!)
-      low = high
-      h += height
-    }
-    positions.needsUpdate = true
+    update(p)
   }
   return { scene, move }
 }

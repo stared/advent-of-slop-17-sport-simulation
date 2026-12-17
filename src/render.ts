@@ -1,5 +1,6 @@
 import { Vector3 as V } from 'three'
 import { pose, ribs, settings, tau, type Pose } from './model'
+import { spineSamples } from './spine'
 import { axisLights } from './axis'
 import type { makeDancer } from './dancer'
 
@@ -25,6 +26,7 @@ export function trace() {
 }
 
 const up = new V(0, 1, 0)
+let fallbackSpine: ReturnType<typeof spineSamples> | undefined
 let dancer: Awaited<ReturnType<typeof makeDancer>> | undefined
 export async function prepare(canvas: HTMLCanvasElement) {
   const rig = await import('./dancer')
@@ -101,21 +103,26 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
       line([l.toe, l.ankle, l.knee, l.hip, pivot], '#98a9de', 6)
       line([l.hand, l.wrist, l.elbow, l.shoulder, p.spine[12]!], '#98a9de', 4)
     }
-    line(p.spine, '#98a9de', 6)
+    if (!layers.Spine) line(p.spine, '#98a9de', 6)
     dot(p.head, k * 0.082, '#98a9de')
   }
   if (layers.Spine) {
     if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#5cadff52', 1.3)
     if (!dancer) {
-      c.shadowBlur = 8
-      c.shadowColor = '#0077ff'
-      line(p.spine, '#429afa', 2.2)
-      for (const v of p.spine) {
-        dot(v, 2.7, '#0070ff')
-        dot(v, 2, '#91d6ff')
+      fallbackSpine ??= spineSamples()
+      const { positions, spark, update } = fallbackSpine
+      update(p)
+      const point = new V()
+      c.shadowBlur = 4
+      c.shadowColor = '#006bff'
+      for (let i = 0; i < positions.count; i++) {
+        const strength = spark.getX(i)
+        dot(
+          point.fromBufferAttribute(positions, i),
+          ((0.44 + 0.6 * strength) * k) / 275,
+          strength > 0.83 ? '#69deff' : '#167aff',
+        )
       }
-      dot(pivot, 4.1, '#0070ff')
-      dot(pivot, 2.2, '#91d6ff')
       c.shadowBlur = 0
     }
   }
