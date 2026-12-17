@@ -7,6 +7,59 @@ const count = 20
 const influences = 5 // one torso weight can split across two spine links
 const xAxis = new V(1, 0, 0)
 
+// Relax the silhouette across neighbouring triangles, including where the
+// pelvis and thigh turn in different directions. Cache the neighbourhoods
+// in the rest pose so the same patch is smoothed in every frame.
+function surfaceSmoother(rest: Float32Array, indices: Uint16Array) {
+  const { smoothstep } = MathUtils
+  const neighbours = new Map<number, Set<number>>()
+  const strength = new Float32Array(rest.length / 3)
+  for (let i = 0; i < rest.length; i += 3) {
+    const x = Math.abs(rest[i]!),
+      y = rest[i + 1]!
+    // Taper into the upper arms, neck and shins. Keep the hands, face
+    // and feet untouched. The outer hip needs the most smoothing.
+    const body = smoothstep(y, 0.35, 0.5) * (1 - smoothstep(y, 1.39, 1.49)) * (1 - smoothstep(x, 0.27, 0.39))
+    if (!body) continue
+    const hip = smoothstep(y, 0.55, 0.77) * (1 - smoothstep(y, 1.02, 1.18))
+    strength[i / 3] = 0.26 * body * (1 + hip * smoothstep(x, 0.04, 0.12))
+    neighbours.set(i, new Set())
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const a = indices[i + j]! * 3,
+        b = indices[i + ((j + 1) % 3)]! * 3
+      neighbours.get(a)?.add(b)
+      neighbours.get(b)?.add(a)
+    }
+  }
+  const rows = [...neighbours].map(([i, vertices]) => ({
+    i,
+    adjacent: [...vertices],
+    weight: strength[i / 3]! / Math.max(1, vertices.size),
+  }))
+  const next = new Float32Array(rest.length)
+  return (v: Float32Array) => {
+    // All vertices read the same pass, so a change cannot propagate
+    // farther on one side of the dancer due to the triangle order.
+    for (let pass = 0; pass < 3; pass++) {
+      for (const { i, adjacent, weight } of rows) {
+        for (let k = 0; k < 3; k++) {
+          const base = v[i + k]!
+          let delta = 0
+          for (const j of adjacent) delta += v[j + k]! - base
+          next[i + k] = base + weight * delta
+        }
+      }
+      for (const { i } of rows) {
+        v[i] = next[i]!
+        v[i + 1] = next[i + 1]!
+        v[i + 2] = next[i + 2]!
+      }
+    }
+  }
+}
+
 // Use the palm itself to orient each hand. The fingertips curve away from
 // the wrist, so aiming at a fingertip puts a kink in the back of the hand.
 function bindHand(side: number) {
@@ -108,7 +161,7 @@ export function makeSkin(data: ArrayBuffer) {
       rest[3 * i + 2] = z - (waist * (0.014 + 0.012 * Math.min(1, Math.max(0, z / 0.12))) * torso) / total
     }
     // Reshape the bind pose once, before sampling surface lights. Bring
-    // volume into the flanks, then taper only the outside of each thigh.
+    // volume into the flanks and let the thigh taper below the hip.
     // Fade both changes out before reaching the ribs and knees.
     const x = rest[3 * i]!
     const y = rest[3 * i + 1]!
@@ -116,15 +169,24 @@ export function makeSkin(data: ArrayBuffer) {
       const { smoothstep } = MathUtils
       const flank = smoothstep(y, 0.94, 1.1) * (1 - smoothstep(y, 1.12, 1.29))
       const thigh = smoothstep(y, 0.47, 0.72) * (1 - smoothstep(y, 0.76, 0.99))
-      const outer = smoothstep(Math.abs(x), 0.06, 0.19)
-      rest[3 * i] = x * (1 + 0.16 * flank) - Math.sign(x) * 0.014 * outer * thigh
+      const outer = smoothstep(Math.abs(x), 0.055, 0.182)
+      const hip = Math.exp(-(((y - 0.908) / 0.083) ** 2))
+      const inner = (1 - smoothstep(Math.abs(x), 0, 0.11)) * Math.exp(-(((y - 0.78) / 0.075) ** 2))
+      rest[3 * i] =
+        x * (1 + 0.16 * flank - 0.27 * inner) + Math.sign(x) * outer * (0.0065 * hip - 0.016 * thigh)
       const depth = rest[3 * i + 2]!
-      rest[3 * i + 2] = depth + (depth - 0.027) * (0.12 * flank - 0.045 * thigh)
+      // Spread the rear volume over both hips, away from the sacral midline.
+      const rear = smoothstep(-depth, 0.006, 0.078) * Math.exp(-(((y - 0.888) / 0.09) ** 2))
+      const midline = Math.exp(-((x / 0.044) ** 2))
+      const glute = Math.exp(-(((Math.abs(x) - 0.07) / 0.062) ** 2))
+      rest[3 * i + 2] =
+        depth + (depth - 0.027) * (0.12 * flank - 0.045 * thigh) + 0.017 * rear * (midline - glute)
     }
     for (let k = i * influences; k < at; k++) weights[k] = weights[k]! / total
   }
   const positions = new Float32Array(size * 3)
   const indices = new Uint16Array(data, offset)
+  const smooth = surfaceSmoother(rest, indices)
   const transforms = anchors.map(() => new Matrix4())
   function bone(i: number, target: V, q: Quaternion) {
     transforms[i]!.makeRotationFromQuaternion(q).setPosition(
@@ -193,6 +255,7 @@ export function makeSkin(data: ArrayBuffer) {
       positions[3 * i + 1] = Math.max(0, py)
       positions[3 * i + 2] = pz
     }
+    smooth(positions)
   }
   return { rest, indices, positions, skin, transforms, weights, ids, influences }
 }

@@ -63,3 +63,37 @@ for (const controls of [
     }
   }
 console.log(`Checked ${faces.length} waist, hip and thigh triangles in each of ${poses} poses.`)
+
+// Inspect both sides of the rendered contour in a reproducible level stance.
+// These are shape regression checks in metres for this mesh.
+
+Object.assign(settings, { figure: 3, shift: 0 })
+const level = pose(0)
+skin(level)
+
+function radii(height) {
+  const y = level.pivot.y + height
+  const side = [0, 0]
+  for (const { i } of faces)
+    for (let j = 0; j < 3; j++) {
+      const a = indices[i + j] * 3,
+        b = indices[i + ((j + 1) % 3)] * 3
+      const ay = positions[a + 1],
+        by = positions[b + 1]
+      if (y < Math.min(ay, by) || y >= Math.max(ay, by)) continue
+      const x = positions[a] + ((positions[b] - positions[a]) * (y - ay)) / (by - ay)
+      const s = Number(x > 0)
+      side[s] = Math.max(side[s], Math.abs(x))
+    }
+  return side
+}
+const profile = Array.from({ length: 15 }, (_, j) => radii(0.18 - 0.02 * j))
+for (const side of [0, 1]) {
+  const edge = profile.map((pair) => pair[side])
+  assert(Math.abs(edge[0] - 0.128) < 0.006, 'Unexpected waist width')
+  assert(Math.abs(edge[12] - 0.18) < 0.006, 'Unexpected hip width')
+  for (let i = 1; i < edge.length - 1; i++) {
+    const deviation = edge[i] - (edge[i - 1] + edge[i + 1]) / 2
+    assert(Math.abs(deviation) < 0.002, 'Corner on outer hip')
+  }
+}
