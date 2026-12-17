@@ -10,16 +10,19 @@ import {
 } from 'three'
 import { surfaceLights } from './points'
 import { makeSpine } from './spine'
-import { makeAxis, makeTrails } from './guides'
+import { makeAxis } from './guides'
+import { makeTrails, type TrailFrame } from './trails'
 import { makeSkin } from './skin'
 import { makeHair } from './hair'
+import { makeLightBuffer } from './light'
 import meshUrl from './body.bin?url'
 import { settings, type Pose } from './model'
 
 export async function makeDancer(canvas: HTMLCanvasElement) {
   const data = await (await fetch(meshUrl)).arrayBuffer()
   const { rest, indices, positions, skin } = makeSkin(data)
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+  const renderer = new WebGLRenderer({ canvas, alpha: true })
+  const light = makeLightBuffer(renderer)
   const scene = new Scene()
   const body = surfaceLights(rest, indices)
   // The surface dims occluded particles.
@@ -42,9 +45,9 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   renderer.autoClear = false
   const spine = makeSpine()
   const axis = makeAxis()
-  const trails = makeTrails()
+  const trails = makeTrails(surface)
   const hair = makeHair()
-  scene.add(mask, body.cloud, hair.cloud)
+  scene.add(mask, body.cloud, hair.cloud, spine.scene, trails.group, axis.group)
   const eye = new OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
   return (
     pose: Pose,
@@ -56,8 +59,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     centre: V,
     t: number,
     layers: typeof import('./render').layers,
-    paths: V[][],
-    focus?: number,
+    frame?: TrailFrame,
   ) => {
     const d = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.floor(w * d) || canvas.height !== Math.floor(h * d))
@@ -78,24 +80,15 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       body.move(positions)
       hair.move(pose, t)
     }
-    const wave = settings.figure >= 2
-    renderer.clear()
+    spine.scene.visible = layers.Spine
+    if (layers.Spine) spine.move(pose, body.scale.value)
+    trails.group.visible = !!frame
+    if (frame) trails.move(renderer, eye, layers.Body, t, frame)
+    axis.group.visible = settings.figure >= 2 ? layers['Pelvic tilt'] : layers.Axis
+    if (axis.group.visible)
+      axis.move(pose, eye.position.clone().sub(centre).normalize(), k * d, layers.Body)
+    light.begin(canvas.width, canvas.height, k * d)
     renderer.render(scene, eye)
-    if (layers.Spine) {
-      spine.move(pose, body.scale.value)
-      renderer.render(spine.scene, eye)
-    }
-    if (layers.Trails) {
-      // The reference points in a wave are inside the dancer. In turns,
-      // keep the far side of the wrist orbits behind the body.
-      if (wave) renderer.clearDepth()
-      trails.move(paths, t, body.scale.value, k * d, focus)
-      renderer.render(trails.group, eye)
-    }
-    if (wave ? layers['Pelvic tilt'] : layers.Axis) {
-      axis.move(pose, eye.position.clone().sub(centre).normalize(), k * d)
-      renderer.clearDepth()
-      renderer.render(axis.group, eye)
-    }
+    light.finish(eye)
   }
 }

@@ -92,8 +92,8 @@ $('#app').innerHTML = `
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
-<p>In turns, the gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
-<p>Each white tip marks the current position. Its pink trail fades over the previous 1.5 seconds of the movement. Pause to see the names. Pick a phase to isolate one point.</p>
+<p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
+<p>Each white tip marks the current position. The pink lights show where it was over the last 2.5 seconds of movement. They stay in space as the dancer moves. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
 <p>In Snake and Tree, follow the head, ribs and sacrum from the front. In Rau and Body roll, follow the head, sternum and midpoint between the hip joints from the side. In turns, the trails follow the head, sternum and wrists.</p>
 <h3>Reading the curves</h3>
 <p>Each mass contributes to inertia in proportion to its squared distance from the measurement axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>

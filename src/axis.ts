@@ -8,7 +8,7 @@ export const pelvicSweep = Math.PI * 0.56
 
 // Only turns get a shaft. A wave's measurement axis through the sacrum
 // is a convention for the plots, not a pivot constraining the dancer.
-export function guide(p: Pose, direction?: V) {
+export function guide(p: Pose, direction?: V, body = false) {
   const turn = settings.figure < 2
   const tilt = settings.figure === 1
   const axis = p.axis
@@ -16,8 +16,14 @@ export function guide(p: Pose, direction?: V) {
   // extended arms more space without moving the arrow as a hand rises.
   const height = tilt ? 1 + 0.25 * settings.reach ** 2 : 0.64
   const center = p.origin.clone().addScaledVector(axis, turn ? height : 0)
-  const start = p.origin.clone().addScaledVector(axis, turn && !tilt ? -0.54 : 0)
-  const end = p.origin.clone().addScaledVector(axis, turn ? height - 0.092 : 0)
+  // With the dancer visible show only the direction at the centre of the
+  // overhead arrow. The full measurement line belongs in the skeleton view.
+  const start = turn && body
+    ? center.clone().addScaledVector(axis, -0.085)
+    : p.origin.clone().addScaledVector(axis, turn && !tilt ? -0.54 : 0)
+  const end = turn && body
+    ? center.clone().addScaledVector(axis, 0.085)
+    : p.origin.clone().addScaledVector(axis, turn ? height - 0.092 : 0)
 
   // The tip follows the chest's forward direction around the axis.
   // This includes the upper body's lag relative to the stepping feet.

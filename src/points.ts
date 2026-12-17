@@ -35,8 +35,8 @@ export function lights(count: number, intensity = 1) {
       void main(){
         vec2 v=gl_PointCoord-.5;
         float r=dot(v,v);
-        float glow=exp(-40.*r)+.08*exp(-12.*r);
-        vec3 color=mix(vec3(.32,.54,1.),vec3(.75,.89,1.),strength*strength);
+        float glow=exp(-62.*r)+.013*exp(-15.*r);
+        vec3 color=mix(vec3(.10,.24,1.),vec3(.62,.83,1.),strength*strength);
         gl_FragColor=vec4(color, glow*(.33+.53*strength)*intensity);
       }`,
   })
@@ -76,9 +76,9 @@ export function surfaceLights(rest: Float32Array, indices: Uint16Array) {
   }
   // Keep the translucent glow, but emphasize lights on the visible surface.
   // Without the depth pass two overlapping arms appear twice as bright.
-  const points = lights(vertices.length / 3, 0.32)
+  const points = lights(vertices.length / 3, 0.09)
   const front = new Points(points.cloud.geometry, points.cloud.material.clone())
-  front.material.uniforms = { scale: points.scale, intensity: { value: 1.15 } }
+  front.material.uniforms = { scale: points.scale, intensity: { value: 1.75 } }
   front.material.depthTest = true
   front.frustumCulled = false
   points.cloud.add(front)

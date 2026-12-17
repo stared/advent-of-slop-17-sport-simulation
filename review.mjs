@@ -121,8 +121,7 @@ try {
               up,
               center,
               t,
-              { Body: true, Spine: !detail, Axis: false, Trails: false },
-              [],
+              { Body: true, Spine: !detail, Axis: false, 'Pelvic tilt': false, Trails: false },
             )
             ctx.fillStyle = '#0d1426'
             ctx.fillRect(0, 0, w, h)

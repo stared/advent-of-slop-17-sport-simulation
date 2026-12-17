@@ -12,7 +12,7 @@ import {
   Vector3 as V,
 } from 'three'
 import { guide, pelvicRadius, pelvicSweep, turnRadius, turnSweep } from './axis'
-import { trailSpan, type Pose } from './model'
+import type { Pose } from './model'
 
 // Sweep a circular cross-section along the arc. The last part flares
 // out and tapers to a point, so the head follows the same curve as the shaft.
@@ -60,6 +60,7 @@ function gold(
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: kind !== 'pelvis',
     blending: AdditiveBlending,
     defines: { AXIS: kind === 'axis', TURN: kind === 'turn', PELVIS: kind === 'pelvis', GLOW: glow },
     uniforms: { opacity, pixels },
@@ -107,9 +108,9 @@ function gold(
             float d2=dot(v,v);
             float halo=density*(.14*exp(-100.*d2)+.032*exp(-17.*d2));
           #endif
-          gl_FragColor=vec4(1.,.45,.055,fade*halo);
+          gl_FragColor=vec4(.8,.19,.012,fade*halo);
         #else
-          gl_FragColor=vec4(mix(vec3(1.,.46,.06),vec3(1.,.79,.38),intensity),fade);
+          gl_FragColor=vec4(mix(vec3(2.,.50,.03),vec3(3.,1.4,.22),intensity),fade);
         #endif
       }`,
   })
@@ -151,10 +152,10 @@ export function makeAxis() {
   let radius = turnRadius
   const up = new V(0, 1, 0)
   const basis = new Matrix4()
-  function move(p: Pose, direction: V, pixelsPerMetre: number) {
+  function move(p: Pose, direction: V, pixelsPerMetre: number, body: boolean) {
     pixels.value = pixelsPerMetre
     const facing = Math.abs(p.axis.dot(direction))
-    const g = guide(p, direction)
+    const g = guide(p, direction, body)
     if (g.turn && Math.abs(g.radius - radius) > 0.0001) {
       radius = g.radius
       curve.geometry.dispose()
@@ -173,90 +174,6 @@ export function makeAxis() {
     cue.quaternion.setFromRotationMatrix(basis.makeBasis(g.radial, g.tangent, p.axis))
     lineOpacity.value = 0.82 * Math.min(1, (1 - facing) * 12)
     arcOpacity.value = Math.min(1, facing * 3)
-  }
-  return { group, move }
-}
-
-export function makeTrails() {
-  const samples = 1200
-  const maxPaths = 4
-  const geometry = new BufferGeometry()
-  const points = new BufferAttribute(new Float32Array(samples * maxPaths * 3), 3)
-  const step = new BufferAttribute(new Float32Array(points.array.length), 3)
-  geometry.setAttribute('position', points)
-  geometry.setAttribute('stepVector', step)
-  const time = { value: 0 },
-    scale = { value: 1 },
-    pixelsPerMetre = { value: 1 }
-  // Cover just the most recent motion, even while paused or stepping
-  // across the loop boundary.
-  const group = new Group()
-  for (const core of [false, true]) {
-    const material = new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      ...(core ? { blending: AdditiveBlending } : {}),
-      defines: { CORE: core },
-      uniforms: { time, scale, pixelsPerMetre },
-      vertexShader: `
-        uniform float time;
-        uniform float scale;
-        uniform float pixelsPerMetre;
-        attribute vec3 stepVector;
-        varying float spacing;
-        varying float recent;
-        void main(){
-          float age=fract(time-float(gl_VertexID % ${samples})/float(${samples}));
-          recent=1.-smoothstep(.06,${trailSpan},age);
-          // Weight by projected distance travelled, so slow or reversing
-          // points don't pile up into a bright ball at the end of a path.
-          spacing=length((normalMatrix*stepVector).xy)*pixelsPerMetre/scale;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-          gl_PointSize=scale*(10.+3.*recent);
-        }`,
-      fragmentShader: `
-        varying float spacing;
-        varying float recent;
-        void main(){
-          vec2 offset=gl_PointCoord-.5;
-          float r=dot(offset,offset);
-          #ifdef CORE
-            vec3 color=vec3(1.,.41,.63);
-            float opacity=.89*recent*(exp(-155.*r)+.11*exp(-21.*r));
-            gl_FragColor=vec4(color,opacity*spacing);
-          #else
-            float opacity=.54*recent*exp(-38.*r);
-            gl_FragColor=vec4(.08,.02,.1,1.-exp(-opacity*spacing));
-          #endif
-        }`,
-    })
-    const pass = new Points(geometry, material)
-    pass.frustumCulled = false
-    pass.renderOrder = core ? 2 : 1
-    group.add(pass)
-  }
-  let previous: V[][] | undefined
-  function move(paths: V[][], t: number, pixels: number, density: number, focus?: number) {
-    time.value = t
-    scale.value = pixels
-    pixelsPerMetre.value = density
-    geometry.setDrawRange((focus ?? 0) * samples, (focus === undefined ? paths.length : 1) * samples)
-    if (previous === paths) return
-    previous = paths
-    const point = new V(),
-      delta = new V()
-    paths.forEach((path, j) => {
-      for (let i = 0; i < samples; i++) {
-        const phase = (i * (path.length - 1)) / samples,
-          a = Math.floor(phase)
-        point.copy(path[a]!).lerp(path[a + 1]!, phase - a)
-        points.setXYZ(j * samples + i, point.x, point.y, point.z)
-        delta.subVectors(path[a + 1]!, path[a]!).multiplyScalar((path.length - 1) / samples)
-        step.setXYZ(j * samples + i, delta.x, delta.y, delta.z)
-      }
-    })
-    points.needsUpdate = true
-    step.needsUpdate = true
   }
   return { group, move }
 }

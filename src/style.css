@@ -122,7 +122,7 @@ canvas {
   inset: 0;
 }
 #body {
-  filter: drop-shadow(0 0 13px #86acff40) drop-shadow(0 0 4px #778fff28);
+  mix-blend-mode: screen;
 }
 #overlay {
   touch-action: none;

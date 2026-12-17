@@ -225,8 +225,20 @@ try {
       assert(past > 0.065, `Only ${past.toFixed(3)} m of the recent hip sweep is visible`)
       assert(future < 0.01, `The trail extends ${future.toFixed(3)} m into the next part of the wave`)
     }
-    // The overlay holds the current tips and their paused labels. Pausing
-    // still needs to repaint it even though the pose has stopped changing.
+    const { changes, depth } = await page.evaluate(async () => {
+      const { lightAddition, lightAtDepth } = await import('./check-light.mjs')
+      return { changes: lightAddition(), depth: lightAtDepth() }
+    })
+    for (const change of Object.values(changes)) {
+      assert(change.lit > 100)
+      assert.equal(change.dimmed, 0)
+    }
+    console.log('RGB channel changes after adding lights', changes)
+    const [exposed, inside, behind, unobstructed] = depth
+    assert(exposed > inside && inside > behind && behind > 0, String(depth))
+    assert.equal(unobstructed, exposed)
+    console.log('Light in front, inside, behind, and with the slab hidden', depth)
+    // Only the paused labels live on the overlay. The tips are in 3D.
     const overlayInk = () => page.locator('#overlay').evaluate(async (canvas) => {
       await new Promise(requestAnimationFrame)
       const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)

@@ -64,7 +64,7 @@ export function makeHair() {
       }`,
       fragmentShader: `
       varying float strength;
-      void main(){gl_FragColor=vec4(.48,.68,1.,strength);}
+      void main(){gl_FragColor=vec4(.21,.45,1.,.19*strength);}
     `,
     }),
   )

@@ -96,7 +96,16 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       c.fillRect(-width, -width, width * 2, width * 2)
       c.restore()
     }
-  dancer?.(p, w, h, k, right, vertical, centre, t, layers, paths, focus)
+  if (!layers.Body && layers.Trails && layers.Spine) {
+    c.globalCompositeOperation = 'lighter'
+    for (const points of snapshots) line(points, '#5cadff52', 1.3)
+    c.globalCompositeOperation = 'source-over'
+  }
+  const r = Math.max(3, Math.min(4.5, k * 0.011))
+  const frame = layers.Trails || focus !== undefined
+    ? { tracked, paths: layers.Trails ? paths : undefined, tipRadius: r / k, focus }
+    : undefined
+  dancer?.(p, w, h, k, right, vertical, centre, t, layers, frame)
   c = context(canvas)
   if (layers.Body && !dancer) {
     for (const l of p.limbs) {
@@ -107,7 +116,6 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
     dot(p.head, k * 0.082, '#98a9de')
   }
   if (layers.Spine) {
-    if (!layers.Body && layers.Trails) for (const points of snapshots) line(points, '#5cadff52', 1.3)
     if (!dancer) {
       fallbackSpine ??= spineSamples()
       const { positions, spark, update } = fallbackSpine
@@ -130,7 +138,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
     c.save()
     c.shadowColor = '#ff992a'
     c.shadowBlur = 6
-    const g = guide(p, right.clone().cross(vertical))
+    const g = guide(p, right.clone().cross(vertical), layers.Body)
     c.lineCap = 'round'
     if (g.turn) line([g.start, g.end], '#ffcb79cc', 2)
     const arc = Array.from({ length: 81 }, (_, i) => {
@@ -163,6 +171,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
   for (const [j, v] of tracked.entries()) {
     if (focus !== undefined ? focus !== j : !layers.Trails) continue
     c.save()
+    if (!dancer) c.globalCompositeOperation = 'lighter'
     if (!dancer && layers.Trails) {
       const path = paths[j]!
       const count = path.length - 1
@@ -170,7 +179,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       let end = v
       for (let i = 1; i <= count * trailSpan; i++) {
         const n = (Math.floor(t * count) - i + count) % count
-        const fade = 1 - i / (count * trailSpan)
+        const fade = (1 - i / (count * trailSpan)) ** 2
         c.globalAlpha = fade
         line([path[n]!, end], '#ff91a7', 1 + 2 * fade)
         end = path[n]!
@@ -178,16 +187,11 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       c.globalAlpha = 1
     }
     const [x, y] = xy(v)
-    const r = Math.max(3, Math.min(4.5, k * 0.011))
-    const glow = c.createRadialGradient(x, y, 0, x, y, r * 3)
-    glow.addColorStop(0, '#ffeff3')
-    glow.addColorStop(0.26, '#ffbba4')
-    glow.addColorStop(0.36, '#ff7194')
-    glow.addColorStop(0.48, '#36142df5')
-    glow.addColorStop(1, '#ff669500')
-    c.fillStyle = glow
-    c.fillRect(x - r * 3, y - r * 3, r * 6, r * 6)
-    dot(v, r * 0.73, '#fffbed')
+    if (!dancer) {
+      dot(v, r, '#ff7194')
+      dot(v, r * 0.73, '#fffbed')
+      c.globalCompositeOperation = 'source-over'
+    }
     if (paused && x > 0 && x < w && y > 0 && y < h) {
       c.font = '600 12px "Manrope Variable", sans-serif'
       c.textBaseline = 'middle'

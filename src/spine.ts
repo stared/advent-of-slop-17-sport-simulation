@@ -114,14 +114,13 @@ export function makeSpine() {
   geometry.setAttribute('position', positions)
   geometry.setAttribute('spark', spark)
   const scale = { value: 1 }
-  // A soft blue falloff separates the sparks from the white skin lights.
-  // Render the bright cores together so no point hides its neighbours.
+  // Both the blue halo and the bright cores emit into the same light buffer.
   for (const core of [false, true]) {
     const material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
       depthTest: false,
-      ...(core ? { blending: AdditiveBlending } : {}),
+      blending: AdditiveBlending,
       defines: { CORE: core },
       uniforms: { scale },
       vertexShader: `
@@ -143,10 +142,10 @@ export function makeSpine() {
           vec2 offset=gl_PointCoord-.5;
           float d=dot(offset,offset);
           #ifdef CORE
-            vec3 color=mix(vec3(.015,.22,1.),vec3(.28,.92,1.),pow(brightness,3.));
-            gl_FragColor=vec4(color,(.48+.65*brightness)*exp(-45.*d));
+            vec3 color=mix(vec3(0.,.03,1.),vec3(.025,.68,1.),pow(brightness,3.));
+            gl_FragColor=vec4(color,(.6+brightness)*exp(-70.*d));
           #else
-            gl_FragColor=vec4(.015,.19,.68,.22*exp(-20.*d));
+            gl_FragColor=vec4(0.,.018,1.,.085*exp(-20.*d));
           #endif
         }`,
     })

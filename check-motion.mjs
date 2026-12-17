@@ -38,6 +38,9 @@ for (let figure = 0; figure < 6; figure++) {
       near(g.radial.clone().cross(g.tangent).dot(p.axis), 1)
       if (figure < 2) {
         assert(g.turn)
+        const overhead = guide(p, undefined, true)
+        near(overhead.start.clone().lerp(overhead.end, 0.5).distanceTo(g.center), 0)
+        assert(overhead.start.clone().sub(p.head).dot(p.axis) > 0.13)
         assert(step > 0 && step < 0.03)
         near(g.radial.dot(new Vector3(0, 0, 1).applyQuaternion(p.frames[12])), 1)
         assert(g.center.clone().sub(p.head).dot(p.axis) > 0.2)
