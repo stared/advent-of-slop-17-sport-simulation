@@ -11,7 +11,7 @@ import {
   TorusGeometry,
   Vector3 as V,
 } from 'three'
-import { guide, turnRadius, turnSweep } from './axis'
+import { guide, pelvicRadius, pelvicSweep, turnRadius, turnSweep } from './axis'
 import type { Pose } from './model'
 
 // Sweep a circular cross-section along the arc. The last part flares
@@ -52,7 +52,7 @@ function haloGeometry(radius: number, sweep: number) {
 }
 
 function gold(
-  kind: 'axis' | 'turn' | 'ring',
+  kind: 'axis' | 'turn' | 'pelvis',
   glow: boolean,
   pixels: { value: number },
   opacity = { value: 1 },
@@ -61,7 +61,7 @@ function gold(
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
-    defines: { AXIS: kind === 'axis', TURN: kind === 'turn', RING: kind === 'ring', GLOW: glow },
+    defines: { AXIS: kind === 'axis', TURN: kind === 'turn', PELVIS: kind === 'pelvis', GLOW: glow },
     uniforms: { opacity, pixels },
     vertexShader: `
       uniform float pixels;
@@ -94,10 +94,9 @@ function gold(
           intensity=smoothstep(0.,1.,u);
           fade*=smoothstep(0.,.21,u)*(.36+.64*intensity);
         #endif
-        #ifdef RING
-          // A brighter arc marks the local up direction of the sacrum.
-          intensity=pow(.5+.5*cos(u*6.2831853),3.);
-          fade*=.32+.68*intensity;
+        #ifdef PELVIS
+          intensity=1.-abs(2.*u-1.);
+          fade*=smoothstep(0.,.5,intensity);
         #endif
         #ifdef GLOW
           #ifdef AXIS
@@ -120,10 +119,10 @@ export function makeAxis() {
   const group = new Group()
   const line = new Group(),
     arrow = new Group(),
-    ring = new Group()
-  group.add(line, arrow, ring)
+    arc = new Group()
+  group.add(line, arrow, arc)
   const lineOpacity = { value: 1 },
-    ringOpacity = { value: 1 }
+    arcOpacity = { value: 1 }
   const pixels = { value: 1 }
   for (const glow of [true, false]) {
     const thickness = glow ? 0.038 : 0.0035
@@ -134,9 +133,17 @@ export function makeAxis() {
       ),
     )
   }
-  ring.add(
-    new Mesh(new TorusGeometry(0.061, 0.004, 16, 80), gold('ring', false, pixels, ringOpacity)),
-    new Points(haloGeometry(0.061, Math.PI * 2), gold('ring', true, pixels, ringOpacity)),
+  // Leave the path across the pelvis clear. The middle of the short arc
+  // follows the sacrum as it rocks above the axis.
+  arc.add(
+    new Mesh(
+      new TorusGeometry(pelvicRadius, 0.004, 16, 40, pelvicSweep).rotateZ(-pelvicSweep / 2),
+      gold('pelvis', false, pixels, arcOpacity),
+    ),
+    new Points(
+      haloGeometry(pelvicRadius, pelvicSweep).rotateZ(pelvicSweep / 2),
+      gold('pelvis', true, pixels, arcOpacity),
+    ),
   )
   const curve = new Mesh(arrowGeometry(turnRadius), gold('turn', false, pixels))
   const halo = new Points(haloGeometry(turnRadius, turnSweep), gold('turn', true, pixels))
@@ -160,12 +167,12 @@ export function makeAxis() {
     line.scale.y = g.start.distanceTo(g.end)
     line.visible = facing < 0.999
     arrow.visible = g.turn
-    ring.visible = !g.turn && facing > 0.04
-    const cue = g.turn ? arrow : ring
+    arc.visible = !g.turn && facing > 0.04
+    const cue = g.turn ? arrow : arc
     cue.position.copy(g.center)
     cue.quaternion.setFromRotationMatrix(basis.makeBasis(g.radial, g.tangent, p.axis))
     lineOpacity.value = 0.82 * Math.min(1, (1 - facing) * 12)
-    ringOpacity.value = Math.min(1, facing * 3)
+    arcOpacity.value = Math.min(1, facing * 3)
   }
   return { group, move }
 }
@@ -244,7 +251,7 @@ export function makeTrails() {
           float r=dot(offset,offset);
           #ifdef CORE
             vec3 color=vec3(1.,.38,.61);
-            float opacity=(.215+.65*recent)*(exp(-185.*r)+.09*exp(-22.*r));
+            float opacity=(.28+.59*recent)*(exp(-185.*r)+.09*exp(-22.*r));
             gl_FragColor=vec4(color,opacity*spacing);
           #else
             float opacity=.33*exp(-42.*r);

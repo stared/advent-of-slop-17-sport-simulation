@@ -78,7 +78,7 @@ $('#app').innerHTML = `
   <div class="legend">${Object.keys(layers)
     .map(
       (l, i) =>
-        `<button style="--key:${['#358eff', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
+        `<button data-layer="${l}" style="--key:${['#358eff', '#ffbf54', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
     )
     .join('')}</div>
   <details id="physics"><summary>${icon('M2 18c5 0 5-12 9-12s3 9 6 9 3-6 5-6')}Inertia &amp; torque ${chevron}</summary>
@@ -92,8 +92,8 @@ $('#app').innerHTML = `
 <p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
-<p>The gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves, look along the axis to see the bright part of the small ring rock with the pelvis.</p>
-<p>Turn on pink trails to see the head, sternum and wrists in turns, or the head, sternum and hip centre in Rau and Body roll. In Snake and Tree the middle trail marks the ribs.</p>
+<p>The gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves the short gold arc shows how the pelvis tilts.</p>
+<p>Pink trails show one cycle. Each dot marks the current position, with the brightest part of the trail just behind it. In Snake and Tree, follow the head, ribs and sacrum from the front. In Rau and Body roll, follow the head, sternum and midpoint between the hip joints from the side. In turns, the trails follow the head, sternum and wrists.</p>
 <h3>Reading the curves</h3>
 <p>Each mass contributes to inertia in proportion to its squared distance from the gold axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
 <p>For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction.</p>
@@ -236,11 +236,17 @@ function refresh() {
   dirty = true
 }
 const movements = document.querySelectorAll<HTMLButtonElement>('#app nav button')
-function choose(i: number) {
+const trailsButton = $<HTMLButtonElement>('[data-layer="Trails"]')
+let trailsPreference: boolean | undefined
+function choose(i: number, review = false) {
   const prev = settings.figure
   const lateral = i === 2 || i === 3
   const comparing = lateral && (prev === 2 || prev === 3)
   settings.figure = i
+  // Show the sequence of a wave on first visit. Honour an explicit layer
+  // choice across figures, and keep the anatomy review links unobstructed.
+  layers.Trails = trailsPreference ?? (i >= 2 && !review)
+  trailsButton.setAttribute('aria-pressed', String(layers.Trails))
   $('aside h2').textContent = studies[i]![0]
   $('#tutorial').hidden = i !== 4
   const show = lateral
@@ -264,8 +270,9 @@ function choose(i: number) {
 movements.forEach((b, i) => (b.onclick = () => choose(i)))
 for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button')) {
   el.onclick = () => {
-    const key = el.textContent as keyof typeof layers
+    const key = el.dataset.layer as keyof typeof layers
     layers[key] = !layers[key]
+    if (key === 'Trails') trailsPreference = layers.Trails
     el.setAttribute('aria-pressed', String(layers[key]))
     dirty = true
   }
@@ -331,8 +338,9 @@ window.onkeydown = (e) => {
 // and playback preference when there is no review link.
 const query = new URLSearchParams(location.search)
 const figure = studies.findIndex(([name]) => name.toLowerCase().replace(' ', '-') === query.get('figure'))
-choose(Math.max(0, figure))
-if (figure >= 0 && query.has('t')) {
+const review = figure >= 0 && query.has('t')
+choose(Math.max(0, figure), review)
+if (review) {
   const seconds = Number(query.get('t'))
   const angle = views.findIndex((v) => v !== 'Orbit' && v.toLowerCase() === query.get('view'))
   if (angle >= 0) setView(angle)
@@ -340,7 +348,7 @@ if (figure >= 0 && query.has('t')) {
   speed.value = '0.25'
   const keys = document.querySelectorAll<HTMLButtonElement>('.legend button')
   for (const key of keys)
-    if (key.textContent === 'Axis' || (angle === 4 && key.textContent === 'Spine')) key.click()
+    if (key.dataset.layer === 'Axis' || (angle === 4 && key.dataset.layer === 'Spine')) key.click()
 }
 play(playing)
 new ResizeObserver(() => (dirty = true)).observe(canvas)

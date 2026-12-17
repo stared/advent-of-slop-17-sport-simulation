@@ -3,6 +3,8 @@ import { settings, type Pose } from './model.ts'
 
 export const turnRadius = 0.175
 export const turnSweep = Math.PI * 1.58
+export const pelvicRadius = 0.073
+export const pelvicSweep = Math.PI * 0.56
 
 // The straight reference passes through the origin used by measure().
 // The arrow indicates angular direction. Its radius is purely graphical.
@@ -19,7 +21,7 @@ export function guide(p: Pose, direction?: V) {
 
   // The tip follows the chest's forward direction around the axis.
   // This includes the upper body's lag relative to the stepping feet.
-  // In waves the pelvic ring rocks with the pelvis instead.
+  // In waves the arc is centred on the pelvis's local up direction.
   const radial = turn
     ? new V(0, 0, 1).applyQuaternion(p.frames[12]!)
     : new V(0, 1, 0).applyQuaternion(p.frames[0]!)
@@ -28,6 +30,6 @@ export function guide(p: Pose, direction?: V) {
   const tangent = axis.clone().cross(radial)
   // Give the head room inside the cue when looking down the axis.
   const clearance = tilt ? 0.05 + 0.62 * Math.sin((settings.amplitude * Math.PI) / 180) : 0.39
-  const radius = turn ? turnRadius + clearance * MathUtils.smoothstep(facing, 0.6, 0.94) : 0.061
+  const radius = turn ? turnRadius + clearance * MathUtils.smoothstep(facing, 0.6, 0.94) : pelvicRadius
   return { start, end, center, radial, tangent, turn, radius }
 }

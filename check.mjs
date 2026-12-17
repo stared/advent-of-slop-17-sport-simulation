@@ -172,6 +172,54 @@ try {
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))
   if (process.argv.includes('--review')) {
+    // At t=0 most of the Body roll hip loop is inside the silhouette.
+    // Check the actual pink stroke with the body, spine and axis still on.
+    const trails = page.getByRole('button', { name: 'Trails', exact: true })
+    await page.goto(server.resolvedUrls.local[0] + '?figure=body-roll')
+    await page.waitForSelector('#body[data-engine]')
+    assert.equal(await trails.getAttribute('aria-pressed'), 'true')
+    async function hipTrailWidth() {
+      const png = await page.locator('section').screenshot()
+      return page.evaluate(async (data) => {
+        const image = new Image()
+        image.src = 'data:image/png;base64,' + data
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        const { width: w, height: h } = image
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(image, 0, 0)
+        const pixels = ctx.getImageData(0, 0, w, h).data
+        const scale = Math.min(w / 2.04, h / 2.01)
+        let columns = 0
+        for (let x = Math.floor(w / 2 - 0.13 * scale); x < w / 2 + 0.13 * scale; x++) {
+          for (let y = Math.floor(h / 2); y < h / 2 + 0.12 * scale; y++) {
+            const i = 4 * (y * w + x)
+            const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
+            if (r > b + 15 && b > g + 15) {
+              columns++
+              break
+            }
+          }
+        }
+        return columns / scale
+      }, png.toString('base64'))
+    }
+    for (const viewport of [{ width: 390, height: 850 }, { width: 1200, height: 630 }]) {
+      await page.setViewportSize(viewport)
+      const visible = await hipTrailWidth()
+      assert(visible > 0.15, `Only ${visible.toFixed(3)} m of the 0.21 m hip sweep is visible`)
+    }
+    await trails.click()
+    assert((await hipTrailWidth()) < 0.01)
+    await show('Tree')
+    assert.equal(await trails.getAttribute('aria-pressed'), 'false')
+    await trails.click()
+    await show('Tilt')
+    assert.equal(await trails.getAttribute('aria-pressed'), 'true')
+    console.log('Verified hip trail visibility on mobile and desktop and manual layer choice.')
+    await page.setViewportSize({ width: 390, height: 850 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     for (const [figure, view, time] of [
       ['Roasted', 'front', 0],
@@ -193,6 +241,7 @@ try {
         String(view !== 'back'),
       )
       assert.equal(await page.getAttribute('.legend button:nth-child(2)', 'aria-pressed'), 'false')
+      assert.equal(await trails.getAttribute('aria-pressed'), 'false')
       await page.click('#physics summary')
       await page.waitForFunction((x) => {
         const marker = document.querySelector('.marker')

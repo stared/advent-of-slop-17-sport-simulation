@@ -1,7 +1,7 @@
 import { Vector3 as V } from 'three'
 import { pose, ribs, settings, tau, type Pose } from './model'
 import { spineSamples } from './spine'
-import { guide, turnRadius, turnSweep } from './axis'
+import { guide, pelvicSweep, turnRadius, turnSweep } from './axis'
 import type { makeDancer } from './dancer'
 
 export const camera = { yaw: -0.38, pitch: 0.12, zoom: 1 }
@@ -151,7 +151,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.lineCap = 'round'
     line([g.start, g.end], '#ffcb79cc', 2)
     const arc = Array.from({ length: 81 }, (_, i) => {
-      const a = (i / 80 - 1) * (g.turn ? turnSweep : tau)
+      const a = g.turn ? (i / 80 - 1) * turnSweep : (i / 80 - 0.5) * pelvicSweep
       return g.center
         .clone()
         .addScaledVector(g.radial, g.radius * Math.cos(a))
