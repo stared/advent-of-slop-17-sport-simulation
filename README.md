@@ -12,7 +12,7 @@ Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. A gold l
 
 Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
 
-Hair moves under gravity using 13 chains of nine links each. The model integrates the chains 64 times a second with damping, bend resistance and approximate collisions against the head, neck, shoulders and back. The browser caches one loop so the hair follows the same path when you scrub backward.
+The hair has 288 tapered strands that interpolate between 23 simulated chains of nine links each. Gravity, damping and bend resistance act on the chains 64 times a second. Neighboring chains move together near the scalp and spread out at the tips. Contact with the head, neck, shoulders and back is approximate. The browser caches one loop so the hair follows the same path when you scrub backward.
 
 ## Sources
 

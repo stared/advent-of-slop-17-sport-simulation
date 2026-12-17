@@ -1,7 +1,7 @@
 import { Vector3 as V } from 'three'
 import { period, pose, type Pose } from './model.ts'
 
-export const guides = 13
+export const guides = 23
 export const segments = 9
 const rate = 64
 const frames = rate * period
@@ -18,16 +18,18 @@ export function scalp(out: V, p: Pose, angle: number, u: number) {
     .add(p.spine[16]!)
 }
 
-export const rootAngle = (j: number) => 2.64 * (j / (guides - 1) - 0.5)
+export const rootAngle = (j: number) => 2.46 * (j / (guides - 1) - 0.5)
 export const lockLength = (j: number) =>
-  0.39 + 0.03 * Math.cos(j * 2.7) - 0.044 * Math.abs(Math.sin(rootAngle(j)))
+  0.445 + 0.008 * Math.cos(j * 1.13) - 0.075 * Math.sin(rootAngle(j)) ** 2
 
 function colliders(p: Pose): [V, number][] {
   const offset = (j: number, x: number, z: number) =>
     new V(x, 0, z).applyQuaternion(p.frames[j]!).add(p.spine[j]!)
   return [
     [new V(0, 0.102, 0.021).applyQuaternion(p.neck).add(p.spine[16]!), 0.096],
-    [p.spine[15]!, 0.067],
+    [new V(0, 0.038, 0.024).applyQuaternion(p.neck).add(p.spine[16]!), 0.089],
+    [p.spine[16]!, 0.068],
+    [p.spine[14]!, 0.078],
     [offset(12, 0, 0.024), 0.112],
     [offset(10, 0, 0.034), 0.134],
     [offset(7, 0, 0.039), 0.117],
@@ -47,11 +49,12 @@ function chain(j: number, first: Pose) {
   const nodes = Array.from({ length: segments + 1 }, (_, i) => initial.clone().add(new V(0, -i * length, 0)))
   const previous = nodes.map((v) => v.clone())
   const delta = new V(),
-    tangent = new V()
-  return (p: Pose, spheres: ReturnType<typeof colliders>) => {
+    tangent = new V(),
+    nape = new V()
+  function advance(p: Pose, spheres: ReturnType<typeof colliders>, neighbors: V[]) {
     const root = scalp(nodes[0]!, p, angle, 1)
     tangent
-      .set(0.24 * Math.sin(angle), -0.92, -0.41)
+      .set(0.23 * Math.sin(angle), -0.92, -0.49)
       .normalize()
       .applyQuaternion(p.neck)
       .multiplyScalar(length)
@@ -62,8 +65,24 @@ function chain(j: number, first: Pose) {
       previous[i]!.copy(v)
       v.addScaledVector(delta, 0.958)
       v.y -= 9.81 / (rate * rate)
+      // Friction between adjacent strands keeps the sheet together
+      // near the scalp, but leaves the ends free to fan out.
+      v.addScaledVector(delta.subVectors(neighbors[i]!, previous[i]!), 0.043 - (0.035 * i) / segments)
     }
     nodes[1]!.lerp(tangent, 0.36)
+    // The central layers rest against the nape even in a deep curl.
+    // Side layers can slip past the ears and over the shoulders.
+    const wrap = Math.cos(angle) ** 2
+    nape
+      .set(0.105 * Math.sin(angle), 0, -0.106 * Math.cos(angle))
+      .applyQuaternion(p.frames[16]!)
+      .add(p.spine[16]!)
+    nodes[2]!.lerp(nape, 0.28 * wrap)
+    nape
+      .set(0.118 * Math.sin(angle), 0, -0.105 * Math.cos(angle))
+      .applyQuaternion(p.frames[15]!)
+      .add(p.spine[15]!)
+    nodes[3]!.lerp(nape, 0.18 * wrap)
     // Bend resistance spreads changes of direction over adjacent links.
     for (let i = 1; i < segments; i++) {
       delta.addVectors(nodes[i - 1]!, nodes[i + 1]!).multiplyScalar(0.5)
@@ -99,8 +118,8 @@ function chain(j: number, first: Pose) {
         }
       }
     }
-    return nodes
   }
+  return { nodes, advance }
 }
 
 // Bake the four-second loop once per movement. Pre-roll a cycle,
@@ -110,14 +129,21 @@ export function simulateHair() {
   const poses = Array.from({ length: frames }, (_, i) => pose(i / frames))
   const body = poses.map(colliders)
   const data = new Float32Array(frames * guides * stride)
-  for (let j = 0; j < guides; j++) {
-    const advance = chain(j, poses[0]!)
-    for (let step = -frames; step < frames + rate; step++) {
-      const f = (step + frames) % frames
-      const nodes = advance(poses[f]!, body[f]!)
+  const chains = Array.from({ length: guides }, (_, j) => chain(j, poses[0]!))
+  const neighbors = chains.map((c) => c.nodes.map((node) => node.clone()))
+  for (let step = -frames; step < frames + rate; step++) {
+    const f = (step + frames) % frames
+    const u = f / rate
+    const weight = step < frames ? 1 : 1 - u * u * (3 - 2 * u)
+    for (let j = 0; j < guides; j++) {
+      const left = chains[Math.max(0, j - 1)]!.nodes
+      const right = chains[Math.min(guides - 1, j + 1)]!.nodes
+      for (let i = 1; i <= segments; i++) neighbors[j]![i]!.lerpVectors(left[i]!, right[i]!, 0.5)
+    }
+    for (let j = 0; j < guides; j++) {
+      const { nodes, advance } = chains[j]!
+      advance(poses[f]!, body[f]!, neighbors[j]!)
       if (step < 0) continue
-      const u = f / rate
-      const weight = step < frames ? 1 : 1 - u * u * (3 - 2 * u)
       const base = (f * guides + j) * stride
       for (let i = 0; i < nodes.length; i++) {
         const v = nodes[i]!,

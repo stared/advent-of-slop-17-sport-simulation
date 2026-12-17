@@ -1,18 +1,81 @@
-import { lights } from './points'
-import { Vector3 as V } from 'three'
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  CatmullRomCurve3,
+  LineSegments,
+  ShaderMaterial,
+  Vector3 as V,
+} from 'three'
+import { randomSequence } from './points'
 import { settings, type Pose } from './model'
 import { guides, rootAngle, scalp, segments, simulateHair } from './hair-physics'
 
-// Each simulated lock carries several finer strands. The crown and the
-// loose strands meet at exactly the same point on the moving scalp.
+// Interpolate across the moving guides and along the full length of each
+// strand. The same fibres keep their shape and highlights when scrubbing.
 export function makeHair() {
-  const strands = 6,
-    crown = 8
-  const rows = crown + segments
-  const { cloud, positions, scale } = lights(guides * strands * (crown * 2 + segments * 5), 0.42)
-  const at = new V(),
-    previous = new V(),
-    point = new V(),
+  const rand = randomSequence()
+  const crown = 8,
+    steps = 44,
+    count = 288
+  const indices: number[] = []
+  const geometry = new BufferGeometry()
+  const positions = new BufferAttribute(new Float32Array((steps + 1) * count * 3), 3)
+  const shine = new BufferAttribute(new Float32Array((steps + 1) * count), 1)
+  const strands = Array.from({ length: count }, (_, j) => {
+    const at = ((j + rand()) / count) * (guides - 1)
+    const angle = rootAngle(at)
+    const phase = rand() * Math.PI * 2
+    const length = 1 - 0.23 * rand() ** 2
+    const volume = rand()
+    const wave = 0.006 + 0.018 * volume
+    const brightness = 0.028 + rand() ** 3 * 0.18
+    for (let i = 0; i <= steps; i++) {
+      const n = j * (steps + 1) + i
+      const u = i / steps
+      const taper = Math.min(1, (1 - u) * 7)
+      const glint = 0.5 + 0.54 * rand() + 0.24 * Math.sin(phase + u * 12)
+      shine.setX(
+        n,
+        brightness * taper * glint * (i < (steps * crown) / (crown + length * segments) ? 0.47 : 1),
+      )
+      if (i) indices.push(n - 1, n)
+    }
+    return { at, angle, phase, length, volume, wave }
+  })
+  geometry.setIndex(indices)
+  geometry.setAttribute('position', positions)
+  geometry.setAttribute('shine', shine)
+  const scale = { value: 1 }
+  const cloud = new LineSegments(
+    geometry,
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      uniforms: { scale },
+      vertexShader: `
+      attribute float shine;
+      uniform float scale;
+      varying float strength;
+      void main(){
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        strength=shine*scale;
+      }`,
+      fragmentShader: `
+      varying float strength;
+      void main(){gl_FragColor=vec4(.48,.68,1.,strength);}
+    `,
+    }),
+  )
+  cloud.frustumCulled = false
+  const curves = Array.from({ length: guides }, () => Array.from({ length: segments + 1 }, () => new V()))
+  const path = new CatmullRomCurve3(
+    Array.from({ length: crown + segments + 1 }, () => new V()),
+    false,
+    'catmullrom',
+  )
+  const point = new V(),
     offset = new V(),
     ripple = new V()
   let key = ''
@@ -23,35 +86,39 @@ export function makeHair() {
       sample = simulateHair()
       key = next
     }
+    for (let j = 0; j < guides; j++) {
+      for (let i = 0; i <= segments; i++) sample(curves[j]![i]!, t, j, i)
+    }
+
     let index = 0
-    for (let j = 0; j < guides * strands; j++) {
-      const guide = Math.floor(j / strands)
-      const angle = rootAngle(guide) + ((j % strands) - (strands - 1) / 2) * 0.036
-      const wave = j * 17.53
-      const trim = 0.36 + 0.32 * Math.sin(wave)
-      for (let i = 0; i <= rows; i++) {
-        previous.copy(at)
-        if (i <= crown) {
-          scalp(at, p, angle, i / crown)
-          if (i === crown) offset.copy(at).sub(sample(point, t, guide, 0))
-        } else {
-          const k = i - crown
-          const v = k / segments
-          sample(at, t, guide, k).add(offset)
-          // Small waves in each lock and staggered ends break up the outline.
-          ripple
-            .set(0.009 * Math.sin(wave + v * 7), 0, 0.008 * Math.cos(wave - v * 8))
-            .applyQuaternion(p.neck)
-          at.addScaledVector(ripple, v)
-          if (k === segments) at.lerp(previous, trim)
-        }
-        if (i === 0) continue
-        const subdivisions = i <= crown ? 2 : 5
-        for (let sub = 0; sub < subdivisions; sub++) {
-          const u = (sub + 0.5 + 0.45 * Math.sin(23.41 * index)) / subdivisions
-          point.copy(previous).lerp(at, u)
-          positions.setXYZ(index++, point.x, point.y, point.z)
-        }
+    for (const { at, angle, phase, length, volume, wave } of strands) {
+      const j = Math.floor(at),
+        blend = at - j
+      const a = curves[j]!,
+        b = curves[j + 1]!
+      for (let i = 0; i <= crown; i++) {
+        const node = path.points[i]!
+        scalp(node, p, angle, i / crown)
+        // Vary the distance from the skull to form layers over the crown.
+        node.lerp(p.head, -volume * 0.12)
+      }
+      offset.copy(path.points[crown]!).sub(point.lerpVectors(a[0]!, b[0]!, blend))
+      for (let i = 1; i <= segments; i++) {
+        const u = i / segments
+        const node = path.points[crown + i]!
+        node.lerpVectors(a[i]!, b[i]!, blend).add(offset)
+        ripple
+          .set(
+            0.037 * Math.sin(angle) * volume + wave * Math.sin(phase + u * 8.5),
+            0.004 * Math.cos(phase + u * 4),
+            -0.037 * volume + wave * Math.cos(phase + u * 9.5),
+          )
+          .applyQuaternion(p.neck)
+        node.addScaledVector(ripple, Math.sqrt(u))
+      }
+      for (let i = 0; i <= steps; i++) {
+        path.getPoint(((i / steps) * (crown + length * segments)) / (crown + segments), point)
+        positions.setXYZ(index++, point.x, point.y, point.z)
       }
     }
     positions.needsUpdate = true

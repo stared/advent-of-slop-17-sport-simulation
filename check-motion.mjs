@@ -96,6 +96,10 @@ for (let figure = 0; figure < 6; figure++) {
   for (let k = 0; k < 256; k++) {
     const t = k / 256
     const p = pose(t)
+    const nape = sample(new Vector3(), t, Math.floor(guides / 2), 3)
+      .sub(p.spine[15])
+      .applyQuaternion(p.frames[15].clone().invert())
+    assert(nape.z < -0.07, 'The middle layer must stay behind the neck')
     for (let j = 0; j < guides; j++) {
       const root = sample(new Vector3(), t, j, 0)
       near(root.distanceTo(scalp(new Vector3(), p, rootAngle(j), 1)), 0)
