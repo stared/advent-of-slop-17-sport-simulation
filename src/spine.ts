@@ -95,7 +95,7 @@ function location(p: Pose, distance: number) {
   const offset = p.spine[i]!.clone().lerp(p.spine[i + 1]!, n - i)
   // Gentle front-to-back curvature within the torso, separate from the
   // larger bends and twists animated by the kinematic chain.
-  const depth = -0.012 + 0.022 * Math.sin(distance * 12.3 + 0.28)
+  const depth = -0.003 + 0.018 * Math.sin(distance * 12.3 + 0.28)
   return offset.add(new V(0, 0, depth).applyQuaternion(rotation))
 }
 export function makeSpine() {
@@ -126,7 +126,7 @@ export function makeSpine() {
         high.clone().sub(low).normalize(),
       )
       const width = 0.043 - 0.016 * (i / 23)
-      scale.set(width, low.distanceTo(high), width * 0.91)
+      scale.set(width, low.distanceTo(high), width * 0.77)
       bones.setMatrixAt(i, matrix.compose(low.lerp(high, 0.5), align.multiply(twist), scale))
       low = high
       h += height

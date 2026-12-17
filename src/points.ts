@@ -74,7 +74,14 @@ export function surfaceLights(rest: Float32Array, indices: Uint16Array) {
       weights.push(1 - u, u * (1 - v), u * v)
     }
   }
-  const points = lights(vertices.length / 3)
+  // Keep the translucent glow, but emphasize lights on the visible surface.
+  // Without the depth pass two overlapping arms appear twice as bright.
+  const points = lights(vertices.length / 3, 0.32)
+  const front = new Points(points.cloud.geometry, points.cloud.material.clone())
+  front.material.uniforms = { scale: points.scale, intensity: { value: 1.15 } }
+  front.material.depthTest = true
+  front.frustumCulled = false
+  points.cloud.add(front)
   const ids = new Uint32Array(vertices)
   const mix = new Float32Array(weights)
   function move(skin: Float32Array) {

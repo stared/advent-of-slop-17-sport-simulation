@@ -20,6 +20,7 @@ import type { Pose } from './model'
 // Compressed rest pose and skinning weights derived from MakeHuman's CC0 mesh.
 // Six torso bones, then seven bones on each side, all in world coordinates.
 const count = 20
+const influences = 5 // one torso weight can split across two spine links
 const down = new V(0, -1, 0)
 const xAxis = new V(1, 0, 0)
 export async function makeDancer(canvas: HTMLCanvasElement) {
@@ -29,33 +30,76 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   const anchors = Array.from({ length: count }, (_, i) =>
     new V().fromArray(new Float32Array(data, 8 + i * 12, 3)),
   )
+  // Fit each cross-section of the trunk to the animated centreline. The hip,
+  // shoulder and skull landmarks line up with joints 0, 12 and 16.
+  const hipY = anchors[0]!.y,
+    shoulderY = anchors[7]!.y,
+    skullY = anchors[5]!.y
+  for (let j = 0; j <= 16; j++) {
+    const height =
+      j <= 12 ? hipY + ((shoulderY - hipY) * j) / 12 : shoulderY + ((skullY - shoulderY) * (j - 12)) / 4
+    anchors.push(new V(0, height, 0.025))
+  }
   const rest = new Float32Array(size * 3),
-    ids = new Uint8Array(size * 4),
-    weights = new Float32Array(size * 4)
+    ids = new Uint8Array(size * influences),
+    weights = new Float32Array(size * influences)
   let offset = 8 + 12 * count
   for (let i = 0; i < size; i++, offset += 14) {
     for (let k = 0; k < 3; k++) rest[3 * i + k] = header.getInt16(offset + 2 * k, true) / 16000
-    let total = 0
+    let total = 0,
+      torso = 0,
+      at = i * influences
     for (let k = 0; k < 4; k++) {
-      ids[i * 4 + k] = header.getUint8(offset + 6 + k)
-      total += header.getUint8(offset + 10 + k)
+      const id = header.getUint8(offset + 6 + k)
+      const w = header.getUint8(offset + 10 + k)
+      if (!w) continue
+      total += w
+      if (id < 5) torso += w
+      else {
+        ids[at] = id
+        weights[at++] = w
+      }
     }
-    for (let k = 0; k < 4; k++) {
-      weights[i * 4 + k] = header.getUint8(offset + 10 + k) / total
+    if (torso) {
+      const y = rest[3 * i + 1]!,
+        z = rest[3 * i + 2]!
+      const level =
+        y < shoulderY
+          ? Math.max(0, (12 * (y - hipY)) / (shoulderY - hipY))
+          : 12 + 4 * Math.min(1, (y - shoulderY) / (skullY - shoulderY))
+      const j = Math.floor(level)
+      ids[at] = count + j
+      weights[at++] = torso * (1 - (level - j))
+      if (level > j) {
+        ids[at] = count + j + 1
+        weights[at++] = torso * (level - j)
+      }
+      // The rest pose arches forward through the waist. Neutralize that
+      // built-in curve before adding the wave from the moving spine.
+      const waist = Math.exp(-(((y - 1.106) / 0.097) ** 2))
+      rest[3 * i + 2] = z - (waist * (0.014 + 0.012 * Math.min(1, Math.max(0, z / 0.12))) * torso) / total
     }
+    for (let k = i * influences; k < at; k++) weights[k] = weights[k]! / total
   }
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new Scene()
   const positions = new Float32Array(size * 3)
   const indices = new Uint16Array(data, offset)
   const body = surfaceLights(rest, indices)
-  // Hide the back sections of the external guides inside the dancer. The
-  // particles remain translucent and draw independently of this depth mask.
+  // Hide the back sections of the external guides and dim occluded particles.
   const surface = new BufferGeometry()
   const vertices = new BufferAttribute(positions, 3)
   surface.setAttribute('position', vertices)
   surface.setIndex(new BufferAttribute(indices, 1))
-  const mask = new Mesh(surface, new MeshBasicMaterial({ colorWrite: false }))
+  const mask = new Mesh(
+    surface,
+    new MeshBasicMaterial({
+      colorWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    }),
+  )
   mask.frustumCulled = false
   mask.renderOrder = -1
   renderer.setClearColor(0, 0)
@@ -80,17 +124,9 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
   }
   function skin(p: Pose) {
     const { spine, frames } = p
-    for (const [boneId, level] of [
-      [0, 0],
-      [1, 3],
-      [2, 6],
-      [3, 9],
-      [4, 14],
-    ] as const) {
-      const offset = anchors[boneId]!.clone().sub(anchors[0]!)
-      offset.y = 0
-      const frame = frames[boneId === 3 ? 12 : level]!
-      bone(boneId, offset.applyQuaternion(frame).add(spine[level]!), frame)
+    for (let j = 0; j <= 16; j++) {
+      const tangent = frames[j]!.clone().slerp(frames[j + 1] ?? p.neck, j === 0 ? 0.2 : 0.5)
+      bone(count + j, spine[j]!, tangent)
     }
     bone(5, spine[16]!, p.neck)
     for (const [j, l] of p.limbs.entries()) {
@@ -121,7 +157,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       let px = 0,
         py = 0,
         pz = 0
-      for (let j = 4 * i; j < 4 * i + 4; j++) {
+      for (let j = influences * i; j < influences * (i + 1); j++) {
         const w = weights[j]!
         if (!w) break
         const m = transforms[ids[j]!]!.elements
