@@ -5,7 +5,7 @@ const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
   Z = new V(0, 0, 1)
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
-export const settings = { figure: 0, amplitude: 36, reach: 0.83, lag: 0.65, shift: 0.15, delay: 1.4, size: 1 }
+export const settings = { figure: 0, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, size: 1 }
 export const period = 4
 const link = 0.039,
   neckLength = 0.094
@@ -37,15 +37,18 @@ function lateralWave(phase: number) {
 // Forward and downward sacrum travel (m), then inclinations from vertical (°).
 // Positive pitch is forward. The lower back recovers before the upper back.
 const rauControls = [
-  // forward, down, lumbar, ribs, neck base, head, rear heel lift (m)
-  [0, 0.01, 0, 0, 0, 0, 0.025],
-  [0.14, 0.015, -8, -20, -10, 2, 0.065],
-  [0.075, 0, 8, -14, -22, -24, 0.055],
-  [-0.13, 0.095, 51, 17, -7, -15, 0.022],
-  [-0.19, 0.19, 62, 39, 22, 4, 0.01],
-  [-0.17, 0.215, 37, 66, 85, 100, 0.014],
-  [-0.11, 0.19, 13, 51, 74, 90, 0.019],
-  [-0.04, 0.07, -5, 12, 37, 57, 0.025],
+  // Every 0.4 s. Forward, down, pelvis, lumbar, ribs, neck base, head, rear heel lift (m).
+  // The knees yield and the pelvis rolls under before the legs extend.
+  [-0.08, 0.061, 13, 14, 4, 0, -1, 0.012],
+  [0.057, 0.094, -14, -10, -5, -2, -1, 0.042],
+  [0.17, 0.008, -23, -21, -16, -6, 0, 0.071],
+  [0.1, -0.012, -5, 0, -12, -20, -23, 0.063],
+  [-0.1, 0.062, 24, 38, 15, -7, -18, 0.029],
+  [-0.19, 0.172, 38, 53, 38, 20, 2, 0.011],
+  [-0.18, 0.216, 36, 44, 64, 77, 91, 0.012],
+  [-0.15, 0.203, 17, 20, 57, 78, 93, 0.015],
+  [-0.11, 0.11, 1, -4, 30, 55, 72, 0.019],
+  [-0.092, 0.015, 2, 4, 9, 23, 35, 0.021],
 ]
 function stationaryRau(t: number) {
   const n = rauControls.length
@@ -58,22 +61,38 @@ function stationaryRau(t: number) {
       settings.size) /
     6
   const pitch = (deg: number) => rot(X, (deg * Math.PI) / 180)
-  const low = sample(2),
-    mid = sample(3),
-    high = sample(4)
+  const low = sample(3),
+    mid = sample(4),
+    high = sample(5)
   return {
     pivot: new V(0, 0.908 - sample(1), sample(0)),
-    heel: sample(6),
+    pelvis: pitch(sample(2)),
+    heel: sample(7),
     frame: (index: number) => {
       const s = (index - 1) / 15
       return pitch((1 - s) ** 2 * low + 2 * s * (1 - s) * mid + s * s * high)
     },
-    neck: pitch(sample(5)),
+    neck: pitch(sample(6)),
+  }
+}
+
+// A travelling displacement in the sagittal plane. The sternum passes
+// forward first, the knees yield, then the pelvis comes through. Derive
+// angles from successive positions to keep the back at a constant length.
+function bodyRoll(phase: number) {
+  const size = settings.size
+  const advance = (tau * settings.delay) / period
+  const z = (u: number) => 0.105 * size * Math.sin(phase + advance * u)
+  const sink = 0.046 * size * (1 + Math.cos(phase - 0.9))
+  return {
+    pivot: new V(0, 0.907 - sink, z(0)),
+    pelvis: rot(X, 0.31 * size * Math.cos(phase + 0.65) * Math.sin(advance / 2)),
+    frame: (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link)),
   }
 }
 
 export function pose(t: number) {
-  const { figure: f, amplitude, reach, lag } = settings
+  const { figure: f, amplitude, reach } = settings
   const a = (amplitude * Math.PI) / 180,
     phase = t * tau
   const spin = phase - 0.055 * Math.sin(4 * phase)
@@ -81,17 +100,12 @@ export function pose(t: number) {
   const side = f === 2 || f === 3 ? lateralWave(phase) : null
   const rau = f === 4 ? stationaryRau(t) : null
   const step = turn ? turningStep(t, spin, a, f === 1) : null
-  const pulse = Math.sin(phase)
-  const pivot =
-    step?.pivot ?? side?.pivot ?? rau?.pivot ?? new V(0, 0.88 - 0.045 * Math.cos(phase) * a, 0.15 * a * pulse)
+  const roll = f === 5 ? bodyRoll(phase) : null
+  const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
   const feet = step?.feet ?? groundedFeet(pressure, pivot.z, (rau?.heel ?? 0) / 0.13, !!rau, f === 5)
-  const pelvis = turn
-    ? rot(Y, spin)
-    : side
-      ? rot(Z, 0.55 * pivot.x)
-      : rot(X, rau ? -0.8 * pivot.z : -0.27 * a * pulse)
+  const pelvis = turn ? rot(Y, spin) : side ? rot(Z, 0.55 * pivot.x) : (rau?.pelvis ?? roll!.pelvis)
   const axis = [Y.clone().applyQuaternion(rot(Z, -a)), Y, Z, Z, X, X][f]!
   const spine = [pivot]
   const frames = [pelvis]
@@ -105,12 +119,8 @@ export function pose(t: number) {
       const lean = rot(Z, tilt)
       const twist = rot(Y, spin - u * (0.21 + 0.07 * Math.cos(phase * 4)))
       frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
-    } else if (side) {
-      frame = side.frame(i)
-    } else if (rau) {
-      frame = rau.frame(i)
     } else {
-      frame = rot(X, a * Math.sin(phase + u * lag * tau) * (0.65 + 0.38 * u))
+      frame = (side ?? rau ?? roll!).frame(i)
     }
     frames.push(frame)
     const point = spine[i - 1]!.clone().add(new V(0, link, 0).applyQuaternion(frame))
@@ -133,7 +143,7 @@ export function pose(t: number) {
     const shoulder = local(spine[12]!, chest, s * 0.174, 0, 0.022)
     // Carry the hands with a slight delay and soften each wrist separately.
     // In profile the far arm reaches a little farther forward.
-    const follow = Math.sin(phase - 0.9 + 0.12 * s)
+    const follow = Math.sin(phase - 0.9 + 0.12 * s) * (f >= 4 ? settings.size : 1)
     let arm: Quaternion, fore: Quaternion
     if (rau) {
       const sway = settings.size * Math.sin(phase + 0.28 + s * 0.1)
@@ -141,7 +151,7 @@ export function pose(t: number) {
       arm = rot(X, 0.06 - 0.41 * sway - 0.14 * s).multiply(rot(Z, s * (0.21 + 0.47 * reach)))
       fore = rot(X, -1.82 - 0.57 * lift - 0.14 * s + 0.28 * (1 - reach)).multiply(rot(Z, -s * 0.31))
     } else if (f === 5) {
-      const swing = 0.22 * a * follow
+      const swing = 0.15 * follow
       arm = rot(X, 0.23 - 0.27 * s - swing).multiply(rot(Z, s * 0.38))
       fore = rot(X, -0.23 - 0.32 * s - 1.4 * swing).multiply(rot(Z, s * 0.07))
     } else {
@@ -159,13 +169,13 @@ export function pose(t: number) {
         .multiply(rot(X, -flex))
         .multiply(rot(Z, s * (turn ? 0.42 : 0.16)))
     }
-    const roll = -s * (rau ? 0.96 : f === 5 ? 0.42 : 0.71)
+    const pronation = -s * (rau ? 0.96 : f === 5 ? 0.42 : 0.71)
     const palm = fore
       .clone()
-      .multiply(rot(Y, roll))
+      .multiply(rot(Y, pronation))
       .multiply(rot(Z, -s * (0.015 + 0.065 * follow)))
       .multiply(rot(X, 0.03 + 0.06 * follow))
-    fore.multiply(rot(Y, 0.56 * roll))
+    fore.multiply(rot(Y, 0.56 * pronation))
     const elbow = local(shoulder, arm, 0, -0.266, 0)
     const wrist = local(elbow, fore, 0, -0.237, 0)
     const hand = local(wrist, palm, 0, -0.172, 0)

@@ -21,11 +21,11 @@ const studies = [
   ],
   [
     'Rau',
-    'The legs drive the hips forward. As the hips move back, the chest catches up. Elástico adds travelling steps.',
+    'The hips sweep forward and up. As they draw back, the chest comes through. Elástico adds travelling steps.',
   ],
   [
     'Body roll',
-    'Watch from the side. The knees soften as the chest draws back, then the pelvis comes through.',
+    'Follow the wave down from the chest. The knees soften, then the pelvis rolls forward as the chest draws back.',
   ],
 ] as const
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -36,7 +36,6 @@ const sliders = {
   shift: ['Side shift', 18, 15, ' cm', 100],
   size: ['Motion size', 100, 100, '%', 100],
   reach: ['Arm reach', 100, 83, '%', 100],
-  lag: ['Wave delay', 100, 65, '%', 100],
   delay: ['Head–hip delay', 18, 14, ' s', 10],
 } as const
 const parameters = Object.keys(sliders) as (keyof typeof sliders)[]
@@ -44,8 +43,14 @@ const chevron = icon('M6 9l6 6 6-6')
 $('#app').innerHTML = `
 <header><h1>Physics of <i>Zouk</i></h1></header>
 <nav aria-label="Movement">
-  <div role="group" aria-label="Turns">${studies.slice(0, 2).map(([name]) => `<button>${name}</button>`).join('')}</div>
-  <div role="group" aria-label="Waves">${studies.slice(2).map(([name]) => `<button>${name}</button>`).join('')}</div>
+  <div role="group" aria-label="Turns">${studies
+    .slice(0, 2)
+    .map(([name]) => `<button>${name}</button>`)
+    .join('')}</div>
+  <div role="group" aria-label="Waves">${studies
+    .slice(2)
+    .map(([name]) => `<button>${name}</button>`)
+    .join('')}</div>
 </nav>
 <section>
   <canvas id="floor"></canvas><canvas id="body"></canvas>
@@ -65,7 +70,7 @@ $('#app').innerHTML = `
     ${parameters
       .map((id) => {
         const [name, max, value] = sliders[id]
-        return `<label class="slider">${name}<output id="${id}Val"></output><input id="${id}" type="range" min="0" max="${max}" value="${value}" aria-label="${name}"></label>`
+        return `<label class="slider"><span id="${id}Label">${name}</span><output id="${id}Val"></output><input id="${id}" type="range" min="0" max="${max}" value="${value}" aria-labelledby="${id}Label"></label>`
       })
       .join('')}
   </div>
@@ -115,9 +120,9 @@ function phaseStops() {
     return [
       {
         name: 'Drive',
-        seconds: 0.5,
+        seconds: 0.55,
         point: 2,
-        cue: 'The hips move forward while the upper body lags behind.',
+        cue: 'The knees soften. The pelvis rolls under and forward while the chest stays back.',
       },
       {
         name: 'Catch',
@@ -239,12 +244,14 @@ function choose(i: number) {
     : i === 4
       ? ['size', 'reach']
       : i === 5
-        ? ['amplitude', 'lag']
+        ? ['size', 'delay']
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
+  $('#delayLabel').textContent = i === 5 ? 'Neck–hip delay' : 'Head–hip delay'
   movements.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
   if (!comparing) {
     selected = -1
+    if (i >= 4) t = 0
     setView(i >= 4 ? 2 : lateral ? 1 : 0)
   }
   updateStops()

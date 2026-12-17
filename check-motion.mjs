@@ -12,7 +12,6 @@ for (let figure = 0; figure < 6; figure++) {
       delay: 1.8 * param,
       reach: param,
       size: param,
-      lag: param,
     })
     const start = pose(0),
       end = pose(1)
@@ -33,7 +32,7 @@ for (let figure = 0; figure < 6; figure++) {
         near(l.wrist.distanceTo(l.hand), 0.172)
         const arm = l.wrist.clone().sub(l.elbow)
         assert(arm.angleTo(l.hand.clone().sub(l.wrist)) < 0.2)
-        if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1-j].wrist) > 0.15)
+        if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1 - j].wrist) > 0.15)
         near(l.hip.distanceTo(l.knee), 0.411)
         near(l.ankle.distanceTo(l.knee), 0.439)
         if (l.load > 1e-6) {
@@ -59,8 +58,22 @@ for (const figure of [2, 3]) {
   near(p.pivot.x, p.spine[ribs].x)
   near(p.pivot.x, p.head.x)
 }
-settings.figure = 4
+Object.assign(settings, { figure: 4, size: 1 })
+const startRau = pose(0)
+const low = pose(0.3 / period)
+const drive = pose(0.55 / period)
+const lift = pose(1 / period)
+assert(low.pivot.y < startRau.pivot.y && lift.pivot.y > drive.pivot.y + 0.04)
+assert(drive.pivot.z - startRau.pivot.z > 0.14)
+assert(Math.abs(drive.head.z - startRau.head.z) < 0.025)
+assert(startRau.frames[0].x > 0 && drive.frames[0].x < 0)
+assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
 assert(pose(0.43).pivot.z < pose(0.43).head.z)
 assert(pose(0.65).head.y < pose(0.85).head.y)
+Object.assign(settings, { figure: 5, delay: 1.4 })
+for (const j of [16, 12, 9, 4, 0]) {
+  const p = pose(0.25 - ((j / 16) * settings.delay) / period)
+  near(p.spine[j].z, 0.105)
+}
 console.log('Passed cycle, limb length, planted foot, weight transfer and wave timing checks.')
