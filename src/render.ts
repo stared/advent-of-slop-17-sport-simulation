@@ -1,21 +1,27 @@
 import { Vector3 as V, Quaternion } from 'three'
-import { pivot, pose, tau, type Pose } from './model'
+import { pose, ribs, settings, tau, type Pose } from './model'
 export const camera = { yaw: -0.32, pitch: 0.22, zoom: 1 }
 export const layers = { Spine: true, Axis: true, Trails: true, Body: true }
 let paths: V[][] = []
 let snapshots: V[][] = []
+function landmarks(p: Pose) {
+  return settings.figure < 2
+    ? [p.head, ...p.limbs.map(l=>l.wrist)]
+    : [p.head, p.spine[ribs]!, p.pivot]
+}
 export function trace() {
   paths = [[], [], []]
   snapshots = []
   for (let i = 0; i <= 150; i++) {
     const p = pose(i / 150)
     if (i % 15 === 0 && i < 150) snapshots.push(p.spine)
-    paths[0]!.push(p.head)
-    p.limbs.forEach((l, j) => paths[j + 1]!.push(l.wrist))
+    landmarks(p).forEach((v,j) => paths[j]!.push(v))
   }
 }
 const up = new V(0, 1, 0)
-export function draw(canvas: HTMLCanvasElement, p: Pose, t: number) {
+export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: number) {
+  const {pivot} = p
+  const tracked = landmarks(p)
   const c = canvas.getContext('2d')!,
     w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -81,7 +87,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number) {
         line([path[n]!, path[n + 1]!], j ? '#ff94bf' : '#ffc2d9', 1.8)
       }
       c.globalAlpha = 1
-      dot(j ? p.limbs[j - 1]!.wrist : p.head, 3, '#ffb3cb')
+      dot(tracked[j]!, 3, '#ffb3cb')
     })
   if (layers.Axis) {
     c.setLineDash([5, 5])
@@ -222,5 +228,18 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number) {
     dot(pivot, 6, '#ffcd68')
     dot(pivot, 3, '#fffbea')
     c.shadowBlur = 0
+  }
+  if (layers.Trails && settings.figure >= 2) {
+    for(const [j,v] of tracked.entries()){
+      dot(v, 4.5, '#25162b')
+      dot(v, 3, '#ffaccb')
+      if (highlight === j) {
+        c.beginPath()
+        c.arc(...xy(v), 10, 0, tau)
+        c.lineWidth = 2
+        c.strokeStyle = '#ffaccb'
+        c.stroke()
+      }
+    }
   }
 }

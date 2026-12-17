@@ -2,7 +2,7 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
-import { measure, period, pose, settings } from './model'
+import { measure, period, pose, settings, ribFraction, sideDelay } from './model'
 import { camera, draw, layers, trace } from './render'
 
 const studies = [
@@ -20,21 +20,21 @@ const studies = [
   ],
   [
     'Snake',
-    'Descending side wave',
-    'A sideways bend travels from neck to pelvis. Compare the direction of the upper spine with the lower spine as the wave passes.',
+    'Side wave · head first',
+    'The hips follow the head. Pick a point to pause as it reaches the right in Front view.',
     'M28 4C-8 12 48 28 12 36',
   ],
   [
     'Drzewo',
-    'Rising side wave',
-    'In this interpretation the lower spine moves first. Follow the bend upward as each section changes direction in turn.',
+    'Tree · hips first',
+    'The head follows the hips. Pick a point to pause as it reaches the right in Front view.',
     'M20 37V23Q19 16 7 11 M20 25Q20 15 34 9 M20 20Q15 10 21 3',
   ],
   [
-    'Raul',
-    'Spiral wave',
-    'This interpretation combines a rising side bend with a forward bend a quarter cycle apart. Look down from above to see the spiral.',
-    'M22 37C-20 23 54 18 27 9C10 2 3 18 20 19S44 6 18 3',
+    'Rau',
+    'In place · side view',
+    'The hips lead. As they move back, the chest catches up. Pause at any stage.',
+    'M9 34C4 19 14 4 25 6S38 24 24 25Q15 25 15 15 M9 34L4 29 M9 34L13 28',
   ],
   [
     'Body roll',
@@ -71,20 +71,30 @@ $('#app').innerHTML = `
   )
   .join('')}</div>
 </section>
-<aside><h3 id="count"></h3><h2></h2><i id="subtitle"></i><p id="notes"></p>
+<aside>
+<div class="summary"><h3 id="count"></h3><h2></h2><i id="subtitle"></i><p id="notes"></p></div>
+<div id="stops" role="group" aria-label="Pause at a movement phase" hidden></div>
+<div class="controls">
 <div class="readings">${['Lean', 'Inertia', 'Torque'].map((l, i) => `<div>${l}<strong id="m${i}"></strong>${['deg', 'kg·m²', 'N·m'][i]}</div>`).join('')}</div>
 <h3>Parameters<button id="defaults">Reset</button></h3>
-${slider('amplitude', 'Bend angle', 0, 55, 36)}
+<div id="bend">${slider('amplitude', 'Bend angle', 0, 55, 36)}</div>
+<div id="sway">${slider('shift', 'Side shift', 0, 18, 15)}</div>
+<div id="scale">${slider('size', 'Motion size', 0, 100, 100)}</div>
 ${slider('reach', 'Arm reach', 0, 100, 83)}
-<div id="delay">${slider('lag', 'Wave delay', 0, 100, 65)}</div>
+<div id="rollDelay">${slider('lag', 'Wave delay', 0, 100, 65)}</div>
+<div id="sideDelay">${slider('delay', 'Head–hip delay', 0, 18, 14)}</div>
+<p id="tutorial">Elástico adds travelling steps. <a href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Watch Rau at 7:12 ↗</a></p>
+</div>
 </aside>
 </div>
 <footer><button id="play"></button><span id="time"></span><input id="seek" aria-label="Cycle position" type="range" min="0" max="1000" value="0"><div class="speeds" aria-label="Playback speed">${[0.25, 0.5, 1, 1.5].map((x) => `<button>${x}×</button>`).join('')}</div></footer>
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
-<p>These are looping movement studies inspired by <a href="https://youtu.be/ITRCYkFMqfk">Evelyn & Xandy</a> and Pati & Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a>. Poses are generated, with no tracking data. Drzewo and Raul are provisional interpretations.</p>
+<p>These are looping movement studies inspired by <a href="https://youtu.be/ITRCYkFMqfk">Evelyn & Xandy</a> and Pati & Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a>. Each study isolates one movement. The poses and timing are illustrative, with no motion tracking.</p>
+<p>Snake and Drzewo (Pati &amp; Luke’s “tree”) use the same sideways path in opposite timing order. Side shift sets how far each point moves from centre. Set the delay to zero to move the hips, ribs and head together.</p>
+<p>Rau follows the <a href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s">stationary drill at 7:12</a>. The hips move forward and back over staggered feet. The knees bend, the spine rounds and the head comes up last. The travelling version, Elástico, adds steps.</p>
 <p>Drag to orbit, scroll to zoom, or use the camera presets. Hide Body with Trails on to compare ten spine positions. Gold crossbars mark hips and shoulders. The short gold pointer faces forward from the chest.</p>
-<p>The gold chain follows 16 segments from the sacrum to the base of the skull. Lean measures the line from sacrum to upper chest against vertical. Bend angle sets the peak local inclination. Wave delay is the fraction of a cycle between the ends of the spine.</p>
-<p>Mint marks the chosen measurement axis through the sacrum. For waves it’s a reference for bending or twisting, since each segment moves differently. Pink traces the wrists and head over one cycle.</p>
+<p>The gold chain follows 16 segments from the sacrum to the base of the skull. Lean measures the line from sacrum to upper chest against vertical. For Body roll, wave delay sets the fraction of a cycle between bends at either end of the spine.</p>
+<p>Mint marks the chosen measurement axis through the sacrum. For waves it’s a reference for bending or twisting, since each segment moves differently. Pink traces the head, ribs and hips for waves, or the head and wrists for turns. The measurement axis follows the sacrum as it shifts.</p>
 <p>Inertia is Σ m r² with perpendicular distance r to that axis. Net torque is the component of Σ r × m a along it, using 3D position vectors from the sacrum and numerical accelerations. Positive follows the right-hand rule around the arrow. Try extending the arms in Roasted at a paused frame.</p>
 <p>The model prescribes motion over four seconds. Playback speed changes viewing time only. Point masses represent the trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). Estimates exclude legs, segment thickness, partner forces as separate inputs and floor contact. Feet pivot schematically. These values cannot tell you muscle effort or joint loads.</p></dialog>`
 const canvas = $('canvas') as HTMLCanvasElement
@@ -108,17 +118,67 @@ function view(i: number) {
   dirty = true
 }
 const views = buttons('.views', view)
+// Side-wave stops all mark the same event, the rightmost position in Front view.
+function phaseStops() {
+  if (settings.figure === 4) return [
+    { name: 'Drive', seconds: 0.5, point: 2, cue: 'The hips move forward while the upper body lags behind.' },
+    { name: 'Catch', seconds: 1.75, point: 1, cue: 'The knees soften and the hips move back. The chest is still moving forward.' },
+    { name: 'Curl', seconds: 2.6, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
+    { name: 'Rise', seconds: 3.4, point: 0, cue: 'The legs straighten and the lower spine unfolds. The head comes up last.' },
+  ]
+  if (settings.figure !== 2 && settings.figure !== 3) return []
+  const stops = ['Head', 'Ribs', 'Hips'].map((name, point) => ({
+    name, point, seconds: period / 4 + sideDelay([1, ribFraction, 0][point]!), cue: '',
+  }))
+  return settings.figure === 2 ? stops : stops.reverse()
+}
+let stops = phaseStops()
+let selected = -1
+function highlightStop(index: number) {
+  selected = index
+  $('#notes').textContent = stops[index]?.cue || studies[settings.figure]![2]!
+  $('#stops').querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed',String(index === i)))
+  dirty = true
+}
+function pauseAt(index: number) {
+  play(false)
+  t = stops[index]!.seconds / period
+  highlightStop(index)
+}
+function updateStops() {
+  stops = phaseStops()
+  const row = $('#stops')
+  row.hidden = !stops.length
+  row.replaceChildren()
+  stops.forEach(({name,seconds},i) => {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.title = 'Pause at ' + seconds.toFixed(2) + ' s'
+    button.setAttribute('aria-pressed',String(i===selected))
+    button.onclick = () => pauseAt(i)
+    row.append(button)
+  })
+}
 function choose(i: number) {
+  const previous = settings.figure
   settings.figure = i
   const [name, subtitle, description] = studies[i]!
   $('h2').textContent = name!
   $('#count').textContent = 'Figure 0' + (i + 1) + ' / 06'
   $('#subtitle').textContent = subtitle!
   $('#notes').textContent = description!
-  $('#delay').hidden = i < 2
+  const lateral = i === 2 || i === 3
+  $('#bend').hidden = lateral || i === 4
+  $('#scale').hidden = $('#tutorial').hidden = i !== 4
+  $('#sway').hidden = $('#sideDelay').hidden = !lateral
+  $('#rollDelay').hidden = i !== 5
+  const comparing = lateral && (previous === 2 || previous === 3)
+  if (!comparing) selected = -1
+  updateStops()
   movements(i)
-  view(i === 5 ? 2 : 0)
+  if (!comparing) view(i >= 4 ? 2 : lateral ? 1 : 0)
   trace()
+  dirty = true
 }
 const movements = buttons('#app nav', choose)
 choose(0)
@@ -139,11 +199,18 @@ document.querySelectorAll<HTMLButtonElement>('.legend button').forEach(
 function fill(el: HTMLInputElement) {
   el.style.setProperty('--pos', (100 * Number(el.value)) / Number(el.max) + '%')
 }
-for (const id of ['amplitude', 'reach', 'lag'] as const) {
+for (const id of ['amplitude', 'reach', 'lag', 'shift', 'size', 'delay'] as const) {
   const el = $<HTMLInputElement>('#' + id)
   const update = () => {
-    settings[id] = +el.value / (id === 'amplitude' ? 1 : 100)
-    $('#' + id + 'Val').textContent = el.value + (id === 'amplitude' ? '°' : '%')
+    settings[id] = +el.value / (id === 'amplitude' ? 1 : id === 'delay' ? 10 : 100)
+    const value = id === 'delay' ? settings.delay.toFixed(1) + ' s' :
+      el.value + (id === 'amplitude' ? '°' : id === 'shift' ? ' cm' : '%')
+    $('#' + id + 'Val').textContent = value
+    el.setAttribute('aria-valuetext',value)
+    if(id === 'delay'){
+      updateStops()
+      if(selected >= 0) pauseAt(selected)
+    }
     fill(el)
     trace()
     dirty = true
@@ -180,6 +247,7 @@ canvas.onwheel = (e) => {
 const seek = $<HTMLInputElement>('#seek')
 function play(on: boolean) {
   playing = on
+  if(on && selected >= 0) highlightStop(-1)
   $('#play').innerHTML = on ? '<span>❚❚</span>' : '▶'
   $('#play').setAttribute('aria-label', on ? 'Pause' : 'Play')
 }
@@ -187,6 +255,7 @@ play(playing)
 $('#play').onclick = () => play(!playing)
 seek.oninput = () => {
   play(false)
+  highlightStop(-1)
   t = +seek.value / 1000
   dirty = true
 }
@@ -204,7 +273,7 @@ function tick(now: number) {
   if (playing || dirty) {
     const p = pose(t),
       m = measure(p, t)
-    draw(canvas, p, t)
+    draw(canvas, p, t, stops[selected]?.point)
     ;[m.tilt, m.inertia, m.torque].forEach((value, i) => ($('#m' + i).textContent = value.toFixed(1)))
     $('#time').textContent = (t * period).toFixed(2) + ' / 4.00 s'
     seek.value = String(t * 1000)

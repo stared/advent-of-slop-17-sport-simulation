@@ -496,3 +496,42 @@ a {
     line-height: 1.55;
   }
 }
+#stops:not([hidden]) {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin-top:12px;
+}
+#stops button {
+  flex:1;
+  padding:7px 4px;
+  background:#172235;
+  border:1px solid #293852;
+  border-radius:6px;
+  font-weight:650;
+  font-size:13px;
+  color:#cee0f9;
+}
+#stops button:hover, #stops button[aria-pressed=true] {
+  background:#ffcf8610;
+  color:var(--gold);
+  border-color:#ffcf8670;
+}
+#tutorial {
+  font-size:13px;
+}
+#tutorial a {white-space:nowrap}
+@media(min-width:951px){
+  aside:has(#stops:not([hidden])) #notes {min-height:4.95em}
+}
+@media(max-width:950px){
+  aside{display:contents}
+  .summary,.controls{order:5; padding:24px 6% 0}
+  .controls{padding:0 6% 40px}
+  #stops:not([hidden]){margin:0 auto;width:min(92%,480px);padding:4px 0 12px}
+}
+@media(min-width:951px) and (max-height:740px){
+  #stops:not([hidden]){margin-top:5px}
+  #stops button{padding:5px 3px}
+  aside:has(#stops:not([hidden])) #notes{margin-top:5px;min-height:4.65em}
+}
