@@ -44,7 +44,14 @@ for (let figure = 0; figure < 6; figure++) {
       } else {
         near(g.center.distanceTo(p.pivot), 0)
       }
-      for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), 0.039)
+      // These bounds guard against concentrating a whole bend at one
+      // control point. They are model tolerances, not clinical ranges.
+      assert(p.frames[0].angleTo(p.frames[1]) < 0.09)
+      assert(p.frames[16].angleTo(p.neck) < 0.13)
+      for (let j = 1; j <= 16; j++) {
+        near(p.spine[j].distanceTo(p.spine[j - 1]), 0.039)
+        assert(p.frames[j - 1].angleTo(p.frames[j]) < 0.13)
+      }
       near(p.limbs[0].load + p.limbs[1].load, 1)
       if (p.limbs[0].load > 0.5 !== last.limbs[0].load > 0.5) transfers++
       for (const [j, l] of p.limbs.entries()) {
@@ -56,6 +63,10 @@ for (let figure = 0; figure < 6; figure++) {
         if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1 - j].wrist) > 0.15)
         near(l.hip.distanceTo(l.knee), 0.411)
         near(l.ankle.distanceTo(l.knee), 0.439)
+        const leg = l.ankle.clone().sub(l.hip).normalize()
+        const knee = l.knee.clone().sub(l.hip).projectOnPlane(leg)
+        assert(knee.dot(new Vector3(0, 0, 1).applyQuaternion(l.bearing)) > 0, 'Reversed knee bend')
+        assert(l.knee.distanceTo(p.limbs[1 - j].knee) > 0.13)
         if (l.load > 1e-6) {
           near(l.ball.y, 0.025)
           if (last.limbs[j].load > 1e-6) near(last.limbs[j].ball.distanceTo(l.ball), 0)

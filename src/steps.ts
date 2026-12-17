@@ -41,7 +41,8 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
   const roll = 0.5 + 0.5 * Math.cos(t * tau * 2)
   const support = feet[0]!.ball.clone().lerp(feet[1]!.ball, roll)
   const pivot = support.multiplyScalar(0.55)
-  pivot.y = 0.92 + 0.013 * Math.cos(t * tau * 4)
+  // Soften the knees enough to keep the higher hip within leg reach.
+  pivot.y = 0.92 + 0.013 * Math.cos(t * tau * 4) - 0.021 * Math.sin(tilt)
   pivot.add(new V(-0.15 * Math.sin(tilt), 0, 0).applyQuaternion(yaw(travelling ? angle : 0)))
   pivot.add(new V(0, 0, -0.058).applyQuaternion(yaw(angle)))
   return { feet, pivot }
@@ -53,7 +54,7 @@ export function groundedFeet(x: number, forward: number, heel: number, stagger: 
     const load = s > 0 ? balance : 1 - balance
     const width = stagger ? 0.105 : roll ? 0.137 : 0.195
     const ball = new V(s * width, 0.025, 0.13 + (stagger ? s * 0.16 : roll ? s * 0.035 : 0))
-    return foot(ball, s * 0.13, roll ? 0.12 * clamp(forward / 0.11) : s < 0 ? heel : 0, load)
+    return foot(ball, s * 0.13, roll ? 0.12 * smooth(clamp(forward / 0.11)) : s < 0 ? heel : 0, load)
   })
 }
 

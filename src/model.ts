@@ -58,8 +58,8 @@ const rauControls = [
   [0.17, 0.008, -23, -21, -16, -6, 0, 0.071],
   [0.1, -0.012, -5, 0, -12, -20, -23, 0.063],
   [-0.1, 0.062, 24, 38, 15, -7, -18, 0.029],
-  [-0.19, 0.172, 38, 53, 38, 20, 2, 0.011],
-  [-0.18, 0.216, 36, 44, 64, 77, 91, 0.012],
+  [-0.19, 0.164, 32, 45, 38, 20, 2, 0.011],
+  [-0.18, 0.207, 32, 40, 64, 77, 91, 0.012],
   [-0.15, 0.203, 17, 20, 57, 78, 93, 0.015],
   [-0.11, 0.11, 1, -4, 30, 55, 72, 0.019],
   [-0.092, 0.015, 2, 4, 9, 23, 35, 0.021],
@@ -75,18 +75,24 @@ function stationaryRau(t: number) {
       settings.size) /
     6
   const pitch = (deg: number) => rot(X, (deg * Math.PI) / 180)
-  const low = sample(3),
+  const pelvis = sample(2),
+    low = sample(3),
     mid = sample(4),
-    high = sample(5)
+    high = sample(5),
+    head = sample(6)
   return {
     pivot: new V(0, 0.908 - sample(1), sample(0)),
-    pelvis: pitch(sample(2)),
+    pelvis: pitch(pelvis),
     heel: sample(7),
     frame: (index: number) => {
       const s = (index - 1) / 15
-      return pitch((1 - s) ** 2 * low + 2 * s * (1 - s) * mid + s * s * high)
+      const curve = (1 - s) ** 2 * low + 2 * s * (1 - s) * mid + s * s * high
+      // Share the residual pitch with the lumbar and cervical links.
+      const base = (pelvis - low) * Math.max(0, 1 - index / 5) ** 2
+      const top = (head - high) * Math.max(0, (index - 12) / 5)
+      return pitch(curve + base + top)
     },
-    neck: pitch(sample(6)),
+    neck: pitch(head),
   }
 }
 
@@ -98,10 +104,12 @@ function bodyRoll(phase: number) {
   const advance = (tau * settings.delay) / period
   const z = (u: number) => 0.105 * size * Math.sin(phase + advance * u)
   const sink = 0.046 * size * (1 + Math.cos(phase - 0.9))
+  const frame = (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link))
+  const tuck = rot(X, 0.31 * size * Math.cos(phase + 0.65) * Math.sin(advance / 2))
   return {
     pivot: new V(0, 0.907 - sink, z(0)),
-    pelvis: rot(X, 0.31 * size * Math.cos(phase + 0.65) * Math.sin(advance / 2)),
-    frame: (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link)),
+    pelvis: frame(1).slerp(tuck, 0.3),
+    frame,
   }
 }
 
@@ -119,23 +127,25 @@ export function pose(t: number) {
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
   const feet = step?.feet ?? groundedFeet(pressure, pivot.z, (rau?.heel ?? 0) / 0.13, !!rau, f === 5)
-  const pelvis = turn ? rot(Y, spin) : (side ?? rau ?? roll!).pelvis
+  const look = rot(X, 0.15 + 0.18 * Math.sin(phase - 0.7)).multiply(rot(Y, 0.35))
+  function turnFrame(i: number) {
+    // Let the pelvis carry part of the inclination, then distribute the
+    // rest up to the chest. The axis stays fixed in the room for Roasted.
+    const u = Math.min(1, i / 11)
+    const lean = rot(Z, -a * (0.2 + 0.8 * u))
+    const twist = rot(Y, spin - (i / 16) * (0.21 + 0.07 * Math.cos(phase * 4)))
+    const frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
+    if (i > 12) frame.multiply(new Quaternion().slerp(look, (i - 12) / 5))
+    return frame
+  }
+  const pelvis = turn ? turnFrame(0) : (side ?? rau ?? roll!).pelvis
   const axis = [Y.clone().applyQuaternion(rot(Z, -a)), Y, Z, Z, X, X][f]!
   const spine = [pivot]
   const frames = [pelvis]
   const masses: [V, number][] = []
   // Integrate local tangents from sacrum to skull base in metres.
   for (let i = 1; i <= 16; i++) {
-    const u = i / 16
-    let frame: Quaternion
-    if (turn) {
-      const tilt = -a * Math.min(1, u * 2.7)
-      const lean = rot(Z, tilt)
-      const twist = rot(Y, spin - u * (0.21 + 0.07 * Math.cos(phase * 4)))
-      frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
-    } else {
-      frame = (side ?? rau ?? roll!).frame(i)
-    }
+    const frame = turn ? turnFrame(i) : (side ?? rau ?? roll!).frame(i)
     frames.push(frame)
     const point = spine[i - 1]!.clone().add(new V(0, link, 0).applyQuaternion(frame))
     spine.push(point)
@@ -147,10 +157,7 @@ export function pose(t: number) {
   const neck =
     side?.neck ??
     rau?.neck ??
-    frames[16]!
-      .clone()
-      .multiply(rot(X, turn ? 0.15 + 0.18 * Math.sin(phase - 0.7) : 0))
-      .multiply(rot(Y, turn ? 0.35 : 0))
+    (turn ? frames[16]!.clone().multiply(new Quaternion().slerp(look, 0.2)) : frames[16]!)
   const head = local(spine[16]!, neck, 0, neckLength, 0.035)
   masses.push([head, 4.6])
   const limbs = [-1, 1].map((s) => {
