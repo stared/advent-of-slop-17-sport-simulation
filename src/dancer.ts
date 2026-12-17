@@ -13,7 +13,7 @@ import { makeSpine } from './spine'
 import { makeAxis, makeTrails } from './guides'
 import { makeSkin } from './skin'
 import { makeHair } from './hair'
-import meshUrl from './dancer.bin?url'
+import meshUrl from './body.bin?url'
 import type { Pose } from './model'
 
 export async function makeDancer(canvas: HTMLCanvasElement) {

@@ -1,5 +1,6 @@
-import { groundedFeet, leg, turningStep } from './steps.ts'
+import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
+import { dimensions, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
 export const tau = 2 * Math.PI
 const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
@@ -7,9 +8,7 @@ const X = new V(1, 0, 0),
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
 export const settings = { figure: 0, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, size: 1 }
 export const period = 4
-const link = 0.039,
-  neckLength = 0.094
-const spineLength = 16 * link
+const neckLength = dimensions.head
 export const ribs = 9
 export const ribFraction = (ribs * link) / (spineLength + neckLength)
 
@@ -102,13 +101,15 @@ function stationaryRau(t: number) {
 function bodyRoll(phase: number) {
   const size = settings.size
   const advance = (tau * settings.delay) / period
-  const z = (u: number) => 0.105 * size * Math.sin(phase + advance * u)
+  const excursion = 0.105 * size
+  const z = (u: number) => excursion * Math.sin(phase + advance * u)
   const sink = 0.046 * size * (1 + Math.cos(phase - 0.9))
   const frame = (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link))
-  const tuck = rot(X, 0.31 * size * Math.cos(phase + 0.65) * Math.sin(advance / 2))
+  // The sacrum follows the tangent of this same displacement wave.
+  const slope = (excursion * advance * Math.cos(phase)) / spineLength
   return {
     pivot: new V(0, 0.907 - sink, z(0)),
-    pelvis: frame(1).slerp(tuck, 0.3),
+    pelvis: rot(X, Math.asin(slope)),
     frame,
   }
 }
@@ -139,6 +140,7 @@ export function pose(t: number) {
     return frame
   }
   const pelvis = turn ? turnFrame(0) : (side ?? rau ?? roll!).pelvis
+  const hipsInSpace = placePelvis(pivot, pelvis, feet)
   const axis = [Y.clone().applyQuaternion(rot(Z, -a)), Y, Z, Z, X, X][f]!
   const spine = [pivot]
   const frames = [pelvis]
@@ -156,15 +158,14 @@ export function pose(t: number) {
   // Sternum: front of the mid-chest, on the rib-bearing level of the spine.
   // It is the leading chest point in Body roll and Rau.
   const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12)
-  const chest = frames[12]!
+  const chest = frames[shoulderLevel]!
   const neck =
     side?.neck ??
     rau?.neck ??
     (turn ? frames[16]!.clone().multiply(new Quaternion().slerp(look, 0.2)) : frames[16]!)
   const head = local(spine[16]!, neck, 0, neckLength, 0.035)
   masses.push([head, 4.6])
-  const limbs = [-1, 1].map((s) => {
-    const shoulder = local(spine[12]!, chest, s * 0.174, 0, 0.022)
+  const limbs = [-1, 1].map((s, i) => {
     // Carry the hands with a slight delay and soften each wrist separately.
     // In profile the far arm reaches a little farther forward.
     const follow = Math.sin(phase - 0.9 + 0.12 * s) * (f >= 4 ? settings.size : 1)
@@ -200,16 +201,30 @@ export function pose(t: number) {
       .multiply(rot(Z, -s * (0.015 + 0.065 * follow)))
       .multiply(rot(X, 0.03 + 0.06 * follow))
     fore.multiply(rot(Y, 0.56 * pronation))
-    const elbow = local(shoulder, arm, 0, -0.266, 0)
-    const wrist = local(elbow, fore, 0, -0.237, 0)
-    const hand = local(wrist, palm, 0, -0.172, 0)
+    // The collarbone pivots with the reach. Resolve elevation in the
+    // chest frame so leaning the entire body does not shrug the shoulders.
+    const direction = new V(0, -1, 0).applyQuaternion(arm).applyQuaternion(chest.clone().invert())
+    const elevation = Math.acos(Math.max(-1, Math.min(1, -direction.y)))
+    const girdle = chest
+      .clone()
+      .multiply(rot(Y, -s * direction.z * 0.22))
+      .multiply(rot(Z, s * Math.max(0, elevation - Math.PI / 4) * 0.32))
+    const clavicle = joint('Clavicle', s)
+      .sub(restSpine[shoulderLevel]!)
+      .applyQuaternion(chest)
+      .add(spine[shoulderLevel]!)
+    const shoulder = joint('Arm', s).sub(joint('Clavicle', s)).applyQuaternion(girdle).add(clavicle)
+    const elbow = local(shoulder, arm, 0, -dimensions.upperArm, 0)
+    const wrist = local(elbow, fore, 0, -dimensions.forearm, 0)
+    const hand = local(wrist, palm, 0, -dimensions.hand, 0)
     masses.push(
       [shoulder.clone().lerp(elbow, 0.45), 1.8],
       [elbow.clone().lerp(wrist, 0.45), 1.1],
       [wrist, 0.4],
     )
-    const hip = local(pivot, pelvis, s * 0.095, -0.038, 0.018)
+    const hip = hipsInSpace[i]!
     return {
+      girdle,
       shoulder,
       elbow,
       wrist,

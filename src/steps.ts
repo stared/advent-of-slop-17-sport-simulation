@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 as V } from 'three'
+import { dimensions, hipOffsets, joint } from './rig.ts'
 
 const Y = new V(0, 1, 0),
   X = new V(1, 0, 0)
@@ -10,11 +11,11 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x))
 
 // The ball is the floor contact. The heel can peel up and swivel around it.
 // A sole can move across the floor only during the free part of a step.
-function foot(ball: V, direction: number, rise: number, load: number) {
+function foot(s: number, ball: V, direction: number, rise: number, load: number) {
   const bearing = yaw(direction)
   const frame = bearing.clone().multiply(new Quaternion().setFromAxisAngle(X, rise))
-  const ankle = new V(0, 0.046, -0.131).applyQuaternion(frame).add(ball)
-  const toe = new V(0, -0.013, 0.051).applyQuaternion(bearing).add(ball)
+  const ankle = joint('Foot', s).sub(joint('ToeBase', s)).applyQuaternion(frame).add(ball)
+  const toe = joint('Toe', s).sub(joint('ToeBase', s)).applyQuaternion(bearing).add(ball)
   return { ball, ankle, toe, frame, bearing, load }
 }
 
@@ -30,11 +31,15 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
     const progress = smooth(swing)
     const lift = Math.sin(Math.PI * progress)
     const where = contactAngle + Math.sign(u) * progress * Math.PI
-    const ball = new V(s * (0.139 - 0.067 * lift), 0.025 + 0.055 * lift, 0.052).applyQuaternion(yaw(where))
+    const ball = new V(
+      s * (0.139 - 0.067 * lift),
+      dimensions.ballHeight + 0.055 * lift,
+      0.052,
+    ).applyQuaternion(yaw(where))
     // Bring the foot around while unloaded. Stay on the ball during a pivot.
     const facing = angle * 0.63 + where * 0.37 + s * 0.12
     const load = smooth(clamp((0.36 - Math.abs(u)) / 0.22))
-    return foot(ball, facing, 0.025 + 0.31 * (1 - load) + 0.15 * lift, load)
+    return foot(s, ball, facing, 0.025 + 0.31 * (1 - load) + 0.15 * lift, load)
   })
   // Smooth the support path over a longer interval than the actual transfer.
   // The hips are already travelling while the free foot is still in the air.
@@ -53,9 +58,24 @@ export function groundedFeet(x: number, forward: number, heel: number, stagger: 
   return [-1, 1].map((s) => {
     const load = s > 0 ? balance : 1 - balance
     const width = stagger ? 0.105 : roll ? 0.137 : 0.195
-    const ball = new V(s * width, 0.025, 0.13 + (stagger ? s * 0.16 : roll ? s * 0.035 : 0))
-    return foot(ball, s * 0.13, roll ? 0.12 * smooth(clamp(forward / 0.11)) : s < 0 ? heel : 0, load)
+    const ball = new V(s * width, dimensions.ballHeight, 0.13 + (stagger ? s * 0.16 : roll ? s * 0.035 : 0))
+    return foot(s, ball, s * 0.13, roll ? 0.12 * smooth(clamp(forward / 0.11)) : s < 0 ? heel : 0, load)
   })
+}
+
+// With the feet placed, find the maximum height that both hip sockets
+// can reach. A smooth minimum keeps the knees soft through support changes.
+export function placePelvis(pivot: V, rotation: Quaternion, feet: ReturnType<typeof groundedFeet>) {
+  const reach = dimensions.thigh + dimensions.shin
+  const hips = hipOffsets.map((offset) => offset.clone().applyQuaternion(rotation))
+  for (const [i, offset] of hips.entries()) {
+    const ankle = feet[i]!.ankle
+    const x = pivot.x + offset.x - ankle.x,
+      z = pivot.z + offset.z - ankle.z
+    const ceiling = ankle.y - offset.y + Math.sqrt(reach * reach - x * x - z * z)
+    pivot.y = (pivot.y + ceiling - Math.hypot(pivot.y - ceiling, 0.012)) / 2
+  }
+  return hips.map((offset) => offset.add(pivot))
 }
 
 export function leg(hip: V, foot: ReturnType<typeof groundedFeet>[number], pelvis: Quaternion, s: number) {
@@ -68,8 +88,7 @@ export function leg(hip: V, foot: ReturnType<typeof groundedFeet>[number], pelvi
     .lerp(new V(0, 0, 1).applyQuaternion(foot.frame), 0.42)
     .projectOnPlane(direction)
     .normalize()
-  const thigh = 0.411,
-    shin = 0.439
+  const { thigh, shin } = dimensions
   const projection = (thigh ** 2 - shin ** 2 + length ** 2) / (2 * length)
   const knee = hip
     .clone()

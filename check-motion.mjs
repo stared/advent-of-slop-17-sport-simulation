@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
+import { dimensions, link, hipOffsets } from './src/rig.ts'
 import { guide } from './src/axis.ts'
 import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
 import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from './src/model.ts'
@@ -49,7 +50,7 @@ for (let figure = 0; figure < 6; figure++) {
       assert(p.frames[0].angleTo(p.frames[1]) < 0.09)
       assert(p.frames[16].angleTo(p.neck) < 0.13)
       for (let j = 1; j <= 16; j++) {
-        near(p.spine[j].distanceTo(p.spine[j - 1]), 0.039)
+        near(p.spine[j].distanceTo(p.spine[j - 1]), link)
         assert(p.frames[j - 1].angleTo(p.frames[j]) < 0.13)
       }
       near(p.limbs[0].load + p.limbs[1].load, 1)
@@ -59,20 +60,21 @@ for (let figure = 0; figure < 6; figure++) {
       near(sternum.dot(new Vector3(0, 0, 1).applyQuaternion(p.frames[10])), 0.12)
       if (p.limbs[0].load > 0.5 !== last.limbs[0].load > 0.5) transfers++
       for (const [j, l] of p.limbs.entries()) {
-        near(l.shoulder.distanceTo(l.elbow), 0.266)
-        near(l.elbow.distanceTo(l.wrist), 0.237)
-        near(l.wrist.distanceTo(l.hand), 0.172)
+        near(l.shoulder.distanceTo(l.elbow), dimensions.upperArm)
+        near(l.elbow.distanceTo(l.wrist), dimensions.forearm)
+        near(l.wrist.distanceTo(l.hand), dimensions.hand)
         const arm = l.wrist.clone().sub(l.elbow)
         assert(arm.angleTo(l.hand.clone().sub(l.wrist)) < 0.2)
         if (figure >= 4) assert(l.wrist.distanceTo(p.limbs[1 - j].wrist) > 0.15)
-        near(l.hip.distanceTo(l.knee), 0.411)
-        near(l.ankle.distanceTo(l.knee), 0.439)
+        near(l.hip.distanceTo(p.pivot), hipOffsets[j].length())
+        near(l.hip.distanceTo(l.knee), dimensions.thigh)
+        near(l.ankle.distanceTo(l.knee), dimensions.shin)
         const leg = l.ankle.clone().sub(l.hip).normalize()
         const knee = l.knee.clone().sub(l.hip).projectOnPlane(leg)
         assert(knee.dot(new Vector3(0, 0, 1).applyQuaternion(l.bearing)) > 0, 'Reversed knee bend')
         assert(l.knee.distanceTo(p.limbs[1 - j].knee) > 0.13)
         if (l.load > 1e-6) {
-          near(l.ball.y, 0.025)
+          near(l.ball.y, dimensions.ballHeight)
           if (last.limbs[j].load > 1e-6) near(last.limbs[j].ball.distanceTo(l.ball), 0)
         }
         if (figure >= 2) near(l.ball.distanceTo(start.limbs[j].ball), 0)
@@ -101,7 +103,7 @@ for (const figure of [2, 3]) {
         near(frames[0].angleTo(frames[1]), 0)
         for (let j = 1; j < frames.length; j++)
           assert(frames[j].angleTo(frames[j - 1]) < 0.08, 'Local kink in the lateral wave')
-        for (const l of limbs) assert(l.hip.distanceTo(l.ankle) < 0.85)
+        for (const l of limbs) assert(l.hip.distanceTo(l.ankle) < dimensions.thigh + dimensions.shin)
       }
     }
   }

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Vector3 } from 'three'
+import { Box3, Ray, Vector3 } from 'three'
+import { restRoot } from './src/rig.ts'
 import { pose, settings } from './src/model.ts'
 import { makeSkin } from './src/skin.ts'
 
-const bytes = readFileSync(new URL('./src/dancer.bin', import.meta.url))
+const bytes = readFileSync(new URL('./src/body.bin', import.meta.url))
 const { rest, positions, indices, skin, transforms, weights, ids, influences } = makeSkin(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
 )
@@ -16,6 +17,47 @@ function area(vertices, i) {
   b.fromArray(vertices, 3 * indices[i + 1])
   c.fromArray(vertices, 3 * indices[i + 2])
   return b.sub(a).cross(c.sub(a))
+}
+
+// Opposite thighs can intersect even when every individual face points
+// outwards. Test the edges against the opposite surface, omitting only
+// pairs joined at a vertex. Use boxes to skip distant pairs.
+const thighs = [[], []]
+for (let i = 0; i < indices.length; i += 3) {
+  const corners = Array.from(indices.subarray(i, i + 3))
+  const points = corners.map((j) => new Vector3().fromArray(rest, 3 * j))
+  if (!points.some((v) => v.y > 0.54 && v.y < 0.83 && Math.abs(v.x) < 0.1)) continue
+  const side = Number(points.some((v) => v.x > 0))
+  thighs[side].push({ i, corners, points, box: new Box3() })
+}
+const ray = new Ray(),
+  hit = new Vector3()
+function crosses({ points }, other) {
+  for (let i = 0; i < 3; i++) {
+    const from = points[i],
+      to = points[(i + 1) % 3]
+    ray.origin.copy(from)
+    ray.direction.subVectors(to, from).normalize()
+    if (
+      ray.intersectTriangle(...other.points, false, hit) &&
+      hit.distanceToSquared(from) < from.distanceToSquared(to)
+    )
+      return true
+  }
+  return false
+}
+function checkContact(figure, t) {
+  for (const side of thighs)
+    for (const { points, corners, box } of side) {
+      for (let i = 0; i < 3; i++) points[i].fromArray(positions, 3 * corners[i])
+      box.setFromPoints(points)
+    }
+  for (const left of thighs[0])
+    for (const right of thighs[1]) {
+      if (!left.box.intersectsBox(right.box) || left.corners.some((v) => right.corners.includes(v))) continue
+      if (crosses(left, right) || crosses(right, left))
+        assert.fail(`Thigh intersection in figure ${figure} at ${t}s, faces ${left.i / 3} and ${right.i / 3}`)
+    }
 }
 
 // Predict the outward normal from the bone rotations at all three corners.
@@ -49,6 +91,7 @@ for (const controls of [
     for (let j = 0; j < 80; j++) {
       const p = pose(j / 80)
       skin(p)
+      checkContact(figure, j / 20)
       poses++
       for (const f of faces) {
         out.set(0, 0, 0)
@@ -71,27 +114,38 @@ Object.assign(settings, { figure: 3, shift: 0 })
 const level = pose(0)
 skin(level)
 
-function radii(height) {
-  const y = level.pivot.y + height
-  const side = [0, 0]
+function radii(height, mesh = positions, inner = false) {
+  const y = (mesh === rest ? restRoot : level.pivot).y + height
+  const side = inner ? [Infinity, Infinity] : [0, 0]
   for (const { i } of faces)
     for (let j = 0; j < 3; j++) {
       const a = indices[i + j] * 3,
         b = indices[i + ((j + 1) % 3)] * 3
-      const ay = positions[a + 1],
-        by = positions[b + 1]
+      const ay = mesh[a + 1],
+        by = mesh[b + 1]
       if (y < Math.min(ay, by) || y >= Math.max(ay, by)) continue
-      const x = positions[a] + ((positions[b] - positions[a]) * (y - ay)) / (by - ay)
+      const x = mesh[a] + ((mesh[b] - mesh[a]) * (y - ay)) / (by - ay)
       const s = Number(x > 0)
-      side[s] = Math.max(side[s], Math.abs(x))
+      side[s] = (inner ? Math.min : Math.max)(side[s], Math.abs(x))
     }
   return side
 }
 const profile = Array.from({ length: 15 }, (_, j) => radii(0.18 - 0.02 * j))
+// Below the arch the inner edges should open gradually, in both the
+// original mesh and the weight-bearing stance. A local reversal here
+// previously formed a visible bump on each side.
+for (const mesh of [rest, positions]) {
+  const inner = Array.from({ length: 10 }, (_, i) => radii(-0.15 - 0.01 * i, mesh, true))
+  for (const side of [0, 1])
+    for (let i = 1; i < inner.length; i++) {
+      const step = inner[i][side] - inner[i - 1][side]
+      assert(step > 0 && step < 0.007, 'Abrupt change in inner thigh contour')
+    }
+}
 for (const side of [0, 1]) {
   const edge = profile.map((pair) => pair[side])
   assert(Math.abs(edge[0] - 0.128) < 0.006, 'Unexpected waist width')
-  assert(Math.abs(edge[12] - 0.18) < 0.006, 'Unexpected hip width')
+  assert(Math.abs(edge[12] - radii(-0.06, rest)[side]) < 0.006, 'Hip width changed under load')
   for (let i = 1; i < edge.length - 1; i++) {
     const deviation = edge[i] - (edge[i - 1] + edge[i + 1]) / 2
     assert(Math.abs(deviation) < 0.002, 'Corner on outer hip')

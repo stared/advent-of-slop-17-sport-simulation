@@ -11,6 +11,7 @@ import {
 } from 'three'
 import { randomSequence } from './points'
 import type { Pose } from './model'
+import { link, spineLength } from './rig.ts'
 
 // Each vertebra is a small cloud in its own local frame. Most of the
 // lights sit on the rounded body. The wings and rear process give the
@@ -50,9 +51,10 @@ function sacrum(rand: () => number) {
 // Spread 5 lumbar, 12 thoracic and 7 cervical vertebrae over the same
 // 16-link motion path. The smaller neck vertebrae are closer together.
 const heights = [...Array(5).fill(0.035), ...Array(12).fill(0.026), ...Array(7).fill(0.0195)]
+const total = heights.reduce((a, b) => a + b, 0)
 const up = new V(0, 1, 0)
 function location(p: Pose, distance: number) {
-  const n = distance / 0.039
+  const n = distance / link
   const i = Math.min(15, Math.floor(n))
   const rotation = p.frames[i]!.clone().slerp(p.frames[i + 1]!, n - i)
   const offset = p.spine[i]!.clone().lerp(p.spine[i + 1]!, n - i)
@@ -84,8 +86,9 @@ export function spineSamples() {
     let h = 0
     let low = location(p, 0)
     for (const [i, height] of heights.entries()) {
-      const high = location(p, h + height)
-      const frame = (h + height / 2) / 0.039
+      const span = (height * spineLength) / total
+      const high = location(p, h + span)
+      const frame = (h + span / 2) / link
       const j = Math.floor(frame)
       const twist = p.frames[j]!.clone().slerp(p.frames[j + 1]!, frame - j)
       const align = new Quaternion().setFromUnitVectors(
@@ -97,7 +100,7 @@ export function spineSamples() {
       matrix.compose(low.lerp(high, 0.5), align.multiply(twist), size)
       place(bones[i]!)
       low = high
-      h += height
+      h += span
     }
     positions.needsUpdate = true
   }
