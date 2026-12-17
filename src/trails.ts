@@ -18,7 +18,7 @@ import {
   type Side,
   type WebGLRenderer,
 } from 'three'
-import { trailSpan } from './model'
+import { trailFade, trailSpan } from './model'
 import { randomSequence } from './points'
 
 // Capture where the camera ray first enters and leaves the posed mesh.
@@ -116,7 +116,7 @@ export function makeTrails(surface: BufferGeometry) {
         float age=fract(time-float(gl_VertexID % ${samples})/float(${samples}));
         float life=age/${trailSpan};
         radius=max(.002,.58/pixelsPerMetre);
-        strength=travel*pow(max(0.,1.-life),2.);
+        strength=travel*pow(max(0.,1.-life),${trailFade});
         vec3 centre=position+drift*(.001+.014*life);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(centre,1.);
         gl_PointSize=life<1. ? 24.*radius*pixelsPerMetre : 1.;

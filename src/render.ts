@@ -1,5 +1,5 @@
 import { Vector3 as V } from 'three'
-import { pose, ribs, settings, tau, trailSpan, type Pose } from './model'
+import { pose, ribs, settings, tau, trailFade, trailSpan, type Pose } from './model'
 import { spineSamples } from './spine'
 import { guide, pelvicSweep, turnRadius, turnSweep } from './axis'
 import type { makeDancer } from './dancer'
@@ -179,7 +179,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       let end = v
       for (let i = 1; i <= count * trailSpan; i++) {
         const n = (Math.floor(t * count) - i + count) % count
-        const fade = (1 - i / (count * trailSpan)) ** 2
+        const fade = (1 - i / (count * trailSpan)) ** trailFade
         c.globalAlpha = fade
         line([path[n]!, end], '#ff91a7', 1 + 2 * fade)
         end = path[n]!
