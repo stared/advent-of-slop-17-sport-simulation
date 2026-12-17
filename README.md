@@ -1,19 +1,24 @@
 # Physics of Zouk
 
-An interactive 3D study for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Compare Roasted and Tilt from above, or watch Snake, Drzewo, Raul and Body roll in profile or from the front. Pause with Space, scrub, drag to orbit and scroll to zoom. Hide Body with Trails on to see ten spine shapes at once.
+A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Drag to orbit, scroll to zoom, press Space to pause and use the arrow keys to advance by 0.05 seconds. Open **Inertia & torque** to inspect a moment on either curve.
 
-## How it works
+## Movement model
 
-The model integrates 16 spine tangents from a fixed sacrum. Roasted and Tilt reverse the order of spin and inclination. The waves vary the phase of a bend along the spine. Upper-body inertia and net torque are computed from point masses about the mint axis. Motion is prescribed, with schematic footwork and no partner simulation. Drzewo and Raul are tentative interpretations.
+- **Roasted and Tilt** share a four-step weight transfer. Each supporting forefoot stays planted while its heel can pivot. The free foot lifts and steps. The diagonal stays parallel to itself in Roasted and turns with the body in Tilt.
+- **Snake and Drzewo** send the same sideways displacement through the body in opposite directions. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Drzewo (tree).
+- **Rau** isolates the in-place action over a staggered stance. Elástico adds travel. **Body roll** sends the bend down the spine in profile.
+
+The gold chain has 16 fixed-length links. Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
 
 ## Sources
 
-Movement references were [Evelyn Magyari & Xandy Liberato](https://www.youtube.com/watch?v=ITRCYkFMqfk), [Organic Flow by Pati & Luke](https://www.youtube.com/watch?v=TkGseQXCOOw) (storyboard stills) and [Pati & Luke at Zouk RMN](https://www.youtube.com/watch?v=LyWCDFwKzdU). The [Art of Movement syllabus](https://theartofmovement.studio/brazilian-zouk-progressive-series-intermediate/) lists rotisserie and tilted turns separately. All poses and artwork are procedural. No footage, audio or measured motion data are embedded.
-
-[Three.js](https://threejs.org/) provides vector and quaternion math. [Fraunces](https://fontsource.org/fonts/fraunces) and [Manrope](https://fontsource.org/fonts/manrope) are hosted locally via Fontsource.
+- Whole-body references from [Evelyn Magyari & Xandy Liberato](https://www.youtube.com/watch?v=ITRCYkFMqfk), [Organic Flow by Pati & Luke](https://www.youtube.com/watch?v=TkGseQXCOOw) (storyboard stills) and [Pati & Luke at Zouk RMN](https://www.youtube.com/watch?v=LyWCDFwKzdU).
+- Turn studies from [Julinha](https://www.youtube.com/watch?v=woqKd7WHojg), [Helen Avelar](https://www.youtube.com/watch?v=NX30io-5lx8&t=60s) and [Salka & Phillip](https://www.youtube.com/watch?v=pENXh2wFeGk). [Rau / Elástico tutorial](https://www.youtube.com/watch?v=LDC2pP3eJts&t=432s) for the in-place sequence.
+- The dancer mesh in `src/dancer.bin` uses adapted [MakeHuman MPFB geometry, adult proportions and rig weights](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data) under [CC0](https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.ASSETS.md). The choreography, shaders and loose hair are procedural. No footage or audio is embedded.
+- [Three.js](https://threejs.org/) for 3D math and WebGL, with [Fraunces](https://fontsource.org/fonts/fraunces) and [Manrope](https://fontsource.org/fonts/manrope) hosted locally.
 
 ## How it was made
 
-GPT-6 in Codex wrote the TypeScript, Canvas renderer and controls and checked them with Playwright. Exact token usage was unavailable.
+GPT-6 in Codex wrote the TypeScript, rendered the movement studies and checked the results in Chrome using Playwright. Exact token usage was unavailable.
 
-Run `pnpm install`, then `pnpm dev`. Use `pnpm build` for the static site. With Chrome installed, `node check.mjs` runs the browser checks and `node check.mjs --preview` also captures the sharing image.
+Run `pnpm install`, then `pnpm dev`. Use `pnpm build` for the static site. Run `node check-motion.mjs` to check the kinematics and `node check.mjs` with Chrome installed for the interface. Add `--preview` to the browser check to update the 1200 × 630 sharing image.

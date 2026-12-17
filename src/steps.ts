@@ -1,0 +1,78 @@
+import { Quaternion, Vector3 as V } from 'three'
+
+const Y = new V(0, 1, 0),
+  X = new V(1, 0, 0)
+const tau = Math.PI * 2
+const yaw = (a: number) => new Quaternion().setFromAxisAngle(Y, a)
+// Zero velocity and acceleration at lift-off, landing and weight handover.
+const smooth = (x: number) => x ** 3 * (10 - 15 * x + 6 * x * x)
+const clamp = (x: number) => Math.max(0, Math.min(1, x))
+
+// The ball is the floor contact. The heel can peel up and swivel around it.
+// A sole can move across the floor only during the free part of a step.
+function foot(ball: V, direction: number, rise: number, load: number) {
+  const bearing = yaw(direction)
+  const frame = bearing.clone().multiply(new Quaternion().setFromAxisAngle(X, rise))
+  const ankle = new V(0, 0.046, -0.131).applyQuaternion(frame).add(ball)
+  const toe = new V(0, -0.013, 0.051).applyQuaternion(bearing).add(ball)
+  return { ball, ankle, toe, frame, bearing, load }
+}
+
+export function turningStep(t: number, angle: number, tilt: number, travelling: boolean) {
+  // Four alternating transfers. The pelvis follows the support change and the
+  // next foot collects underneath it before opening for the next placement.
+  const feet = [-1, 1].map((s) => {
+    const cycle = t * 2 - (s < 0 ? 0.5 : 0)
+    const step = Math.floor(cycle + 0.5)
+    const u = cycle - step
+    const contactAngle = (step + (s < 0 ? 0.5 : 0)) * Math.PI
+    const swing = clamp((Math.abs(u) - 0.36) / 0.28)
+    const progress = smooth(swing)
+    const lift = Math.sin(Math.PI * progress)
+    const where = contactAngle + Math.sign(u) * progress * Math.PI
+    const ball = new V(s * (0.139 - 0.067 * lift), 0.025 + 0.055 * lift, 0.052).applyQuaternion(yaw(where))
+    // Bring the foot around while unloaded. Stay on the ball during a pivot.
+    const facing = angle * 0.63 + where * 0.37 + s * 0.12
+    const load = smooth(clamp((0.36 - Math.abs(u)) / 0.22))
+    return foot(ball, facing, 0.025 + 0.31 * (1 - load) + 0.15 * lift, load)
+  })
+  // Smooth the support path over a longer interval than the actual transfer.
+  // The hips are already travelling while the free foot is still in the air.
+  const roll = 0.5 + 0.5 * Math.cos(t * tau * 2)
+  const support = feet[0]!.ball.clone().lerp(feet[1]!.ball, roll)
+  const pivot = support.multiplyScalar(0.55)
+  pivot.y = 0.92 + 0.013 * Math.cos(t * tau * 4)
+  pivot.add(new V(-0.15 * Math.sin(tilt), 0, 0).applyQuaternion(yaw(travelling ? angle : 0)))
+  pivot.add(new V(0, 0, -0.058).applyQuaternion(yaw(angle)))
+  return { feet, pivot }
+}
+
+export function groundedFeet(x: number, forward: number, heel: number, stagger: boolean, roll: boolean) {
+  const balance = clamp(0.5 + (stagger ? forward / 0.31 : roll ? forward / 0.46 : x / 0.34))
+  return [-1, 1].map((s) => {
+    const load = s > 0 ? balance : 1 - balance
+    const width = stagger ? 0.105 : roll ? 0.137 : 0.195
+    const ball = new V(s * width, 0.025, 0.13 + (stagger ? s * 0.16 : roll ? s * 0.035 : 0))
+    return foot(ball, s * 0.13, roll ? 0.12 * clamp(forward / 0.11) : s < 0 ? heel : 0, load)
+  })
+}
+
+export function leg(hip: V, foot: ReturnType<typeof groundedFeet>[number], pelvis: Quaternion, s: number) {
+  const { ankle } = foot
+  const along = ankle.clone().sub(hip)
+  const length = along.length()
+  const direction = along.normalize()
+  const bend = new V(s * 0.17, 0, 1)
+    .applyQuaternion(pelvis)
+    .lerp(new V(0, 0, 1).applyQuaternion(foot.frame), 0.42)
+    .projectOnPlane(direction)
+    .normalize()
+  const thigh = 0.411,
+    shin = 0.439
+  const projection = (thigh ** 2 - shin ** 2 + length ** 2) / (2 * length)
+  const knee = hip
+    .clone()
+    .addScaledVector(direction, projection)
+    .addScaledVector(bend, Math.sqrt(Math.max(0, thigh ** 2 - projection ** 2)))
+  return { knee, ...foot }
+}

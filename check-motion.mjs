@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { pose, measure, settings, period, ribs } from './src/model.ts'
+
+// Validate the loop across parameter ranges. Metres, seconds.
+const near = (x, y) => assert(Math.abs(x - y) < 1e-7, `${x} differs from ${y}`)
+for (let figure = 0; figure < 6; figure++) {
+  for (const param of [0, 0.5, 1]) {
+    Object.assign(settings, {
+      figure,
+      amplitude: 55 * param,
+      shift: 0.18 * param,
+      delay: 1.8 * param,
+      reach: param,
+      size: param,
+      lag: param,
+    })
+    const start = pose(0),
+      end = pose(1)
+    near(start.head.distanceTo(end.head), 0)
+    let last = start
+    let transfers = 0
+    for (let i = 1; i <= 360; i++) {
+      const t = i / 360
+      const p = pose(t)
+      const m = measure(p, t)
+      assert(Number.isFinite(m.torque) && Number.isFinite(m.inertia) && m.inertia > 0)
+      for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), 0.039)
+      near(p.limbs[0].load + p.limbs[1].load, 1)
+      if (p.limbs[0].load > 0.5 !== last.limbs[0].load > 0.5) transfers++
+      for (const [j, l] of p.limbs.entries()) {
+        near(l.hip.distanceTo(l.knee), 0.411)
+        near(l.ankle.distanceTo(l.knee), 0.439)
+        if (l.load > 1e-6) {
+          near(l.ball.y, 0.025)
+          if (last.limbs[j].load > 1e-6) near(last.limbs[j].ball.distanceTo(l.ball), 0)
+        }
+        if (figure >= 2) near(l.ball.distanceTo(start.limbs[j].ball), 0)
+        assert(l.ankle.distanceTo(last.limbs[j].ankle) < 0.03)
+      }
+      last = p
+    }
+    if (figure < 2) assert.equal(transfers, 4)
+  }
+}
+for (const figure of [2, 3]) {
+  Object.assign(settings, { figure, delay: 1.4, shift: 0.15 })
+  const first = pose(0.25),
+    last = pose(0.25 + settings.delay / period)
+  near(first[figure === 2 ? 'head' : 'pivot'].x, settings.shift)
+  near(last[figure === 2 ? 'pivot' : 'head'].x, settings.shift)
+  settings.delay = 0
+  const p = pose(0.11)
+  near(p.pivot.x, p.spine[ribs].x)
+  near(p.pivot.x, p.head.x)
+}
+settings.figure = 4
+assert(pose(0.125).pivot.z > pose(0.125).head.z)
+assert(pose(0.43).pivot.z < pose(0.43).head.z)
+assert(pose(0.65).head.y < pose(0.85).head.y)
+console.log('Passed cycle, limb length, planted foot, weight transfer and wave timing checks.')

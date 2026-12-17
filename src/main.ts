@@ -3,132 +3,139 @@ import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
 import { measure, period, pose, settings, ribFraction, sideDelay } from './model'
-import { camera, draw, layers, trace } from './render'
+import { camera, draw, layers, trace, prepare } from './render'
 
 const studies = [
   [
     'Roasted',
-    'Rotisserie turn',
-    'The chest turns around a tilted axis that stays fixed in the room. Watch the shoulders circle while the head stays close to the axis.',
-    'M6 32L34 4 M11 13C20 4 41 25 31 31C22 38 3 19 11 13Z',
+    'Follow the light under each foot. As the weight changes sides, the shoulders turn around a steady diagonal.',
   ],
   [
     'Tilt',
-    'Travelling inclination',
-    'The spine keeps its lean relative to the hips. As the hips turn, the head sweeps a wide circle around the vertical axis.',
-    'M20 3V37 M20 34L34 10 M4 10A16 5 0 1 0 36 10A16 5 0 1 0 4 10',
+    'Watch the weight pass from foot to foot. The lean turns with the pelvis, carrying the head around the vertical axis.',
   ],
-  [
-    'Snake',
-    'Side wave · head first',
-    'The hips follow the head. Pick a point to pause as it reaches the right in Front view.',
-    'M28 4C-8 12 48 28 12 36',
-  ],
+  ['Snake', 'The head leads the sideways wave. The ribs follow, then the weight settles over the foot.'],
   [
     'Drzewo',
-    'Tree · hips first',
-    'The head follows the hips. Pick a point to pause as it reaches the right in Front view.',
-    'M20 37V23Q19 16 7 11 M20 25Q20 15 34 9 M20 20Q15 10 21 3',
+    'In the tree, pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
   ],
   [
     'Rau',
-    'In place · side view',
-    'The hips lead. As they move back, the chest catches up. Pause at any stage.',
-    'M9 34C4 19 14 4 25 6S38 24 24 25Q15 25 15 15 M9 34L4 29 M9 34L13 28',
+    'The legs drive the hips forward. As the hips move back, the chest catches up. Elástico adds travelling steps.',
   ],
   [
     'Body roll',
-    'Descending front wave',
-    'The bend passes from the upper spine toward the pelvis. In profile, watch the chest retreat while the lower back is still moving forward.',
-    'M3 22C11 -17 24 58 37 17',
+    'Watch from the side. The knees soften as the chest draws back, then the pelvis comes through.',
   ],
-]
+] as const
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const icon = (path: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
-const wave =
-  '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6">' +
-  Array.from(
-    { length: 6 },
-    (_, i) =>
-      `<path d="M${3 + i * 3} 38C${13 + i * 3} ${38 - i * 5} ${21 + i * 3} ${10 + i * 5} ${30 + i * 3} 10"/>`,
-  ).join('') +
-  '</svg>'
-const slider = (id: string, name: string, min: number, max: number, value: number) =>
-  `<label>${name}<output id="${id}Val"></output></label><input aria-label="${name}" type="range" id="${id}" min="${min}" max="${max}" value="${value}">`
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const sliders = {
+  amplitude: ['Inclination', 55, 36, '°', 1],
+  shift: ['Side shift', 18, 15, ' cm', 100],
+  size: ['Motion size', 100, 100, '%', 100],
+  reach: ['Arm reach', 100, 83, '%', 100],
+  lag: ['Wave delay', 100, 65, '%', 100],
+  delay: ['Head–hip delay', 18, 14, ' s', 10],
+} as const
+const parameters = Object.keys(sliders) as (keyof typeof sliders)[]
+const chevron = icon('M6 9l6 6 6-6')
 $('#app').innerHTML = `
-<header>${wave}<h1>Physics of <i>Zouk</i></h1><button id="info">${icon('M12 11v6 M12 7v.2 M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0')} About the model</button></header>
-<div class="layout">
-<nav><h3>Movements</h3>${studies.map(([name, , , path], i) => `${i === 0 ? '<small>Rotations</small>' : i === 2 ? '<small>Waves</small>' : ''}<button><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="${path}"/></svg>${name}<b>›</b></button>`).join('')}</nav>
+<header><h1>Physics of <i>Zouk</i></h1></header>
+<nav aria-label="Movement">${studies.map(([name], i) => `${i === 0 ? '<small>Turns</small>' : i === 2 ? '<small>Waves</small>' : ''}<button>${name}</button>`).join('')}</nav>
 <section>
-<canvas aria-label="Animated 3D dancer. Drag to orbit and scroll to zoom."></canvas>
-<div class="views">${['3D', 'Front', 'Side', 'Top'].map((x) => `<button>${x}</button>`).join('')}</div>
-<button id="reset" title="Reset camera" aria-label="Reset camera">${icon('M4 10a8 8 0 1 1 1 7 M4 4v6h6')}</button>
-<div class="legend">${Object.keys(layers)
-  .map(
-    (l, i) =>
-      `<button style="--key:${['#ffcc6c', '#62efda', '#ff99be', '#92bbff'][i]}" aria-pressed="true"><em></em>${l}</button>`,
-  )
-  .join('')}</div>
+  <canvas id="floor"></canvas><canvas id="body"></canvas>
+  <canvas id="overlay" aria-label="Dancer. Drag to orbit, scroll to zoom, use arrow keys to step through the movement." tabindex="0"></canvas>
 </section>
+<div class="transport">
+  <button id="prev" title="Previous frame (←)" aria-label="Previous frame">${icon('M15 5l-7 7 7 7')}</button>
+  <button id="play"></button>
+  <button id="next" title="Next frame (→)" aria-label="Next frame">${icon('M9 5l7 7-7 7')}</button>
+  <label><select id="speed" aria-label="Playback speed">${[0.25, 0.5, 1, 1.5].map((x) => `<option value="${x}" ${x === 1 ? 'selected' : ''}>${x}×</option>`).join('')}</select>${chevron}</label>
+  <label><select id="view" aria-label="Camera view">${['3D', 'Front', 'Side', 'Top', 'Orbit'].map((x, i) => `<option value="${i}" ${i === 4 ? 'hidden' : ''}>${x}</option>`).join('')}</select>${chevron}</label>
+</div>
 <aside>
-<div class="summary"><h3 id="count"></h3><h2></h2><i id="subtitle"></i><p id="notes"></p></div>
-<div id="stops" role="group" aria-label="Pause at a movement phase" hidden></div>
-<div class="controls">
-<div class="readings">${['Lean', 'Inertia', 'Torque'].map((l, i) => `<div>${l}<strong id="m${i}"></strong>${['deg', 'kg·m²', 'N·m'][i]}</div>`).join('')}</div>
-<h3>Parameters<button id="defaults">Reset</button></h3>
-<div id="bend">${slider('amplitude', 'Bend angle', 0, 55, 36)}</div>
-<div id="sway">${slider('shift', 'Side shift', 0, 18, 15)}</div>
-<div id="scale">${slider('size', 'Motion size', 0, 100, 100)}</div>
-${slider('reach', 'Arm reach', 0, 100, 83)}
-<div id="rollDelay">${slider('lag', 'Wave delay', 0, 100, 65)}</div>
-<div id="sideDelay">${slider('delay', 'Head–hip delay', 0, 18, 14)}</div>
-<p id="tutorial">Elástico adds travelling steps. <a href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Watch Rau at 7:12 ↗</a></p>
-</div>
+  <div class="summary"><h2></h2><p id="notes"></p></div>
+  <div id="stops" role="group" aria-label="Pause at a movement phase" hidden></div>
+  <div class="adjust">
+    ${parameters
+      .map((id) => {
+        const [name, max, value] = sliders[id]
+        return `<label class="slider">${name}<output id="${id}Val"></output><input id="${id}" type="range" min="0" max="${max}" value="${value}" aria-label="${name}"></label>`
+      })
+      .join('')}
+  </div>
+  <div class="legend">${Object.keys(layers)
+    .map(
+      (l, i) =>
+        `<button style="--key:${['#ffcc6c', '#76e4d7', '#ff99be', '#92bbff'][i]}" aria-pressed="${layers[l as keyof typeof layers]}"><em></em>${l}</button>`,
+    )
+    .join('')}</div>
+  <details id="physics"><summary>${icon('M2 18c5 0 5-12 9-12s3 9 6 9 3-6 5-6')}Inertia &amp; torque ${chevron}</summary>
+    <div id="plot"></div>
+    <p>Pick a moment on either curve to pause. Both use the mint axis.</p>
+  </details>
+  <a id="tutorial" href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Rau tutorial · 7:12 ↗</a>
 </aside>
-</div>
-<footer><button id="play"></button><span id="time"></span><input id="seek" aria-label="Cycle position" type="range" min="0" max="1000" value="0"><div class="speeds" aria-label="Playback speed">${[0.25, 0.5, 1, 1.5].map((x) => `<button>${x}×</button>`).join('')}</div></footer>
+<button id="info">About &amp; sources ${icon('M6 18L18 6 M7 6h11v11')}</button>
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
-<p>These are looping movement studies inspired by <a href="https://youtu.be/ITRCYkFMqfk">Evelyn & Xandy</a> and Pati & Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a>. Each study isolates one movement. The poses and timing are illustrative, with no motion tracking.</p>
-<p>Snake and Drzewo (Pati &amp; Luke’s “tree”) use the same sideways path in opposite timing order. Side shift sets how far each point moves from centre. Set the delay to zero to move the hips, ribs and head together.</p>
-<p>Rau follows the <a href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s">stationary drill at 7:12</a>. The hips move forward and back over staggered feet. The knees bend, the spine rounds and the head comes up last. The travelling version, Elástico, adds steps.</p>
-<p>Drag to orbit, scroll to zoom, or use the camera presets. Hide Body with Trails on to compare ten spine positions. Gold crossbars mark hips and shoulders. The short gold pointer faces forward from the chest.</p>
-<p>The gold chain follows 16 segments from the sacrum to the base of the skull. Lean measures the line from sacrum to upper chest against vertical. For Body roll, wave delay sets the fraction of a cycle between bends at either end of the spine.</p>
-<p>Mint marks the chosen measurement axis through the sacrum. For waves it’s a reference for bending or twisting, since each segment moves differently. Pink traces the head, ribs and hips for waves, or the head and wrists for turns. The measurement axis follows the sacrum as it shifts.</p>
-<p>Inertia is Σ m r² with perpendicular distance r to that axis. Net torque is the component of Σ r × m a along it, using 3D position vectors from the sacrum and numerical accelerations. Positive follows the right-hand rule around the arrow. Try extending the arms in Roasted at a paused frame.</p>
-<p>The model prescribes motion over four seconds. Playback speed changes viewing time only. Point masses represent the trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). Estimates exclude legs, segment thickness, partner forces as separate inputs and floor contact. Feet pivot schematically. These values cannot tell you muscle effort or joint loads.</p></dialog>`
-const canvas = $('canvas') as HTMLCanvasElement
-let t = 0.045,
+<p>Each loop isolates a single figure. The movements are interpretations, with no tracking data. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
+<p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Drzewo, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
+<p>Gold follows the spine from the sacrum to the base of the skull. Hide Body and turn on Trails to compare ten spine positions. Pink traces the head and wrists in turns, or the head, ribs and hips in waves.</p>
+<h3>Reading the curves</h3>
+<p>Inertia measures how far mass sits from the mint axis, weighted by the square of the distance. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis. Its sign follows the right-hand rule around the arrow.</p>
+<p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
+<h3>Movement references</h3>
+<p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. Drzewo is their “tree”.</p>
+<p>See <a href="https://youtu.be/woqKd7WHojg">Julinha on axes</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a>, <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a> and the <a href="https://youtu.be/LDC2pP3eJts?t=432">in-place Rau exercise</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
+</dialog>`
+
+const canvas = $<HTMLCanvasElement>('#overlay')
+const physics = $<HTMLDetailsElement>('#physics')
+const speed = $<HTMLSelectElement>('#speed')
+const view = $<HTMLSelectElement>('#view')
+let t = 0.015,
   playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  speed = 1,
   dirty = true
-function buttons(selector: string, action: (i: number) => void) {
-  const list = document.querySelectorAll<HTMLButtonElement>(selector + ' button')
-  return (selected: number) => {
-    list.forEach((b, i) => {
-      b.classList.toggle('active', i === selected)
-      b.setAttribute('aria-pressed', String(i === selected))
-      b.onclick = () => action(i)
-    })
-  }
-}
-function view(i: number) {
-  Object.assign(camera, { yaw: [-0.32, 0, -Math.PI / 2, 0][i], pitch: [0.22, 0, 0, Math.PI / 2][i], zoom: 1 })
-  views(i)
+
+function setView(i: number) {
+  view.value = String(i)
+  camera.yaw = [-0.18, 0, -Math.PI / 2, 0][i]!
+  camera.pitch = [0.16, 0, 0, Math.PI / 2][i]!
+  camera.zoom = 1
   dirty = true
 }
-const views = buttons('.views', view)
-// Side-wave stops all mark the same event, the rightmost position in Front view.
+view.onchange = () => setView(+view.value)
 function phaseStops() {
-  if (settings.figure === 4) return [
-    { name: 'Drive', seconds: 0.5, point: 2, cue: 'The hips move forward while the upper body lags behind.' },
-    { name: 'Catch', seconds: 1.75, point: 1, cue: 'The knees soften and the hips move back. The chest is still moving forward.' },
-    { name: 'Curl', seconds: 2.6, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
-    { name: 'Rise', seconds: 3.4, point: 0, cue: 'The legs straighten and the lower spine unfolds. The head comes up last.' },
-  ]
+  if (settings.figure === 4)
+    return [
+      {
+        name: 'Drive',
+        seconds: 0.5,
+        point: 2,
+        cue: 'The hips move forward while the upper body lags behind.',
+      },
+      {
+        name: 'Catch',
+        seconds: 1.75,
+        point: 1,
+        cue: 'The knees soften and the hips move back. The chest is still moving forward.',
+      },
+      { name: 'Curl', seconds: 2.6, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
+      {
+        name: 'Rise',
+        seconds: 3.4,
+        point: 0,
+        cue: 'The legs straighten and the lower spine unfolds. The head comes up last.',
+      },
+    ]
   if (settings.figure !== 2 && settings.figure !== 3) return []
   const stops = ['Head', 'Ribs', 'Hips'].map((name, point) => ({
-    name, point, seconds: period / 4 + sideDelay([1, ribFraction, 0][point]!), cue: '',
+    name,
+    point,
+    seconds: period / 4 + sideDelay([1, ribFraction, 0][point]!),
+    cue: '',
   }))
   return settings.figure === 2 ? stops : stops.reverse()
 }
@@ -136,13 +143,24 @@ let stops = phaseStops()
 let selected = -1
 function highlightStop(index: number) {
   selected = index
-  $('#notes').textContent = stops[index]?.cue || studies[settings.figure]![2]!
-  $('#stops').querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed',String(index === i)))
+  $('#notes').textContent = stops[index]?.cue || studies[settings.figure]![1]
+  $('#stops')
+    .querySelectorAll('button')
+    .forEach((el, i) => el.setAttribute('aria-pressed', String(index === i)))
   dirty = true
 }
-function pauseAt(index: number) {
+function play(on: boolean) {
+  playing = on
+  if (on) {
+    highlightStop(-1)
+    plot()
+  }
+  $('#play').innerHTML = on ? icon('M8 5v14 M16 5v14') : icon('M7 4l12 8-12 8Z')
+  $('#play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+}
+function seek(time: number, index = -1) {
   play(false)
-  t = stops[index]!.seconds / period
+  t = (time + 1) % 1
   highlightStop(index)
 }
 function updateStops() {
@@ -150,80 +168,111 @@ function updateStops() {
   const row = $('#stops')
   row.hidden = !stops.length
   row.replaceChildren()
-  stops.forEach(({name,seconds},i) => {
+  stops.forEach(({ name, seconds }, i) => {
     const button = document.createElement('button')
     button.textContent = name
     button.title = 'Pause at ' + seconds.toFixed(2) + ' s'
-    button.setAttribute('aria-pressed',String(i===selected))
-    button.onclick = () => pauseAt(i)
+    button.onclick = () => seek(seconds / period, i)
     row.append(button)
   })
+  if (selected >= 0) seek(stops[selected]!.seconds / period, selected)
+  else highlightStop(-1)
 }
-function choose(i: number) {
-  const previous = settings.figure
-  settings.figure = i
-  const [name, subtitle, description] = studies[i]!
-  $('h2').textContent = name!
-  $('#count').textContent = 'Figure 0' + (i + 1) + ' / 06'
-  $('#subtitle').textContent = subtitle!
-  $('#notes').textContent = description!
-  const lateral = i === 2 || i === 3
-  $('#bend').hidden = lateral || i === 4
-  $('#scale').hidden = $('#tutorial').hidden = i !== 4
-  $('#sway').hidden = $('#sideDelay').hidden = !lateral
-  $('#rollDelay').hidden = i !== 5
-  const comparing = lateral && (previous === 2 || previous === 3)
-  if (!comparing) selected = -1
-  updateStops()
-  movements(i)
-  if (!comparing) view(i >= 4 ? 2 : lateral ? 1 : 0)
-  trace()
+
+// One fixed curve per measure. Only the time marker moves during playback.
+const graphs = [
+  ['inertia', 'Inertia', 'kg·m²'],
+  ['torque', 'Net torque', 'N·m'],
+] as const
+function plot() {
+  if (!physics.open) return
+  const samples = Array.from({ length: 161 }, (_, i) => measure(pose(i / 160), i / 160))
+  $('#plot').innerHTML = graphs
+    .map(([id, label, unit]) => {
+      const values = samples.map((m) => m[id])
+      const min = Math.min(0, ...values),
+        max = Math.max(0.001, ...values)
+      const y = (v: number) => 46 - (42 * (v - min)) / (max - min)
+      const points = values.map((v, i) => i * 1.5 + ',' + y(v)).join(' ')
+      const range = Math.min(...values).toFixed(1) + ' to ' + Math.max(...values).toFixed(1)
+      return `<div class="graph">${label}<output id="${id}">${range} ${unit}</output>
+      <svg viewBox="0 0 240 50" preserveAspectRatio="none" aria-label="${label} from ${range} ${unit} over four seconds">
+      <path d="M0 ${y(0)}h240" stroke="#525469"/>
+      <polyline fill="none" stroke="#abb4ed" stroke-width="1.5" points="${points}"/>
+      <path class="marker" d="M0 0v50" stroke="#ffcf86"/></svg></div>`
+    })
+    .join('')
   dirty = true
 }
-const movements = buttons('#app nav', choose)
-choose(0)
-const speeds = buttons('.speeds', (i) => {
-  speed = [0.25, 0.5, 1, 1.5][i]!
-  speeds(i)
-})
-speeds(2)
-document.querySelectorAll<HTMLButtonElement>('.legend button').forEach(
-  (b) =>
-    (b.onclick = () => {
-      const key = b.textContent as keyof typeof layers
-      layers[key] = !layers[key]
-      b.setAttribute('aria-pressed', String(layers[key]))
-      dirty = true
-    }),
-)
-function fill(el: HTMLInputElement) {
-  el.style.setProperty('--pos', (100 * Number(el.value)) / Number(el.max) + '%')
+const chart = $('#plot')
+function scrub(e: PointerEvent) {
+  const box = chart.getBoundingClientRect()
+  seek(Math.min(0.99999, Math.max(0, (e.clientX - box.left) / box.width)))
 }
-for (const id of ['amplitude', 'reach', 'lag', 'shift', 'size', 'delay'] as const) {
-  const el = $<HTMLInputElement>('#' + id)
-  const update = () => {
-    settings[id] = +el.value / (id === 'amplitude' ? 1 : id === 'delay' ? 10 : 100)
-    const value = id === 'delay' ? settings.delay.toFixed(1) + ' s' :
-      el.value + (id === 'amplitude' ? '°' : id === 'shift' ? ' cm' : '%')
-    $('#' + id + 'Val').textContent = value
-    el.setAttribute('aria-valuetext',value)
-    if(id === 'delay'){
-      updateStops()
-      if(selected >= 0) pauseAt(selected)
-    }
-    fill(el)
-    trace()
+chart.onpointerdown = (e) => {
+  chart.setPointerCapture(e.pointerId)
+  scrub(e)
+}
+chart.onpointermove = (e) => {
+  if (chart.hasPointerCapture(e.pointerId)) scrub(e)
+}
+physics.ontoggle = plot
+
+function refresh() {
+  trace()
+  plot()
+  dirty = true
+}
+const movements = document.querySelectorAll<HTMLButtonElement>('#app nav button')
+function choose(i: number) {
+  const prev = settings.figure
+  const lateral = i === 2 || i === 3
+  const comparing = lateral && (prev === 2 || prev === 3)
+  settings.figure = i
+  $('aside h2').textContent = studies[i]![0]
+  $('#tutorial').hidden = i !== 4
+  const show = lateral
+    ? ['shift', 'delay']
+    : i === 4
+      ? ['size', 'reach']
+      : i === 5
+        ? ['amplitude', 'lag']
+        : ['amplitude', 'reach']
+  for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
+  movements.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+  if (!comparing) {
+    selected = -1
+    setView(i >= 4 ? 2 : lateral ? 1 : 0)
+  }
+  updateStops()
+  refresh()
+}
+movements.forEach((b, i) => (b.onclick = () => choose(i)))
+for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button')) {
+  el.onclick = () => {
+    const key = el.textContent as keyof typeof layers
+    layers[key] = !layers[key]
+    el.setAttribute('aria-pressed', String(layers[key]))
     dirty = true
   }
-  el.oninput = update
+}
+for (const id of parameters) {
+  const el = $<HTMLInputElement>('#' + id)
+  const update = () => {
+    const [, , , unit, scale] = sliders[id]
+    settings[id] = +el.value / scale
+    const text = (id === 'delay' ? settings.delay.toFixed(1) : el.value) + unit
+    $('#' + id + 'Val').textContent = text
+    el.setAttribute('aria-valuetext', text)
+    el.style.setProperty('--pos', (100 * Number(el.value)) / Number(el.max) + '%')
+  }
+  el.oninput = () => {
+    update()
+    if (id === 'delay') updateStops()
+    refresh()
+  }
   update()
 }
-$('#defaults').onclick = () =>
-  document.querySelectorAll<HTMLInputElement>('aside input').forEach((el) => {
-    el.value = el.defaultValue
-    el.dispatchEvent(new Event('input'))
-  })
-$('#reset').onclick = () => view(0)
 $('#info').onclick = () => $<HTMLDialogElement>('dialog').showModal()
 $('#close').onclick = () => $<HTMLDialogElement>('dialog').close()
 let last = [0, 0]
@@ -236,50 +285,59 @@ canvas.onpointermove = (e) => {
   camera.yaw -= (e.clientX - last[0]!) * 0.009
   camera.pitch = Math.max(-0.45, Math.min(Math.PI / 2, camera.pitch + (e.clientY - last[1]!) * 0.009))
   last = [e.clientX, e.clientY]
-  views(-1)
+  view.value = '4'
   dirty = true
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
   camera.zoom = Math.max(0.6, Math.min(2, camera.zoom * Math.exp(-e.deltaY * 0.001)))
+  view.value = '4'
   dirty = true
 }
-const seek = $<HTMLInputElement>('#seek')
-function play(on: boolean) {
-  playing = on
-  if(on && selected >= 0) highlightStop(-1)
-  $('#play').innerHTML = on ? '<span>❚❚</span>' : '▶'
-  $('#play').setAttribute('aria-label', on ? 'Pause' : 'Play')
-}
-play(playing)
 $('#play').onclick = () => play(!playing)
-seek.oninput = () => {
-  play(false)
-  highlightStop(-1)
-  t = +seek.value / 1000
-  dirty = true
-}
+$('#prev').onclick = () => seek(t - 1 / 80)
+$('#next').onclick = () => seek(t + 1 / 80)
 window.onkeydown = (e) => {
-  if (e.code === 'Space' && e.target === document.body) {
+  if (
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLSelectElement ||
+    $('dialog').hasAttribute('open')
+  )
+    return
+  if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
     e.preventDefault()
     play(!playing)
   }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    seek(t + (e.key === 'ArrowLeft' ? -1 : 1) / 80)
+  }
 }
+choose(0)
+play(playing)
 new ResizeObserver(() => (dirty = true)).observe(canvas)
 let prev = performance.now()
 function tick(now: number) {
-  if (playing) t = (t + (Math.min(now - prev, 100) * speed) / 1000 / period) % 1
+  if (playing) t = (t + (Math.min(now - prev, 100) * Number(speed.value)) / 1000 / period) % 1
   prev = now
   if (playing || dirty) {
-    const p = pose(t),
-      m = measure(p, t)
+    const p = pose(t)
     draw(canvas, p, t, stops[selected]?.point)
-    ;[m.tilt, m.inertia, m.torque].forEach((value, i) => ($('#m' + i).textContent = value.toFixed(1)))
-    $('#time').textContent = (t * period).toFixed(2) + ' / 4.00 s'
-    seek.value = String(t * 1000)
-    fill(seek)
+    if (physics.open) {
+      for (const path of document.querySelectorAll('.marker'))
+        path.setAttribute('transform', 'translate(' + t * 240 + ' 0)')
+      if (!playing && chart.children.length) {
+        const m = measure(p, t)
+        for (const [id, , unit] of graphs) $('#' + id).textContent = m[id].toFixed(1) + ' ' + unit
+      }
+    }
     dirty = false
   }
   requestAnimationFrame(tick)
 }
-requestAnimationFrame(tick)
+prepare($<HTMLCanvasElement>('#body'))
+  .catch(console.error)
+  .finally(() => {
+    prev = performance.now()
+    requestAnimationFrame(tick)
+  })
