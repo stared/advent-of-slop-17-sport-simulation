@@ -24,7 +24,28 @@ try {
       await page.screenshot({ path: '/tmp/zouk-' + name + '.png', fullPage: true })
   }
   await capture('start')
-  if (process.argv.includes('--preview')) await page.screenshot({ path: 'public/preview.png' })
+  if (process.argv.includes('--preview')) {
+    // Photograph the live scene with the title legible even at thumbnail size.
+    const trails = page.getByRole('button', { name: 'Trails', exact: true })
+    await trails.click()
+    const style = await page.addStyleTag({
+      content: `
+      advent-badge, #app > :is(nav, aside, .transport, #info) { display:none }
+      #app { display:block; padding:0; background-position:0 0;
+        background: radial-gradient(ellipse 52% 96% at 70% 50%, #202c49, #111629 54%, #090b14) }
+      header { top:49%; left:9%; transform:translateY(-50%) }
+      h1 { font-size:99px; line-height:1 }
+      h1 i { display:block; font-size:172px; letter-spacing:-.06em }
+      section { position:absolute; inset:0 0 0 39%; margin:0 }
+    `,
+    })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    await page.screenshot({ path: 'public/preview.png' })
+    await style.evaluate((el) => el.remove())
+    await trails.click()
+  }
   await page.click('#physics summary')
   await page.waitForSelector('#inertia')
   await page.locator('#reach').press('Home')
