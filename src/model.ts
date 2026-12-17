@@ -153,6 +153,9 @@ export function pose(t: number) {
   }
   const local = (origin: V, q: Quaternion, x: number, y: number, z: number) =>
     new V(x, y, z).applyQuaternion(q).add(origin)
+  // Sternum: front of the mid-chest, on the rib-bearing level of the spine.
+  // It is the leading chest point in Body roll and Rau.
+  const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12)
   const chest = frames[12]!
   const neck =
     side?.neck ??
@@ -218,7 +221,22 @@ export function pose(t: number) {
       ...leg(hip, feet[s < 0 ? 0 : 1]!, pelvis, s),
     }
   })
-  return { spine, frames, head, neck, limbs, axis, masses, pivot, origin: f === 0 ? spine[10]! : pivot }
+  // Midpoint between the hip joints: the centre of the pelvis, below the
+  // sacrum pivot and in front of the coccyx. Use it as the hip trail point.
+  const hips = limbs[0]!.hip.clone().add(limbs[1]!.hip).multiplyScalar(0.5)
+  return {
+    spine,
+    frames,
+    head,
+    neck,
+    limbs,
+    axis,
+    masses,
+    pivot,
+    sternum,
+    hips,
+    origin: f === 0 ? spine[10]! : pivot,
+  }
 }
 export type Pose = ReturnType<typeof pose>
 export function measure(p: Pose, t: number) {

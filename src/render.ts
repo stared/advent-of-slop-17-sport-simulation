@@ -10,10 +10,16 @@ let paths: V[][] = []
 let snapshots: V[][] = []
 let overhead = 0
 function landmarks(p: Pose) {
-  return settings.figure < 2 ? [p.head, ...p.limbs.map((l) => l.wrist)] : [p.head, p.spine[ribs]!, p.pivot]
+  // Turns: head, chest and both wrists show the upper body orbiting the axis.
+  // Side waves: keep the model's ribs and sacrum landmarks used by the stops.
+  // Rau and Body roll: sternum leads the chest, hips are the midpoint of the
+  // hip joints rather than the sacrum pivot.
+  if (settings.figure < 2) return [p.head, p.sternum, ...p.limbs.map((l) => l.wrist)]
+  if (settings.figure < 4) return [p.head, p.spine[ribs]!, p.pivot]
+  return [p.head, p.sternum, p.hips]
 }
 export function trace() {
-  paths = [[], [], []]
+  paths = landmarks(pose(0)).map(() => [])
   snapshots = []
   overhead = 0
   for (let i = 0; i <= 150; i++) {

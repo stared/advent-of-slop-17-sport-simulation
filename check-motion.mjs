@@ -53,6 +53,10 @@ for (let figure = 0; figure < 6; figure++) {
         assert(p.frames[j - 1].angleTo(p.frames[j]) < 0.13)
       }
       near(p.limbs[0].load + p.limbs[1].load, 1)
+      near(p.hips.distanceTo(p.limbs[0].hip.clone().add(p.limbs[1].hip).multiplyScalar(0.5)), 0)
+      const sternum = p.sternum.clone().sub(p.spine[10])
+      near(sternum.length(), 0.12)
+      near(sternum.dot(new Vector3(0, 0, 1).applyQuaternion(p.frames[10])), 0.12)
       if (p.limbs[0].load > 0.5 !== last.limbs[0].load > 0.5) transfers++
       for (const [j, l] of p.limbs.entries()) {
         near(l.shoulder.distanceTo(l.elbow), 0.266)
@@ -123,6 +127,13 @@ Object.assign(settings, { figure: 5, delay: 1.4 })
 for (const j of [16, 12, 9, 4, 0]) {
   const p = pose(0.25 - ((j / 16) * settings.delay) / period)
   near(p.spine[j].z, 0.105)
+}
+{
+  // In Body roll the sternum leads the pelvis: it is still moving forward
+  // while the hip centre has started to travel back.
+  const lead = pose(0.125)
+  assert(lead.sternum.z > lead.hips.z + 0.1)
+  assert(pose(0.625).sternum.z > pose(0.625).hips.z)
 }
 for (let figure = 0; figure < 6; figure++) {
   Object.assign(settings, { figure, amplitude: 36, shift: 0.15, size: 1 })

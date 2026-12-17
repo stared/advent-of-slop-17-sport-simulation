@@ -6,9 +6,9 @@ A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 
 
 - **Roasted and Tilt** share a four-step weight transfer. Each supporting forefoot stays planted while its heel can pivot. The free foot lifts and steps. The diagonal stays parallel to itself in Roasted and turns with the body in Tilt.
 - **Snake and Tree** send a sideways wave through the body in opposite directions. The head and hips set the lean, the ribs shape the bend, and the pelvis follows the tangent at the base of the back. Select a landmark to pause at its rightmost position. The head leads in Snake and follows the hips in Tree.
-- **Rau** starts low over a staggered stance. The pelvis sweeps forward, tucks and lifts before the chest follows. Elástico adds travel. In **Body roll**, the wave travels from the base of the skull through the chest to the hips. The delay slider sets the travel time.
+- **Rau** starts low over a staggered stance. The pelvis sweeps forward, tucks and lifts before the chest follows. Elástico adds travel. In **Body roll**, the wave travels from the base of the skull through the sternum to the hips. The delay slider sets the travel time.
 
-Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. A gold line marks the measurement axis. The glowing arrow follows the chest in a plane perpendicular to the axis. In waves, the bright arc on the small ring follows the tilt of the pelvis. The arrow expands for clarity in overhead views. Pink trails show past positions.
+Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. A gold line marks the measurement axis. The glowing arrow follows the chest in a plane perpendicular to the axis. In waves, the bright arc on the small ring follows the tilt of the pelvis. The arrow expands for clarity in overhead views. Pink trails show past positions: head, sternum and hip centre in Rau and Body roll; head, ribs and sacrum in Snake and Tree; head, sternum and wrists in turns.
 
 Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the displayed axis over a four-second cycle. Playback speed only changes viewing time.
 

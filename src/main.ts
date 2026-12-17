@@ -93,7 +93,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>The gold line marks the axis used in the graphs. The curved arrow above the head turns with the chest. In waves, look along the axis to see the bright part of the small ring rock with the pelvis.</p>
-<p>Turn on pink trails to see where the head and wrists have been in turns, or the head, ribs and hips in waves.</p>
+<p>Turn on pink trails to see the head, sternum and wrists in turns, or the head, sternum and hip centre in Rau and Body roll. In Snake and Tree the middle trail marks the ribs.</p>
 <h3>Reading the curves</h3>
 <p>Each mass contributes to inertia in proportion to its squared distance from the gold axis. Try extending the arms in Roasted and compare the curves. Torque shows the net turning effect of forces about that axis.</p>
 <p>For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction.</p>

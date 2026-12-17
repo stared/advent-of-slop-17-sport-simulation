@@ -172,8 +172,9 @@ export function makeAxis() {
 
 export function makeTrails() {
   const samples = 1200
+  const maxPaths = 4
   const geometry = new BufferGeometry()
-  const points = new BufferAttribute(new Float32Array(samples * 3 * 3), 3)
+  const points = new BufferAttribute(new Float32Array(samples * maxPaths * 3), 3)
   geometry.setAttribute('position', points)
   const time = { value: 0 },
     scale = { value: 1 }
@@ -210,6 +211,7 @@ export function makeTrails() {
     scale.value = pixels
     if (previous === paths) return
     previous = paths
+    geometry.setDrawRange(0, paths.length * samples)
     const point = new V()
     paths.forEach((path, j) => {
       for (let i = 0; i < samples; i++) {
