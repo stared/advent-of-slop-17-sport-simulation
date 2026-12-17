@@ -20,18 +20,25 @@ for (let figure = 0; figure < 6; figure++) {
       end = pose(1)
     near(start.head.distanceTo(end.head), 0)
     let last = start
-    let transfers = 0
+    let transfers = 0,
+      angle = 0
     for (let i = 1; i <= 360; i++) {
       const t = i / 360
       const p = pose(t)
       const m = measure(p, t)
       assert(Number.isFinite(m.torque) && Number.isFinite(m.inertia) && m.inertia > 0)
-      const g = guide(p, new Vector3(1, 0, 0))
+      const g = guide(p)
+      near(guide(p, new Vector3(0, 1, 0)).radial.distanceTo(g.radial), 0)
+      const prev = guide(last)
+      const step = Math.atan2(g.radial.dot(prev.tangent), g.radial.dot(prev.radial))
+      angle += step
       near(g.start.clone().sub(p.origin).cross(p.axis).length(), 0)
       near(g.end.clone().sub(p.origin).cross(p.axis).length(), 0)
       near(g.radial.clone().cross(g.tangent).dot(p.axis), 1)
       if (figure < 2) {
         assert(g.turn)
+        assert(step > 0 && step < 0.03)
+        near(g.radial.dot(new Vector3(0, 0, 1).applyQuaternion(p.frames[12])), 1)
         assert(g.center.clone().sub(p.head).dot(p.axis) > 0.2)
         if (figure === 1) near(g.start.distanceTo(p.pivot), 0)
       } else {
@@ -58,6 +65,7 @@ for (let figure = 0; figure < 6; figure++) {
       }
       last = p
     }
+    near(angle, figure < 2 ? Math.PI * 2 : 0)
     if (figure < 2) assert.equal(transfers, 4)
   }
 }

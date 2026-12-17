@@ -21,7 +21,7 @@ export function trace() {
     // Fit the whole cycle once so a high hand never pushes the camera around.
     for (const limb of p.limbs) overhead = Math.max(overhead, limb.hand.y - 1.78)
     if (settings.figure < 2) {
-      const { center } = guide(p, new V(1, 0, 0))
+      const { center } = guide(p)
       const top = center.y + turnRadius * Math.sqrt(1 - p.axis.y ** 2)
       overhead = Math.max(overhead, top - 1.74)
     }
@@ -135,7 +135,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, highlight?: 
     c.save()
     c.shadowColor = '#ff992a'
     c.shadowBlur = 6
-    const g = guide(p, right, right.clone().cross(vertical))
+    const g = guide(p, right.clone().cross(vertical))
     c.lineCap = 'round'
     line([g.start, g.end], '#ffcb79cc', 2)
     const arc = Array.from({ length: 81 }, (_, i) => {

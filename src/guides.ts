@@ -105,9 +105,9 @@ export function makeAxis() {
   let radius = turnRadius
   const up = new V(0, 1, 0)
   const basis = new Matrix4()
-  function move(p: Pose, right: V, direction: V) {
+  function move(p: Pose, direction: V) {
     const facing = Math.abs(p.axis.dot(direction))
-    const g = guide(p, right, direction)
+    const g = guide(p, direction)
     if (g.turn && Math.abs(g.radius - radius) > 0.0001) {
       radius = g.radius
       for (const { curve, glow } of curves) {
