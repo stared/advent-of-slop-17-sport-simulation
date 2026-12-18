@@ -3,6 +3,7 @@ import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
 import { measure, period, pose, settings, ribFraction, sideDelay } from './model'
+import { ease, transition } from './transition'
 import { camera, draw, layers, trace, prepare } from './render'
 
 const turns = [
@@ -90,6 +91,7 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
+<p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In the reverse turns the low shoulder comes toward you first. The dancer starts on the other foot and reaches farther with the other arm. In both directions the ribs follow the feet and the hands follow the ribs. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
 <p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
@@ -111,8 +113,12 @@ const canvas = $<HTMLCanvasElement>('#overlay')
 const physics = $<HTMLDetailsElement>('#physics')
 const speed = $<HTMLSelectElement>('#speed')
 const view = $<HTMLSelectElement>('#view')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let displayed: ReturnType<typeof pose> | undefined
+let change: { motion: ReturnType<typeof transition>; elapsed: number; from: typeof camera; to: typeof camera } | undefined
+let manualView = false
 let t = 0.015,
-  playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  playing = !reducedMotion.matches,
   dirty = true
 
 function setView(i: number) {
@@ -122,7 +128,10 @@ function setView(i: number) {
   camera.zoom = 1
   dirty = true
 }
-view.onchange = () => setView(+view.value)
+view.onchange = () => {
+  manualView = true
+  setView(+view.value)
+}
 function phaseStops() {
   if (settings.figure === 4)
     return [
@@ -175,10 +184,24 @@ function play(on: boolean) {
   $('#play').innerHTML = on ? icon('M8 5v14 M16 5v14') : icon('M7 4l12 8-12 8Z')
   $('#play').setAttribute('aria-label', on ? 'Pause' : 'Play')
 }
-function seek(time: number, index = -1) {
+function moveToPose(from: typeof camera, to: typeof camera) {
+  if (!displayed || reducedMotion.matches) {
+    change = undefined
+    return
+  }
+  change = { motion: transition(displayed, pose(t)), elapsed: 0, from, to }
+  Object.assign(camera, from)
+}
+function seek(time: number, index = -1, animate = false) {
+  if (animate && selected === index) return
   play(false)
   t = (time + 1) % 1
   highlightStop(index)
+  if (animate) moveToPose({ ...camera }, change?.to ?? { ...camera })
+  else {
+    if (change && !manualView) Object.assign(camera, change.to)
+    change = undefined
+  }
 }
 function updateStops() {
   stops = phaseStops()
@@ -189,7 +212,7 @@ function updateStops() {
     const button = document.createElement('button')
     button.textContent = name
     button.title = 'Pause at ' + seconds.toFixed(2) + ' s'
-    button.onclick = () => seek(seconds / period, i)
+    button.onclick = () => seek(seconds / period, i, true)
     row.append(button)
   })
   if (selected >= 0) seek(stops[selected]!.seconds / period, selected)
@@ -250,6 +273,8 @@ function choose(study: Study, review = false) {
     (lateral && (current.figure === 2 || current.figure === 3)) ||
     (i < 2 && current.figure < 2)
   )
+  if (current === study) return
+  const from = { ...camera }
   current = study
   settings.figure = i
   settings.reverse = reverse
@@ -278,11 +303,11 @@ function choose(study: Study, review = false) {
   movements.forEach((b, j) => b.setAttribute('aria-pressed', String(studies[j] === study)))
   if (!comparing) {
     selected = -1
-    if (i >= 4) t = 0
-    setView(i >= 4 ? 2 : lateral ? 1 : 0)
+    if (!manualView) setView(i >= 4 ? 2 : lateral ? 1 : 0)
   }
   updateStops()
   refresh()
+  moveToPose(from, comparing && change ? change.to : { ...camera })
 }
 movements.forEach((b, i) => (b.onclick = () => choose(studies[i]!)))
 for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button')) {
@@ -305,6 +330,8 @@ for (const id of parameters) {
     el.style.setProperty('--pos', (100 * Number(el.value)) / Number(el.max) + '%')
   }
   el.oninput = () => {
+    if (change && !manualView) Object.assign(camera, change.to)
+    change = undefined
     update()
     if (id === 'delay') updateStops()
     refresh()
@@ -323,12 +350,14 @@ canvas.onpointermove = (e) => {
   camera.yaw -= (e.clientX - last[0]!) * 0.009
   camera.pitch = Math.max(-0.45, Math.min(Math.PI / 2, camera.pitch + (e.clientY - last[1]!) * 0.009))
   last = [e.clientX, e.clientY]
+  manualView = true
   view.value = '5'
   dirty = true
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
   camera.zoom = Math.max(0.6, Math.min(2, camera.zoom * Math.exp(-e.deltaY * 0.001)))
+  manualView = true
   view.value = '5'
   dirty = true
 }
@@ -361,7 +390,10 @@ choose(requested ?? studies[0]!, review)
 if (review) {
   const seconds = Number(query.get('t'))
   const angle = views.findIndex((v) => v !== 'Orbit' && v.toLowerCase() === query.get('view'))
-  if (angle >= 0) setView(angle)
+  if (angle >= 0) {
+    manualView = true
+    setView(angle)
+  }
   if (seconds >= 0 && seconds < period) seek(seconds / period)
   speed.value = '0.25'
   const keys = document.querySelectorAll<HTMLButtonElement>('.legend button')
@@ -372,15 +404,29 @@ play(playing)
 new ResizeObserver(() => (dirty = true)).observe(canvas)
 let prev = performance.now()
 function tick(now: number) {
-  if (playing) t = (t + (Math.min(now - prev, 100) * Number(speed.value)) / 1000 / period) % 1
+  const dt = Math.min(now - prev, 100)
   prev = now
-  if (playing || dirty) {
-    const p = pose(t)
-    draw(canvas, p, t, !playing, stops[selected]?.point)
+  if (playing && !change) t = (t + dt * Number(speed.value) / 1000 / period) % 1
+  if (playing || dirty || change) {
+    let fraction = 1
+    if (change) {
+      change.elapsed += dt
+      fraction = Math.min(1, change.elapsed / change.motion.duration)
+      const { from, to } = change
+      if (!manualView) {
+        camera.yaw = from.yaw + (to.yaw - from.yaw) * ease(fraction)
+        camera.pitch = from.pitch + (to.pitch - from.pitch) * ease(fraction)
+      }
+    }
+    const p = change ? change.motion.at(fraction) : pose(t)
+    displayed = p
+    if (fraction === 1) change = undefined
+    const blend = change ? { target: change.motion.to, progress: ease(fraction) } : undefined
+    draw(canvas, p, t, !playing, stops[selected]?.point, blend)
     if (physics.open) {
       for (const path of document.querySelectorAll('.marker'))
         path.setAttribute('transform', 'translate(' + t * 240 + ' 0)')
-      if (!playing && chart.children.length) {
+      if (!playing && !change && chart.children.length) {
         const m = measure(p, t)
         for (const [id, , unit] of graphs) $('#' + id).textContent = m[id].toFixed(1) + ' ' + unit
       }

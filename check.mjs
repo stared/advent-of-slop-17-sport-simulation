@@ -330,6 +330,27 @@ try {
       }, time * 60)
     }
     console.log('Verified paused review links for all eight movements.')
+    // A manually selected camera survives a switch and the phase buttons
+    // settle on the requested frame even if another move is in progress.
+    await show('Rau')
+    await stop('Curl')
+    await page.waitForFunction(() => document.querySelector('#inertia').textContent.includes('kg') &&
+      !document.querySelector('#inertia').textContent.includes(' to '))
+    assert.equal(await page.inputValue('#view'), '1')
+    assert.equal(await page.getAttribute('#play', 'aria-label'), 'Play')
+    await page.goto(server.resolvedUrls.local[0] + '?figure=snake&t=1')
+    await page.waitForSelector('#body[data-engine]')
+    await page.evaluate(async () => { window.testCamera = (await import('./src/render.ts')).camera })
+    await show('Rau')
+    await page.waitForFunction(() => window.testCamera.yaw < -0.05 && window.testCamera.yaw > -1.5)
+    await show('Tilt')
+    await page.waitForFunction(() => Math.abs(window.testCamera.yaw - 0.26) < 1e-6)
+    assert.equal(await page.getAttribute('#play', 'aria-label'), 'Play')
+    await page.click('#play')
+    await show('Body roll')
+    await page.waitForFunction(() => Math.abs(window.testCamera.yaw + Math.PI / 2) < 1e-6)
+    assert.equal(await page.getAttribute('#play', 'aria-label'), 'Pause')
+    console.log('Verified phase selection, interrupted camera motion and playback state.')
   }
 } finally {
   await browser.close()

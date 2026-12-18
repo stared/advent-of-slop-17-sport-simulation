@@ -60,6 +60,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
     t: number,
     layers: typeof import('./render').layers,
     frame?: TrailFrame,
+    blend?: import('./render').Blend,
   ) => {
     const d = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.floor(w * d) || canvas.height !== Math.floor(h * d))
@@ -78,7 +79,7 @@ export async function makeDancer(canvas: HTMLCanvasElement) {
       skin(pose)
       vertices.needsUpdate = true
       body.move(positions)
-      hair.move(pose, t)
+      hair.move(pose, t, blend)
     }
     spine.scene.visible = layers.Spine
     if (layers.Spine) spine.move(pose, body.scale.value)

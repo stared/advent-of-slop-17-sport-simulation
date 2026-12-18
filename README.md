@@ -2,6 +2,8 @@
 
 A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Drag to orbit, scroll to zoom, press Space to pause and use the arrow keys to advance by 0.05 seconds. Open **Inertia & torque** to inspect a moment on either curve.
 
+Switch movements or select a named phase to see the dancer step into the next pose. The loop clock holds during the transition and resumes if it was playing. Manual camera angles and zoom carry over. The default camera glides to the view for each figure. Frame stepping, graph scrubbing and reduced-motion mode stay immediate.
+
 ## Movement model
 
 - **Roasted and Tilt** share a four-step weight transfer. Each supporting forefoot stays planted while its heel can pivot. The free foot lifts and steps. The diagonal stays parallel to itself in Roasted and turns with the body in Tilt.
@@ -21,6 +23,8 @@ Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. In turns
 Each bright tip marks a current position. Its pink trail fades over the preceding three quarters of a cycle (three seconds of model time). Pause for labels or pick a phase to isolate one point. Trails start on for waves. In Snake and Tree they follow the head, ribs and sacrum. In Rau and Body roll they follow the head, sternum and midpoint between the hip joints. In turns, enable **Trails** to follow the head, sternum and wrists. Your choice carries across figures. The anatomy review links open with trails hidden.
 
 The WebGL renderer adds light from the body, hair, spine, trails and axis in linear RGB before mapping the result to the display. The white tips and pink trails are small 3D Gaussian light sources. Their brightness depends on how much of the dancer lies between the light and the camera. The renderer approximates this using the first entry and exit along each ray and an illustrative attenuation coefficient. Overlapping limbs can hide further layers from this calculation. The surface and spine use glowing points. This is a visual aid, with no simulation of tissue scattering.
+
+Between figures the model blends rotations relative to each joint’s parent. It chooses a stepping order by checking clearance between the feet and uses extra steps for large turns. These connections illustrate the pose change. They are outside the four-second loops used for the graphs, trails and axes.
 
 Leg positions follow foot contact and pelvic motion via inverse kinematics. The light under each foot represents assumed support. The model prescribes motion, with no motion capture, partner simulation or measured floor forces. The curves estimate upper-body inertia and net torque about the measurement axis over a four-second cycle. Playback speed only changes viewing time.
 

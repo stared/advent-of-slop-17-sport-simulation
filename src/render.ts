@@ -8,7 +8,9 @@ export const camera = { yaw: -0.38, pitch: 0.12, zoom: 1 }
 export const layers = { Spine: true, Axis: true, 'Pelvic tilt': false, Trails: false, Body: true }
 let paths: V[][] = []
 let snapshots: V[][] = []
-let overhead = 0
+export type Blend = { target: Pose; progress: number }
+let overhead = 0, lastHeight = 0, startHeight = 0
+let destination: Pose | undefined
 function landmarks(p: Pose) {
   // Turns: head, chest and both wrists show the upper body orbiting the axis.
   // Side waves: keep the model's ribs and sacrum landmarks used by the stops.
@@ -43,7 +45,13 @@ export async function prepare(canvas: HTMLCanvasElement) {
   const rig = await import('./dancer')
   dancer = await rig.makeDancer(canvas)
 }
-export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: boolean, focus?: number) {
+export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: boolean, focus?: number, blend?: Blend) {
+  // Loop-specific paths and measurement axes do not describe the intervening step.
+  const visible = blend ? { ...layers, Axis: false, 'Pelvic tilt': false, Trails: false } : layers
+  if (blend) focus = undefined
+  if (destination !== blend?.target) startHeight = lastHeight
+  destination = blend?.target
+  lastHeight = blend ? startHeight + (overhead - startHeight) * blend.progress : overhead
   const { pivot } = p
   const tracked = landmarks(p)
   const w = canvas.clientWidth,
@@ -60,10 +68,10 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
     return c
   }
   let c = context(document.querySelector<HTMLCanvasElement>('#floor')!)
-  const k = Math.min(h / (2.01 + overhead), w / 2.04) * camera.zoom
+  const k = Math.min(h / (2.01 + lastHeight), w / 2.04) * camera.zoom
   const right = new V(Math.cos(camera.yaw), 0, -Math.sin(camera.yaw))
   const vertical = up.clone().applyAxisAngle(right, -camera.pitch)
-  const centre = new V(0, 0.866 + overhead / 2, 0)
+  const centre = new V(0, 0.866 + lastHeight / 2, 0)
   function xy(v: V) {
     return [w * 0.5 + k * v.dot(right), h * 0.5 - k * (v.dot(vertical) - centre.y * vertical.y)] as const
   }
@@ -81,7 +89,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
     c.fill()
   }
   // Diffuse pool of light shows which foot bears the weight.
-  if (layers.Body)
+  if (visible.Body)
     for (const l of p.limbs) {
       const [x, y] = xy(new V(l.ball.x, 0, l.ball.z))
       c.save()
@@ -96,26 +104,26 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       c.fillRect(-width, -width, width * 2, width * 2)
       c.restore()
     }
-  if (!layers.Body && layers.Trails && layers.Spine) {
+  if (!visible.Body && visible.Trails && visible.Spine) {
     c.globalCompositeOperation = 'lighter'
     for (const points of snapshots) line(points, '#5cadff52', 1.3)
     c.globalCompositeOperation = 'source-over'
   }
   const r = Math.max(3, Math.min(4.5, k * 0.011))
-  const frame = layers.Trails || focus !== undefined
-    ? { tracked, paths: layers.Trails ? paths : undefined, tipRadius: r / k, focus }
+  const frame = visible.Trails || focus !== undefined
+    ? { tracked, paths: visible.Trails ? paths : undefined, tipRadius: r / k, focus }
     : undefined
-  dancer?.(p, w, h, k, right, vertical, centre, t, layers, frame)
+  dancer?.(p, w, h, k, right, vertical, centre, t, visible, frame, blend)
   c = context(canvas)
-  if (layers.Body && !dancer) {
+  if (visible.Body && !dancer) {
     for (const l of p.limbs) {
       line([l.toe, l.ankle, l.knee, l.hip, pivot], '#98a9de', 6)
       line([l.hand, l.knuckle, l.wrist, l.elbow, l.shoulder, p.spine[12]!], '#98a9de', 4)
     }
-    if (!layers.Spine) line(p.spine, '#98a9de', 6)
+    if (!visible.Spine) line(p.spine, '#98a9de', 6)
     dot(p.head, k * 0.082, '#98a9de')
   }
-  if (layers.Spine) {
+  if (visible.Spine) {
     if (!dancer) {
       fallbackSpine ??= spineSamples()
       const { positions, spark, update } = fallbackSpine
@@ -134,11 +142,11 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
       c.shadowBlur = 0
     }
   }
-  if (!dancer && (settings.figure < 2 ? layers.Axis : layers['Pelvic tilt'])) {
+  if (!dancer && (settings.figure < 2 ? visible.Axis : layers['Pelvic tilt'])) {
     c.save()
     c.shadowColor = '#ff992a'
     c.shadowBlur = 6
-    const g = guide(p, right.clone().cross(vertical), layers.Body)
+    const g = guide(p, right.clone().cross(vertical), visible.Body)
     c.lineCap = 'round'
     if (g.turn) line([g.start, g.end], '#ffcb79cc', 2)
     const arc = Array.from({ length: 81 }, (_, i) => {
@@ -169,10 +177,10 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
     settings.figure < 2 ? 'Wrist' : 'Hips', 'Wrist']
   const labels: { x: number; y: number; width: number }[] = []
   for (const [j, v] of tracked.entries()) {
-    if (focus !== undefined ? focus !== j : !layers.Trails) continue
+    if (focus !== undefined ? focus !== j : !visible.Trails) continue
     c.save()
     if (!dancer) c.globalCompositeOperation = 'lighter'
-    if (!dancer && layers.Trails) {
+    if (!dancer && visible.Trails) {
       const path = paths[j]!
       const count = path.length - 1
       c.lineCap = 'round'
@@ -218,7 +226,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
           return Math.abs(cx - a) < width / 2 + 5 && Math.abs(cy - b) < 13
         }
         if (tracked.some(covers)) continue
-        if (layers.Trails && path.some((v, i) => (t + 1 - i / count) % 1 < trailSpan * 0.8 && covers(v))) continue
+        if (visible.Trails && path.some((v, i) => (t + 1 - i / count) % 1 < trailSpan * 0.8 && covers(v))) continue
         c.strokeText(label, cx, cy)
         c.fillText(label, cx, cy)
         labels.push({ x: cx, y: cy, width })

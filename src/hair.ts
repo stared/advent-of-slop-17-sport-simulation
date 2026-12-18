@@ -80,14 +80,36 @@ export function makeHair() {
     ripple = new V()
   let key = ''
   let sample: ReturnType<typeof simulateHair>
-  function move(p: Pose, t: number) {
+  // Save the last rendered locks in head space, including an interrupted
+  // transition. The scalp follows the interpolated skeleton throughout.
+  let previous: Pose | undefined
+  let source: V[][] | undefined
+  let destination: Pose | undefined
+  function move(p: Pose, t: number, blend?: import('./render').Blend) {
     const next = JSON.stringify(settings)
     if (key !== next) {
       sample = simulateHair()
       key = next
     }
+    const target = blend?.target
+    if (target !== destination) {
+      destination = target
+      if (previous && target) {
+        const inverse = previous.neck.clone().invert()
+        const base = previous.spine[16]!
+        source = curves.map(row => row.map(v => v.clone().sub(base).applyQuaternion(inverse)))
+      } else source = undefined
+    }
+    previous = p
+    const inverse = target?.neck.clone().invert()
     for (let j = 0; j < guides; j++) {
-      for (let i = 0; i <= segments; i++) sample(curves[j]![i]!, t, j, i)
+      for (let i = 0; i <= segments; i++) {
+        const v = sample(curves[j]![i]!, t, j, i)
+        if (source && blend && target && inverse) {
+          v.sub(target.spine[16]!).applyQuaternion(inverse).lerp(source[j]![i]!, 1 - blend.progress)
+          v.applyQuaternion(p.neck).add(p.spine[16]!)
+        }
+      }
     }
 
     let index = 0
