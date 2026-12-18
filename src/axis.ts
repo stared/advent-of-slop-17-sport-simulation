@@ -33,9 +33,11 @@ export function guide(p: Pose, direction?: V, body = false) {
     : new V(0, 1, 0).applyQuaternion(p.frames[0]!)
   radial.projectOnPlane(axis).normalize()
   const facing = direction ? Math.abs(direction.dot(axis)) : 0
-  const tangent = axis.clone().cross(radial)
+  // The arrow follows the motion. The signed torque convention stays fixed.
+  const normal = axis.clone().multiplyScalar(p.direction)
+  const tangent = normal.clone().cross(radial)
   // Give the head room inside the cue when looking down the axis.
   const clearance = tilt ? 0.05 + 0.62 * Math.sin((settings.amplitude * Math.PI) / 180) : 0.39
   const radius = turn ? turnRadius + clearance * MathUtils.smoothstep(facing, 0.6, 0.94) : pelvicRadius
-  return { start, end, center, radial, tangent, turn, radius }
+  return { start, end, center, radial, tangent, normal, turn, radius }
 }

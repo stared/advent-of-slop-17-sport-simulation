@@ -6,7 +6,7 @@ const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
   Z = new V(0, 0, 1)
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
-export const settings = { figure: 0, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, size: 1 }
+export const settings = { figure: 0, reverse: false, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, size: 1 }
 export const period = 4
 export const trailSpan = 3 / 4 // leave the next quarter of the cycle clear
 export const trailFade = 1.5
@@ -153,23 +153,32 @@ export function pose(t: number) {
   const { figure: f, amplitude, reach } = settings
   const a = (amplitude * Math.PI) / 180,
     phase = t * tau
-  const spin = phase - 0.055 * Math.sin(4 * phase)
+  // Keep the inclination on the same side. Reversing the yaw changes
+  // which shoulder comes through first, even at the same inclination.
+  const direction = settings.reverse && f < 2 ? -1 : 1
+  const spinAt = (p: number) => direction * (p - 0.055 * Math.sin(4 * p))
+  const spin = spinAt(phase)
+  const twistAt = (p: number, i: number) =>
+    spinAt(p) - direction * (i / 16) * (0.21 + 0.07 * Math.cos(p * 4))
   const turn = f < 2
   const side = f === 2 || f === 3 ? lateralWave(phase) : null
   const rau = f === 4 ? stationaryRau(t) : null
-  const step = turn ? turningStep(t, spin, a, f === 1) : null
+  const step = turn ? turningStep(t, spin, a, f === 1, direction) : null
   const roll = f === 5 ? bodyRoll(phase) : null
   const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
   const feet = step?.feet ?? groundedFeet(rau?.forward ?? (roll ? pivot.z : pressure), f, settings.size)
-  const look = rot(X, 0.15 + 0.18 * Math.sin(phase - 0.7)).multiply(rot(Y, 0.35))
+  // Roasted passes through opposite side bends. In Tilt the low
+  // shoulder stays low and the gaze stays on the turning side.
+  const gaze = direction * (f === 0 ? 0.5 * Math.cos(spin) : 0.35)
+  const look = rot(X, 0.15 + 0.18 * Math.sin(direction * phase - 0.7)).multiply(rot(Y, gaze))
   function turnFrame(i: number) {
     // Let the pelvis carry part of the inclination, then distribute the
     // rest up to the chest. The axis stays fixed in the room for Roasted.
     const u = Math.min(1, i / 11)
     const lean = rot(Z, -a * (0.2 + 0.8 * u))
-    const twist = rot(Y, spin - (i / 16) * (0.21 + 0.07 * Math.cos(phase * 4)))
+    const twist = rot(Y, twistAt(phase, i))
     const frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
     if (i > 12) frame.multiply(new Quaternion().slerp(look, (i - 12) / 5))
     return frame
@@ -209,8 +218,14 @@ export function pose(t: number) {
   }
   const lead = rau || roll ? pitchAt(0.12) : 0
   const lag = rau || roll ? pitchAt(0.28) : 0
+  // Free arms lag the turning ribs about the actual turn axis. Sample
+  // earlier in both directions so the hands never anticipate a reversal.
+  const armLag = (seconds: number) =>
+    twistAt(phase - seconds * tau / period, shoulderLevel) - twistAt(phase, shoulderLevel)
+  const elbowLag = turn ? rot(axis, armLag(0.06 * reach)) : null
+  const wristLag = turn ? rot(axis, armLag(0.13 * reach)) : null
   const limbs = [-1, 1].map((s, i) => {
-    const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s)
+    const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s * direction)
     let arm: Quaternion, fore: Quaternion
     if (rau || roll) {
       const spread = 0.16 + reach * (0.78 - 0.24 * Math.sin(lead) + 0.15 * s)
@@ -224,17 +239,21 @@ export function pose(t: number) {
     } else {
       const lift = 0.5 + 0.5 * follow
       const spread = turn
-        ? 0.26 + reach * (s < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
+        ? 0.26 + reach * (s * direction < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
         : 0.16 + reach * 0.6
       arm = chest
         .clone()
         .multiply(rot(Z, s * spread))
         .multiply(rot(X, turn ? -0.28 : -0.08))
       const flex = turn ? 0.43 + (1 - reach) * 1.15 + 0.22 * Math.cos(phase - 0.4) : 0.43
-      fore = arm
-        .clone()
-        .multiply(rot(X, -flex))
-        .multiply(rot(Z, s * (turn ? 0.42 : 0.16)))
+      fore = arm.clone()
+      if (elbowLag && wristLag) {
+        arm.premultiply(elbowLag)
+        fore.premultiply(wristLag)
+        // Gather both forearms inward at the compact end of Arm reach.
+        fore.multiply(rot(Y, -s * 0.85 * (1 - reach)))
+      }
+      fore.multiply(rot(X, -flex)).multiply(rot(Z, s * (turn ? 0.42 * reach : 0.16)))
     }
     const pronation = -s * (rau ? 0.96 : f === 5 ? 0.42 : 0.71)
     const palm = fore
@@ -245,11 +264,11 @@ export function pose(t: number) {
     fore.multiply(rot(Y, 0.56 * pronation))
     // The collarbone pivots with the reach. Resolve elevation in the
     // chest frame so leaning the entire body does not shrug the shoulders.
-    const direction = new V(0, -1, 0).applyQuaternion(arm).applyQuaternion(chest.clone().invert())
-    const elevation = Math.acos(Math.max(-1, Math.min(1, -direction.y)))
+    const armDirection = new V(0, -1, 0).applyQuaternion(arm).applyQuaternion(chest.clone().invert())
+    const elevation = Math.acos(Math.max(-1, Math.min(1, -armDirection.y)))
     const girdle = chest
       .clone()
-      .multiply(rot(Y, -s * direction.z * 0.22))
+      .multiply(rot(Y, -s * armDirection.z * 0.22))
       .multiply(rot(Z, s * Math.max(0, elevation - Math.PI / 4) * 0.32))
     const clavicle = joint('Clavicle', s)
       .sub(restSpine[shoulderLevel]!)
@@ -290,6 +309,7 @@ export function pose(t: number) {
     neck,
     limbs,
     axis,
+    direction,
     masses,
     pivot,
     sternum,

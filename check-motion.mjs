@@ -7,10 +7,11 @@ import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from '.
 
 // Validate the loop across parameter ranges. Metres, seconds.
 const near = (x, y) => assert(Math.abs(x - y) < 1e-7, `${x} differs from ${y}`)
-for (let figure = 0; figure < 6; figure++) {
+const variants = [[0, false], [0, true], [1, false], [1, true], [2, false], [3, false], [4, false], [5, false]]
+for (const [figure, reverse] of variants) {
   for (const param of [0, 0.5, 1]) {
     Object.assign(settings, {
-      figure,
+      figure, reverse,
       amplitude: 55 * param,
       shift: 0.18 * param,
       delay: 1.8 * param,
@@ -20,6 +21,18 @@ for (let figure = 0; figure < 6; figure++) {
     const start = pose(0),
       end = pose(1)
     near(start.head.distanceTo(end.head), 0)
+    if (figure < 2) {
+      near(start.limbs[reverse ? 0 : 1].load, 1)
+      // The starting lean stays on the left. At the quarter turn the
+      // lower shoulder has moved forward in reverse, back in forward.
+      const quarter = pose(0.25)
+      const [right, left] = quarter.limbs
+      assert((left.shoulder.z - right.shoulder.z) * (reverse ? 1 : -1) > 0.1)
+      if (param > 0) {
+        assert(start.spine[12].x > start.pivot.x)
+        if (figure === 1) assert(left.shoulder.y < right.shoulder.y)
+      }
+    }
     let last = start
     let transfers = 0,
       angle = 0
@@ -35,7 +48,7 @@ for (let figure = 0; figure < 6; figure++) {
       angle += step
       near(g.start.clone().sub(p.origin).cross(p.axis).length(), 0)
       near(g.end.clone().sub(p.origin).cross(p.axis).length(), 0)
-      near(g.radial.clone().cross(g.tangent).dot(p.axis), 1)
+      near(g.radial.clone().cross(g.tangent).dot(p.axis), reverse ? -1 : 1)
       if (figure < 2) {
         assert(g.turn)
         const overhead = guide(p, undefined, true)
@@ -196,8 +209,8 @@ for (const figure of [4, 5]) {
     }
   }
 }
-for (let figure = 0; figure < 6; figure++) {
-  Object.assign(settings, { figure, reach: 0.83, amplitude: 36, shift: 0.15, size: 1 })
+for (const [figure, reverse] of variants) {
+  Object.assign(settings, { figure, reverse, reach: 0.83, amplitude: 36, shift: 0.15, size: 1 })
   const sample = simulateHair()
   for (let k = 0; k < 256; k++) {
     const t = k / 256

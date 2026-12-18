@@ -171,7 +171,7 @@ export function makeAxis() {
     arc.visible = !g.turn && facing > 0.04
     const cue = g.turn ? arrow : arc
     cue.position.copy(g.center)
-    cue.quaternion.setFromRotationMatrix(basis.makeBasis(g.radial, g.tangent, p.axis))
+    cue.quaternion.setFromRotationMatrix(basis.makeBasis(g.radial, g.tangent, g.normal))
     lineOpacity.value = 0.82 * Math.min(1, (1 - facing) * 12)
     arcOpacity.value = Math.min(1, facing * 3)
   }

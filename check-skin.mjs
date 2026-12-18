@@ -80,14 +80,15 @@ assert(faces.length > 1800)
 let poses = 0
 const transformed = new Vector3(),
   out = new Vector3()
+const variants = [[0, false], [0, true], [1, false], [1, true], [2, false], [3, false], [4, false], [5, false]]
 for (const controls of [
   { ...settings },
   { amplitude: 55, shift: 0.18, delay: 1.8, size: 1 },
   { amplitude: 0, shift: 0.18, delay: 0, size: 0.5 },
   { amplitude: 27, shift: 0.1, delay: 1.8, size: 0.75 },
 ])
-  for (let figure = 0; figure < 6; figure++) {
-    Object.assign(settings, controls, { figure })
+  for (const [figure, reverse] of variants) {
+    Object.assign(settings, controls, { figure, reverse })
     for (let j = 0; j < 80; j++) {
       const p = pose(j / 80)
       skin(p)

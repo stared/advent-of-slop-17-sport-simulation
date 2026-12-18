@@ -19,18 +19,21 @@ function foot(s: number, ball: V, direction: number, rise: number, load: number)
   return { ball, ankle, toe, frame, bearing, load }
 }
 
-export function turningStep(t: number, angle: number, tilt: number, travelling: boolean) {
+export function turningStep(t: number, angle: number, tilt: number, travelling: boolean, direction: number) {
   // Four alternating transfers. The pelvis follows the support change and the
   // next foot collects underneath it before opening for the next placement.
   const feet = [-1, 1].map((s) => {
-    const cycle = t * 2 - (s < 0 ? 0.5 : 0)
+    // Change the supporting leg and the landing direction together.
+    // Time still advances through lift, placement and transfer.
+    const offset = s === direction ? 0 : 0.5
+    const cycle = t * 2 - offset
     const step = Math.floor(cycle + 0.5)
     const u = cycle - step
-    const contactAngle = (step + (s < 0 ? 0.5 : 0)) * Math.PI
+    const contactAngle = (step + offset) * Math.PI
     const swing = clamp((Math.abs(u) - 0.36) / 0.28)
     const progress = smooth(swing)
     const lift = Math.sin(Math.PI * progress)
-    const where = contactAngle + Math.sign(u) * progress * Math.PI
+    const where = direction * (contactAngle + Math.sign(u) * progress * Math.PI)
     const ball = new V(
       s * (0.139 - 0.067 * lift),
       dimensions.ballHeight + 0.055 * lift,
@@ -43,7 +46,7 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
   })
   // Smooth the support path over a longer interval than the actual transfer.
   // The hips are already travelling while the free foot is still in the air.
-  const roll = 0.5 + 0.5 * Math.cos(t * tau * 2)
+  const roll = 0.5 + direction * 0.5 * Math.cos(t * tau * 2)
   const support = feet[0]!.ball.clone().lerp(feet[1]!.ball, roll)
   const pivot = support.multiplyScalar(0.55)
   // Soften the knees enough to keep the higher hip within leg reach.
