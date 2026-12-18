@@ -11,7 +11,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x))
 
 // The ball is the floor contact. The heel can peel up and swivel around it.
 // A sole can move across the floor only during the free part of a step.
-function foot(s: number, ball: V, direction: number, rise: number, load: number) {
+export function foot(s: number, ball: V, direction: number, rise: number, load: number) {
   const bearing = yaw(direction)
   const frame = bearing.clone().multiply(new Quaternion().setFromAxisAngle(X, rise))
   const ankle = joint('Foot', s).sub(joint('ToeBase', s)).applyQuaternion(frame).add(ball)
@@ -71,7 +71,7 @@ export function groundedFeet(shift: number, figure: number, size: number) {
 
 // With the feet placed, find the maximum height that both hip sockets
 // can reach. A smooth minimum keeps the knees soft through support changes.
-export function placePelvis(pivot: V, rotation: Quaternion, feet: ReturnType<typeof groundedFeet>) {
+export function placePelvis(pivot: V, rotation: Quaternion, feet: ReturnType<typeof groundedFeet>, softness = 0.012) {
   const reach = dimensions.thigh + dimensions.shin
   const hips = hipOffsets.map((offset) => offset.clone().applyQuaternion(rotation))
   for (const [i, offset] of hips.entries()) {
@@ -79,7 +79,7 @@ export function placePelvis(pivot: V, rotation: Quaternion, feet: ReturnType<typ
     const x = pivot.x + offset.x - ankle.x,
       z = pivot.z + offset.z - ankle.z
     const ceiling = ankle.y - offset.y + Math.sqrt(reach * reach - x * x - z * z)
-    pivot.y = (pivot.y + ceiling - Math.hypot(pivot.y - ceiling, 0.012)) / 2
+    pivot.y = (pivot.y + ceiling - Math.hypot(pivot.y - ceiling, softness)) / 2
   }
   return hips.map((offset) => offset.add(pivot))
 }

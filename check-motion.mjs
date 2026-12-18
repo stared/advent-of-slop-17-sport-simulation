@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { dimensions, link, hipOffsets } from './src/rig.ts'
+import { transition } from './src/transition.ts'
 import { guide } from './src/axis.ts'
 import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
 import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from './src/model.ts'
@@ -236,4 +237,41 @@ for (const [figure, reverse] of variants) {
     }
   }
 }
+// Sample every directed movement pair, including opposite headings,
+// airborne starts and targets, and a second selection before landing.
+for (let phase = 0; phase < 16; phase++) {
+  const poses = variants.map(([figure, reverse]) => {
+    Object.assign(settings, { figure, reverse })
+    return pose(phase / 16)
+  })
+  for (const from of poses) for (const to of poses) {
+    if (from === to) continue
+    const move = transition(from, to)
+    assert.equal(move.at(0), from)
+    assert.equal(move.at(1), to)
+    let last = from
+    for (let i = 1; i <= 36; i++) {
+      const p = move.at(i / 36)
+      near(p.limbs[0].load + p.limbs[1].load, 1)
+      assert(p.limbs[0].knee.distanceTo(p.limbs[1].knee) > 0.12)
+      assert(p.limbs[0].ankle.distanceTo(p.limbs[1].ankle) > 0.07)
+      for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), link)
+      for (const [j, l] of p.limbs.entries()) {
+        near(l.hip.distanceTo(l.knee), dimensions.thigh)
+        near(l.knee.distanceTo(l.ankle), dimensions.shin)
+        near(l.shoulder.distanceTo(l.elbow), dimensions.upperArm)
+        near(l.elbow.distanceTo(l.wrist), dimensions.forearm)
+        if (l.load > 1e-6) {
+          near(l.ball.y, dimensions.ballHeight)
+          if (last.limbs[j].load > 1e-6) near(l.ball.distanceTo(last.limbs[j].ball), 0)
+        }
+      }
+      last = p
+    }
+    const interrupted = move.at(0.38)
+    const next = transition(interrupted, poses[4])
+    assert(next.at(0.001).head.distanceTo(interrupted.head) < 0.001)
+  }
+}
+console.log('Passed all movement pairs at 16 phases and interrupted transitions.')
 console.log('Passed motion, limb length, planted foot, weight transfer, wave timing and hair loop checks.')

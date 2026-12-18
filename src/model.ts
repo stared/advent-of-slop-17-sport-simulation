@@ -184,31 +184,14 @@ export function pose(t: number) {
     return frame
   }
   const pelvis = turn ? turnFrame(0) : (side ?? rau ?? roll!).pelvis
-  const hipsInSpace = placePelvis(pivot, pelvis, feet)
   const axis = [Y.clone().applyQuaternion(rot(Z, -a)), Y, Z, Z, X, X][f]!
-  const spine = [pivot]
   const frames = [pelvis]
-  const masses: [V, number][] = []
-  // Integrate local tangents from sacrum to skull base in metres.
-  for (let i = 1; i <= 16; i++) {
-    const frame = turn ? turnFrame(i) : (side ?? rau ?? roll!).frame(i)
-    frames.push(frame)
-    const point = spine[i - 1]!.clone().add(new V(0, link, 0).applyQuaternion(frame))
-    spine.push(point)
-    masses.push([point, 1.55])
-  }
-  const local = (origin: V, q: Quaternion, x: number, y: number, z: number) =>
-    new V(x, y, z).applyQuaternion(q).add(origin)
-  // Sternum: front of the mid-chest, on the rib-bearing level of the spine.
-  // It is the leading chest point in Body roll and Rau.
-  const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12)
+  for (let i = 1; i <= 16; i++) frames.push(turn ? turnFrame(i) : (side ?? rau ?? roll!).frame(i))
   const chest = frames[shoulderLevel]!
   const neck =
     side?.neck ??
     rau?.neck ??
     (turn ? frames[16]!.clone().multiply(new Quaternion().slerp(look, 0.2)) : frames[16]!)
-  const head = local(spine[16]!, neck, 0, neckLength, 0.035)
-  masses.push([head, 4.6])
   // Free arms respond to the ribs with successively longer delays.
   // Keep gravity in the reference frame as the torso folds over.
   const pitchAt = (seconds: number) => {
@@ -224,7 +207,7 @@ export function pose(t: number) {
     twistAt(phase - seconds * tau / period, shoulderLevel) - twistAt(phase, shoulderLevel)
   const elbowLag = turn ? rot(axis, armLag(0.06 * reach)) : null
   const wristLag = turn ? rot(axis, armLag(0.13 * reach)) : null
-  const limbs = [-1, 1].map((s, i) => {
+  const arms = [-1, 1].map((s) => {
     const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s * direction)
     let arm: Quaternion, fore: Quaternion
     if (rau || roll) {
@@ -270,6 +253,42 @@ export function pose(t: number) {
       .clone()
       .multiply(rot(Y, -s * armDirection.z * 0.22))
       .multiply(rot(Z, s * Math.max(0, elevation - Math.PI / 4) * 0.32))
+    return { girdle, arm, fore, palm }
+  })
+  return assemblePose(pivot, frames, neck, feet, arms, axis, direction, f === 0)
+}
+
+// Motion loops and transitions share one skeleton and the same leg solver.
+export function assemblePose(
+  pivot: V,
+  frames: Quaternion[],
+  neck: Quaternion,
+  feet: ReturnType<typeof groundedFeet>,
+  arms: { girdle: Quaternion; arm: Quaternion; fore: Quaternion; palm: Quaternion }[],
+  axis: V,
+  direction: number,
+  diagonal: boolean,
+  softness = 0.012,
+) {
+  const pelvis = frames[0]!
+  const hipsInSpace = placePelvis(pivot, pelvis, feet, softness)
+  const spine = [pivot]
+  const masses: [V, number][] = []
+  for (const frame of frames.slice(1)) {
+    const point = spine.at(-1)!.clone().add(new V(0, link, 0).applyQuaternion(frame))
+    spine.push(point)
+    masses.push([point, 1.55])
+  }
+  const local = (origin: V, q: Quaternion, x: number, y: number, z: number) =>
+    new V(x, y, z).applyQuaternion(q).add(origin)
+  // Sternum: front of the mid-chest, on the rib-bearing level of the spine.
+  // It is the leading chest point in Body roll and Rau.
+  const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12)
+  const chest = frames[shoulderLevel]!
+  const head = local(spine[16]!, neck, 0, neckLength, 0.035)
+  masses.push([head, 4.6])
+  const limbs = arms.map(({ girdle, arm, fore, palm }, i) => {
+    const s = i === 0 ? -1 : 1
     const clavicle = joint('Clavicle', s)
       .sub(restSpine[shoulderLevel]!)
       .applyQuaternion(chest)
@@ -296,7 +315,7 @@ export function pose(t: number) {
       fore,
       palm,
       hip,
-      ...leg(hip, feet[s < 0 ? 0 : 1]!, pelvis, s),
+      ...leg(hip, feet[i]!, pelvis, s),
     }
   })
   // Midpoint between the hip joints: the centre of the pelvis, below the
@@ -314,7 +333,7 @@ export function pose(t: number) {
     pivot,
     sternum,
     hips,
-    origin: f === 0 ? spine[10]! : pivot,
+    origin: diagonal ? spine[10]! : pivot,
   }
 }
 export type Pose = ReturnType<typeof pose>
