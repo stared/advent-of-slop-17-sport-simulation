@@ -140,6 +140,11 @@ assert(drive.hips.z - startRau.hips.z > 0.09)
 assert(Math.abs(drive.sternum.z - startRau.sternum.z) < 0.025)
 assert(pose(1.85 / period).sternum.z > pose(1.55 / period).sternum.z)
 assert(pose(1.85 / period).hips.z < pose(1.55 / period).hips.z)
+// Separate the bottom of the dip from the back of the sweep. Coincident
+// extrema bring the hip trail to a full stop and form a sharp cusp.
+const lowest = heights.indexOf(Math.min(...heights))
+const retreat = rau[lowest + 15].hips
+assert(retreat.y > rau[lowest].hips.y && retreat.z < rau[lowest].hips.z - 0.01)
 assert(range(rau.map((p) => p.head.y)) < 0.42)
 assert(startRau.frames[0].x > 0 && drive.frames[0].x < 0)
 assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
