@@ -53,15 +53,16 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
   return { feet, pivot }
 }
 
-export function groundedFeet(x: number, forward: number, stagger: boolean, roll: boolean) {
-  const balance = clamp(0.5 + (stagger ? forward / 0.31 : roll ? forward / 0.46 : x / 0.34))
+export function groundedFeet(shift: number, figure: number, size: number) {
+  const stagger = figure >= 4
+  const balance = clamp(0.5 + shift / (figure === 4 ? 0.31 : figure === 5 ? 0.46 : 0.34))
+  const width = figure === 4 ? 0.105 : figure === 5 ? 0.137 : 0.195
   // In the staggered stance the rear heel releases as the front leg takes weight.
-  const heel = stagger ? 0.42 * smooth(clamp(2 * balance - 1)) : 0
+  const heel = stagger ? 0.52 * size * smooth(balance) : 0
   return [-1, 1].map((s) => {
     const load = s > 0 ? balance : 1 - balance
-    const width = stagger ? 0.105 : roll ? 0.137 : 0.195
-    const ball = new V(s * width, dimensions.ballHeight, 0.13 + (stagger ? s * 0.16 : roll ? s * 0.035 : 0))
-    return foot(s, ball, s * 0.13, roll ? 0.12 * smooth(clamp(forward / 0.11)) : s < 0 ? heel : 0, load)
+    const ball = new V(s * width, dimensions.ballHeight, 0.13 + (stagger ? s * 0.16 : 0))
+    return foot(s, ball, s * 0.13, s < 0 ? heel : 0, load)
   })
 }
 

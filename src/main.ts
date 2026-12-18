@@ -25,7 +25,7 @@ const studies = [
   ],
   [
     'Body roll',
-    'Follow the wave down from the chest. The knees soften, then the pelvis rolls forward as the chest draws back.',
+    'The chest comes forward first. As it draws back, the hips roll through and the knees absorb the weight.',
   ],
 ] as const
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!

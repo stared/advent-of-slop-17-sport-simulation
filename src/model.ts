@@ -109,14 +109,23 @@ function stationaryRau(t: number) {
 function bodyRoll(phase: number) {
   const size = settings.size
   const advance = (tau * settings.delay) / period
-  const excursion = 0.105 * size
-  const z = (u: number) => excursion * Math.sin(phase + advance * u)
-  const sink = 0.046 * size * (1 + Math.cos(phase - 0.9))
+  // The neck and pelvis set the reach. Split the displacement into a lean
+  // and a travelling bend. At long delays, take more of it through the hip
+  // joints so the middle of the back doesn't have to form a tight arc.
+  const excursion = size * 0.165
+  const wave = (u: number) => excursion * Math.sin(phase + advance * u)
+  const sacrum = wave(0)
+  const lean = wave(1) - sacrum
+  const bend = 1 / (1 + 0.065 * advance ** 2)
+  const z = (u: number) => bend * wave(u) + (1 - bend) * (sacrum + u * lean)
+  // Lower through the legs as the wave reaches the pelvis. Recover over
+  // the rear foot as the upper body starts to come forward again.
+  const sink = 0.065 * size * (1 + Math.cos(phase - 2.55))
   const frame = (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link))
   // The sacrum follows the tangent of this same displacement wave.
-  const slope = (excursion * advance * Math.cos(phase)) / spineLength
+  const slope = (bend * excursion * advance * Math.cos(phase) + (1 - bend) * lean) / spineLength
   return {
-    pivot: new V(0, 0.907 - sink, z(0)),
+    pivot: new V(0, 0.907 - sink, sacrum),
     pelvis: rot(X, Math.asin(slope)),
     frame,
   }
@@ -135,7 +144,7 @@ export function pose(t: number) {
   const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
-  const feet = step?.feet ?? groundedFeet(pressure, rau?.forward ?? pivot.z, !!rau, f === 5)
+  const feet = step?.feet ?? groundedFeet(rau?.forward ?? (roll ? pivot.z : pressure), f, settings.size)
   const look = rot(X, 0.15 + 0.18 * Math.sin(phase - 0.7)).multiply(rot(Y, 0.35))
   function turnFrame(i: number) {
     // Let the pelvis carry part of the inclination, then distribute the
@@ -184,9 +193,9 @@ export function pose(t: number) {
       arm = rot(X, 0.06 - 0.41 * sway - 0.14 * s).multiply(rot(Z, s * (0.21 + 0.47 * reach)))
       fore = rot(X, -1.82 - 0.57 * lift - 0.14 * s + 0.28 * (1 - reach)).multiply(rot(Z, -s * 0.31))
     } else if (f === 5) {
-      const swing = 0.15 * follow
-      arm = rot(X, 0.23 - 0.27 * s - swing).multiply(rot(Z, s * 0.38))
-      fore = rot(X, -0.23 - 0.32 * s - 1.4 * swing).multiply(rot(Z, s * 0.07))
+      const swing = 0.22 * follow
+      arm = rot(X, 0.12 - 0.24 * s - swing).multiply(rot(Z, s * 0.38))
+      fore = rot(X, -0.41 - 0.28 * s - 1.4 * swing).multiply(rot(Z, s * 0.07))
     } else {
       const lift = 0.5 + 0.5 * follow
       const spread = turn

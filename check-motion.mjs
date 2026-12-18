@@ -146,17 +146,25 @@ assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
 assert(pose(0.43).pivot.z < pose(0.43).head.z)
 assert(pose(0.65).head.y < pose(0.85).head.y)
-Object.assign(settings, { figure: 5, delay: 1.4 })
-for (const j of [16, 12, 9, 4, 0]) {
-  const p = pose(0.25 - ((j / 16) * settings.delay) / period)
-  near(p.spine[j].z, 0.105)
-}
-{
-  // In Body roll the sternum leads the pelvis: it is still moving forward
-  // while the hip centre has started to travel back.
-  const lead = pose(0.125)
-  assert(lead.sternum.z > lead.hips.z + 0.1)
-  assert(pose(0.625).sternum.z > pose(0.625).hips.z)
+settings.figure = 5
+for (const delay of [0, 0.5, 1.8, 1.4]) {
+  settings.delay = delay
+  // Measure from the previous half-cycle so the neck crest precedes the
+  // sacrum crest even when it falls across the playback seam.
+  const roll = Array.from({ length: 240 }, (_, i) => pose(i / 240 - 0.5))
+  const peaks = roll[0].spine.map((_, j) => {
+    const z = roll.map((p) => p.spine[j].z)
+    return z.indexOf(Math.max(...z))
+  })
+  near(((peaks[0] - peaks[16]) * period) / roll.length, delay)
+  for (let j = 1; j <= 16; j++) assert(delay ? peaks[j] < peaks[j - 1] : peaks[j] === peaks[j - 1])
+  if (delay === 1.4) {
+    assert(range(roll.map((p) => p.sternum.z)) > 0.27)
+    assert(range(roll.map((p) => p.hips.z)) > 0.32)
+    assert(range(roll.map((p) => p.hips.y)) > 0.11)
+    assert(pose(0.25).hips.z > pose(0.125).hips.z)
+    assert(pose(0.25).sternum.z < pose(0.125).sternum.z)
+  }
 }
 for (let figure = 0; figure < 6; figure++) {
   Object.assign(settings, { figure, amplitude: 36, shift: 0.15, size: 1 })
