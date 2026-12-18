@@ -41,6 +41,18 @@ const studies = [
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
     'Does the wave pass through the chest, waist and pelvis without a sudden hinge? Check when the knees soften and the rear heel rises.',
   ],
+  [
+    'Reverse Roasted',
+    [0, 0.5, 1, 1.65, 2.4, 3.25],
+    'Compare the same times on page 1. The low shoulder now comes forward and the ribs open before folding.',
+    'Follow the change of support from the right foot. Does the gaze cross to the other shoulder as the body turns around the diagonal?',
+  ],
+  [
+    'Reverse Tilt',
+    [0, 0.55, 1.2, 1.85, 2.5, 3.2],
+    'Compare page 2. The same side of the waist stays short as the lean travels in the opposite direction.',
+    'Follow the left hand and the head around the upright axis. How does their timing relate to the supporting foot?',
+  ],
 ]
 
 const server = await createServer({ server: { port: 5198, open: false } })
@@ -83,11 +95,12 @@ try {
       const panel = document.createElement('canvas'),
         ctx = panel.getContext('2d')
       for (const [figure, [name, times, shape, motion]] of studies.entries()) {
-        settings.figure = figure
+        settings.reverse = name.startsWith('Reverse ')
+        settings.figure = settings.reverse ? figure - 6 : figure
         const slug = name.toLowerCase().replace(' ', '-')
         const sheet = document.createElement('article')
         sheet.innerHTML = `
-        <div class="mast">Physics of Zouk · Anatomy review sheets<span>For review &nbsp; / &nbsp; ${figure + 1} of 6</span></div>
+        <div class="mast">Physics of Zouk · Anatomy review sheets<span>For review &nbsp; / &nbsp; ${figure + 1} of ${studies.length}</span></div>
         <div class="title"><div class="name">${name}</div><div>Open a frame to inspect it in 3D. Use ← and → to step by 0.05 s or press Play for quarter speed.</div></div>
         <div class="grid"><span>Time</span>${times.map((t) => '<span>' + t.toFixed(2) + ' s</span>').join('')}</div>
         <div class="notes"><p><strong>Body shape</strong>${shape}</p><p><strong>Movement</strong>${motion}</p></div>
@@ -143,13 +156,13 @@ try {
     { studies, site },
   )
   const sheets = page.locator('article')
-  assert.equal(await sheets.count(), 6)
+  assert.equal(await sheets.count(), studies.length)
   for (const sheet of await sheets.all()) {
     assert.equal(await sheet.locator('a').count(), 18)
     assert(await sheet.evaluate((el) => el.scrollHeight <= el.clientHeight))
   }
   await page.pdf({ path: 'public/review.pdf', preferCSSPageSize: true, printBackground: true })
-  console.log('Six review sheets with 108 links to paused poses.')
+  console.log('Eight review sheets with 144 links to paused poses.')
 } finally {
   await browser.close()
   await server.close()
