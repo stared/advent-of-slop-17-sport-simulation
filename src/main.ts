@@ -9,8 +9,8 @@ import { camera, draw, layers, trace, prepare } from './render'
 const turns = [
   { figure: 0, name: 'Roasted', notes: 'The low shoulder moves back. The chest folds around a steady diagonal.' },
   { figure: 0, name: 'Reverse Roasted', notes: 'The low shoulder moves forward. The chest opens around the same diagonal.', reverse: true },
-  { figure: 1, name: 'Tilt', notes: 'The low shoulder sweeps back around a vertical axis. Follow the head from above.' },
-  { figure: 1, name: 'Reverse Tilt', notes: 'The low shoulder sweeps forward. The head circles the vertical axis with it.', reverse: true },
+  { figure: 1, name: 'Tilt', notes: 'The low arm reaches forward. Watch the head follow it around the vertical axis.' },
+  { figure: 1, name: 'Reverse Tilt', notes: 'The low arm sweeps back with the head. The higher arm reaches forward.', reverse: true },
 ]
 const waves = [
   {
@@ -92,7 +92,7 @@ $('#app').innerHTML = `
 <p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
-<p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In the reverse turns the low shoulder comes toward you first. The dancer starts on the other foot and reaches farther with the other arm. In both directions the ribs follow the feet and the hands follow the ribs. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
+<p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
 <p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>

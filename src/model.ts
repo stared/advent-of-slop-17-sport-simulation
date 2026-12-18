@@ -155,7 +155,10 @@ export function pose(t: number) {
     phase = t * tau
   // Keep the inclination on the same side. Reversing the yaw changes
   // which shoulder comes through first, even at the same inclination.
-  const direction = settings.reverse && f < 2 ? -1 : 1
+  // With the lean on the dancer's left (+X), negative yaw carries
+  // the tilted head forward (+Z). Roasted starts by folding instead.
+  const forward = f === 1 ? -1 : 1
+  const direction = settings.reverse && f < 2 ? -forward : forward
   const spinAt = (p: number) => direction * (p - 0.055 * Math.sin(4 * p))
   const spin = spinAt(phase)
   const twistAt = (p: number, i: number) =>
@@ -201,12 +204,13 @@ export function pose(t: number) {
   }
   const lead = rau || roll ? pitchAt(0.12) : 0
   const lag = rau || roll ? pitchAt(0.28) : 0
-  // Free arms lag the turning ribs about the actual turn axis. Sample
-  // earlier in both directions so the hands never anticipate a reversal.
-  const armLag = (seconds: number) =>
-    twistAt(phase - seconds * tau / period, shoulderLevel) - twistAt(phase, shoulderLevel)
-  const elbowLag = turn ? rot(axis, armLag(0.06 * reach)) : null
-  const wristLag = turn ? rot(axis, armLag(0.13 * reach)) : null
+  // In Roasted the arms trail the ribs. In Tilt the low arm reaches
+  // into the sweep and the high arm counterbalances it.
+  const armOffset = (seconds: number) =>
+    twistAt(phase + seconds * tau / period, shoulderLevel) - twistAt(phase, shoulderLevel)
+  const timing = f === 1 ? reach : -reach
+  const elbowOffset = turn ? rot(axis, armOffset(0.06 * timing)) : null
+  const wristOffset = turn ? rot(axis, armOffset(0.13 * timing)) : null
   const arms = [-1, 1].map((s) => {
     const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s * direction)
     let arm: Quaternion, fore: Quaternion
@@ -224,15 +228,19 @@ export function pose(t: number) {
       const spread = turn
         ? 0.26 + reach * (s * direction < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
         : 0.16 + reach * 0.6
+      // Open the two shoulders in opposite directions. As reach falls
+      // to zero both elbows gather in front of the ribs.
+      const sweep = f === 1 ? reach * (0.36 + s * direction * 0.57) : 0
+      const swing = turn ? -0.28 + sweep : -0.08
       arm = chest
         .clone()
         .multiply(rot(Z, s * spread))
-        .multiply(rot(X, turn ? -0.28 : -0.08))
+        .multiply(rot(X, swing))
       const flex = turn ? 0.43 + (1 - reach) * 1.15 + 0.22 * Math.cos(phase - 0.4) : 0.43
       fore = arm.clone()
-      if (elbowLag && wristLag) {
-        arm.premultiply(elbowLag)
-        fore.premultiply(wristLag)
+      if (elbowOffset && wristOffset) {
+        arm.premultiply(elbowOffset)
+        fore.premultiply(wristOffset)
         // Gather both forearms inward at the compact end of Arm reach.
         fore.multiply(rot(Y, -s * 0.85 * (1 - reach)))
       }

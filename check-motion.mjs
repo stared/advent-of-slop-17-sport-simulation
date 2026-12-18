@@ -10,6 +10,9 @@ import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from '.
 const near = (x, y) => assert(Math.abs(x - y) < 1e-7, `${x} differs from ${y}`)
 const variants = [[0, false], [0, true], [1, false], [1, true], [2, false], [3, false], [4, false], [5, false]]
 for (const [figure, reverse] of variants) {
+  // Tilt starts by travelling forward on the low side. Roasted
+  // starts with the low shoulder going back into the fold.
+  const sign = (figure === 1 ? -1 : 1) * (reverse ? -1 : 1)
   for (const param of [0, 0.5, 1]) {
     Object.assign(settings, {
       figure, reverse,
@@ -23,12 +26,10 @@ for (const [figure, reverse] of variants) {
       end = pose(1)
     near(start.head.distanceTo(end.head), 0)
     if (figure < 2) {
-      near(start.limbs[reverse ? 0 : 1].load, 1)
-      // The starting lean stays on the left. At the quarter turn the
-      // lower shoulder has moved forward in reverse, back in forward.
+      near(start.limbs[sign < 0 ? 0 : 1].load, 1)
       const quarter = pose(0.25)
       const [right, left] = quarter.limbs
-      assert((left.shoulder.z - right.shoulder.z) * (reverse ? 1 : -1) > 0.1)
+      assert((left.shoulder.z - right.shoulder.z) * -sign > 0.1)
       if (param > 0) {
         assert(start.spine[12].x > start.pivot.x)
         if (figure === 1) assert(left.shoulder.y < right.shoulder.y)
@@ -49,7 +50,7 @@ for (const [figure, reverse] of variants) {
       angle += step
       near(g.start.clone().sub(p.origin).cross(p.axis).length(), 0)
       near(g.end.clone().sub(p.origin).cross(p.axis).length(), 0)
-      near(g.radial.clone().cross(g.tangent).dot(p.axis), reverse ? -1 : 1)
+      near(g.radial.clone().cross(g.tangent).dot(p.axis), sign)
       if (figure < 2) {
         assert(g.turn)
         const overhead = guide(p, undefined, true)
@@ -104,6 +105,26 @@ for (const [figure, reverse] of variants) {
     if (figure < 2) assert.equal(transfers, 4)
   }
 }
+// Compare the tilt against the dancer’s forward direction, independently
+// of the arrow. Use the head orbit relative to the moving pelvis.
+for (const reverse of [false, true]) {
+  Object.assign(settings, { figure: 1, reverse, reach: 0.83, amplitude: 36 })
+  const orbit = t => {
+    const p = pose(t)
+    return p.head.clone().sub(p.pivot)
+  }
+  for (let i = 0; i < 180; i++) {
+    const t = i / 180
+    const p = pose(t)
+    const travel = new Vector3(0, 0, reverse ? -1 : 1).applyQuaternion(p.frames[12])
+    assert(orbit(t + 0.001).sub(orbit(t - 0.001)).dot(travel) > 0)
+    const [high, low] = p.limbs
+    assert(low.shoulder.y < high.shoulder.y)
+    assert(low.wrist.clone().sub(low.shoulder).dot(travel) > 0.04)
+    assert(low.hand.clone().sub(high.hand).dot(travel) > 0.35)
+  }
+}
+settings.reverse = false
 for (const figure of [2, 3]) {
   for (const shift of [0.05, 0.15, 0.18]) {
     for (const delay of [0.3, 1.4, 1.8]) {
