@@ -91,7 +91,8 @@ nav [role='group'] + [role='group'] {
   margin-top: clamp(18px, 3.5vh, 38px);
 }
 nav button {
-  font-size: clamp(21px, 1.9vw, 31px);
+  font-size: clamp(19px, 1.9vw, min(4.2vh, 31px));
+  white-space: nowrap;
   padding: clamp(7px, 1.2vh, 14px) 0;
   color: #bdc0cf;
   position: relative;
@@ -159,24 +160,11 @@ p {
   line-height: 1.6;
   margin-top: 12px;
 }
-#direction {
-  display: flex;
-  gap: 4px;
-  margin-top: 16px;
-  padding: 3px;
-  border: 1px solid var(--rule);
-  border-radius: 9px;
-  width: fit-content;
+.summary.turn h2 {
+  font-size: clamp(27px, 2.45vw, 36px);
 }
-#direction button {
-  padding: 6px 15px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 6px;
-}
-#direction [aria-pressed='true'] {
-  background: #ffcf911a;
-  color: var(--gold);
+.summary.turn p {
+  min-height: 4.8em;
 }
 #stops {
   display: flex;
@@ -419,22 +407,25 @@ a {
   }
   nav {
     margin-top: 12px;
-    display: flex;
-    gap: 20px;
     align-self: stretch;
-    overflow: auto;
-    scrollbar-width: none;
+  }
+  nav [role='group'] {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  nav [role='group'] + [role='group'] {
+    margin-top: 0;
   }
   nav button {
-    font-size: 19px;
-    flex-shrink: 0;
-    padding: 7px 0;
+    justify-content: center;
+    font-size: clamp(16px, 2.8vw, 20px);
+    padding: 9px 0;
   }
   nav [aria-pressed='true']::before {
     display: none;
   }
-  nav [role='group'] {
-    display: contents;
+  .summary.turn h2 {
+    font-size: 32px;
   }
   section {
     margin: 0 -5%;
@@ -463,11 +454,6 @@ a {
     max-width: 480px;
     align-self: center;
   }
-  #direction {
-    align-self: center;
-    order: -1;
-    margin: 4px 0 15px;
-  }
   #stops {
     order: -1;
     justify-content: center;
@@ -493,16 +479,15 @@ a {
     padding-bottom: 36px;
   }
 }
-@media (max-width: 520px) {
-  nav {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0 18px;
+@media (max-width: 620px) {
+  nav [aria-label='Turns'] {
+    grid-template-columns: repeat(2, 1fr);
   }
   nav button {
-    font-size: 18px;
-    justify-content: center;
+    font-size: clamp(16px, 4.7vw, 19px);
   }
+}
+@media (max-width: 520px) {
   #info {
     font-size: 11px;
     gap: 4px;

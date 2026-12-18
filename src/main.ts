@@ -5,37 +5,34 @@ import './style.css'
 import { measure, period, pose, settings, ribFraction, sideDelay } from './model'
 import { camera, draw, layers, trace, prepare } from './render'
 
-const studies = [
-  [
-    'Roasted',
-    'The shoulders turn around a steady diagonal. Watch the feet change places while the axis keeps its angle.',
-  ],
-  [
-    'Tilt',
-    'The axis stays vertical above the pelvis. Watch the head sweep around it, then try the Top view.',
-  ],
-  ['Snake', 'The head leads the sideways wave. The ribs follow, then the weight settles over the foot.'],
-  [
-    'Tree',
-    'Pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
-  ],
-  [
-    'Rau',
-    'Keep both feet in place. The hips lead, then draw back as the chest comes forward. The head follows last.',
-  ],
-  [
-    'Body roll',
-    'The chest comes forward first. As it draws back, the hips roll through and the knees absorb the weight.',
-  ],
-] as const
-const reverseTurns = [
-  ['Reverse Roasted', 'The diagonal stays fixed. The low shoulder comes forward first and the chest opens before folding.'],
-  ['Reverse Tilt', 'The low shoulder travels forward around the vertical axis. The head circles with it. Try Top view.'],
-] as const
-function study() {
-  const { figure, reverse } = settings
-  return reverse ? reverseTurns[figure]! : studies[figure]!
-}
+const turns = [
+  { figure: 0, name: 'Roasted', notes: 'The low shoulder moves back. The chest folds around a steady diagonal.' },
+  { figure: 0, name: 'Reverse Roasted', notes: 'The low shoulder moves forward. The chest opens around the same diagonal.', reverse: true },
+  { figure: 1, name: 'Tilt', notes: 'The low shoulder sweeps back around a vertical axis. Follow the head from above.' },
+  { figure: 1, name: 'Reverse Tilt', notes: 'The low shoulder sweeps forward. The head circles the vertical axis with it.', reverse: true },
+]
+const waves = [
+  {
+    figure: 2, name: 'Snake',
+    notes: 'The head leads the sideways wave. The ribs follow, then the weight settles over the foot.',
+  },
+  {
+    figure: 3, name: 'Tree',
+    notes: 'Pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
+  },
+  {
+    figure: 4, name: 'Rau',
+    notes: 'Keep both feet in place. The hips lead, then draw back as the chest comes forward. The head follows last.',
+  },
+  {
+    figure: 5, name: 'Body roll',
+    notes: 'The chest comes forward first. As it draws back, the hips roll through and the knees absorb the weight.',
+  },
+]
+type Study = { figure: number, name: string, notes: string, reverse?: boolean }
+const studies: Study[] = [...turns, ...waves]
+let current: Study | undefined
+const buttons = (group: Study[]) => group.map(({ name }) => `<button>${name}</button>`).join('')
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
@@ -52,14 +49,8 @@ const chevron = icon('M6 9l6 6 6-6')
 $('#app').innerHTML = `
 <header><h1>Physics of <i>Zouk</i></h1></header>
 <nav aria-label="Movement">
-  <div role="group" aria-label="Turns">${studies
-    .slice(0, 2)
-    .map(([name]) => `<button>${name}</button>`)
-    .join('')}</div>
-  <div role="group" aria-label="Waves">${studies
-    .slice(2)
-    .map(([name]) => `<button>${name}</button>`)
-    .join('')}</div>
+  <div role="group" aria-label="Turns">${buttons(turns)}</div>
+  <div role="group" aria-label="Waves">${buttons(waves)}</div>
 </nav>
 <section>
   <canvas id="floor"></canvas><canvas id="body"></canvas>
@@ -74,9 +65,6 @@ $('#app').innerHTML = `
 </div>
 <aside>
   <div class="summary"><h2></h2><p id="notes"></p></div>
-  <div id="direction" role="group" aria-label="Turn direction" hidden>
-    <button>Forward</button><button>Reverse</button>
-  </div>
   <div id="stops" role="group" aria-label="Pause at a movement phase" hidden></div>
   <div class="adjust">
     ${parameters
@@ -102,7 +90,7 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
-<p>For Roasted and Tilt, pause and switch between Forward and Reverse. Both start leaning to the dancer’s left. Watch the low shoulder travel back in Forward and come toward you in Reverse. The dancer starts on the other foot and reaches farther with the other arm. In both directions the ribs follow the feet and the hands follow the ribs. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
+<p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In the reverse turns the low shoulder comes toward you first. The dancer starts on the other foot and reaches farther with the other arm. In both directions the ribs follow the feet and the hands follow the ribs. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
 <p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
@@ -171,7 +159,7 @@ let stops = phaseStops()
 let selected = -1
 function highlightStop(index: number) {
   selected = index
-  $('#notes').textContent = stops[index]?.cue || study()[1]
+  $('#notes').textContent = stops[index]?.cue || current!.notes
   $('#stops')
     .querySelectorAll('button')
     .forEach((el, i) => el.setAttribute('aria-pressed', String(index === i)))
@@ -253,20 +241,19 @@ function refresh() {
   dirty = true
 }
 const movements = document.querySelectorAll<HTMLButtonElement>('#app nav button')
-const directions = document.querySelectorAll<HTMLButtonElement>('#direction button')
-directions.forEach((button, i) => button.onclick = () => choose(settings.figure, false, i === 1))
 const trailsButton = $<HTMLButtonElement>('[data-layer="Trails"]')
 let trailsPreference: boolean | undefined
-function choose(i: number, review = false, reverse = settings.reverse) {
-  const prev = settings.figure
+function choose(study: Study, review = false) {
+  const { figure: i, reverse = false } = study
   const lateral = i === 2 || i === 3
-  const comparing =
-    (lateral && (prev === 2 || prev === 3)) ||
-    (i < 2 && prev < 2 && !$('#direction').hidden)
+  const comparing = current && (
+    (lateral && (current.figure === 2 || current.figure === 3)) ||
+    (i < 2 && current.figure < 2)
+  )
+  current = study
   settings.figure = i
-  settings.reverse = i < 2 && reverse
-  $('#direction').hidden = i >= 2
-  directions.forEach((button, j) => button.setAttribute('aria-pressed', String(j === Number(settings.reverse))))
+  settings.reverse = reverse
+  $('.summary').classList.toggle('turn', i < 2)
   $('[data-layer="Axis"]').hidden = i >= 2
   $('[data-layer="Pelvic tilt"]').hidden = i < 2
   $('#reference').textContent = i < 2
@@ -277,7 +264,7 @@ function choose(i: number, review = false, reverse = settings.reverse) {
   // choice across figures, and keep the anatomy review links unobstructed.
   layers.Trails = trailsPreference ?? (i >= 2 && !review)
   trailsButton.setAttribute('aria-pressed', String(layers.Trails))
-  $('aside h2').textContent = study()[0]
+  $('aside h2').textContent = study.name
   $('#tutorial').hidden = i !== 4
   const show = lateral
     ? ['shift', 'delay']
@@ -288,7 +275,7 @@ function choose(i: number, review = false, reverse = settings.reverse) {
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
   $('#delayLabel').textContent = i === 5 ? 'Neck–hip delay' : 'Head–hip delay'
-  movements.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+  movements.forEach((b, j) => b.setAttribute('aria-pressed', String(studies[j] === study)))
   if (!comparing) {
     selected = -1
     if (i >= 4) t = 0
@@ -297,7 +284,7 @@ function choose(i: number, review = false, reverse = settings.reverse) {
   updateStops()
   refresh()
 }
-movements.forEach((b, i) => (b.onclick = () => choose(i)))
+movements.forEach((b, i) => (b.onclick = () => choose(studies[i]!)))
 for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button')) {
   el.onclick = () => {
     const key = el.dataset.layer as keyof typeof layers
@@ -368,11 +355,9 @@ window.onkeydown = (e) => {
 // and playback preference when there is no review link.
 const query = new URLSearchParams(location.search)
 const slug = query.get('figure')
-const reverse = slug === 'reverse-roasted' || slug === 'reverse-tilt'
-const baseFigure = reverse ? slug.slice('reverse-'.length) : slug
-const figure = studies.findIndex(([name]) => name.toLowerCase().replace(' ', '-') === baseFigure)
-const review = figure >= 0 && query.has('t')
-choose(Math.max(0, figure), review, reverse)
+const requested = studies.find(({ name }) => name.toLowerCase().replace(' ', '-') === slug)
+const review = !!requested && query.has('t')
+choose(requested ?? studies[0]!, review)
 if (review) {
   const seconds = Number(query.get('t'))
   const angle = views.findIndex((v) => v !== 'Orbit' && v.toLowerCase() === query.get('view'))

@@ -16,7 +16,7 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#body[data-engine]')
   await page.evaluate(() => document.fonts.ready)
-  const show = (name) => page.locator('#app nav button').filter({ hasText: name }).click()
+  const show = (name) => page.locator('#app nav').getByRole('button', { name, exact: true }).click()
   const stop = (name) => page.locator('#stops button').filter({ hasText: name }).click()
   async function capture(name) {
     await page.waitForTimeout(100)
@@ -270,18 +270,33 @@ try {
     assert(one > 0 && one < all / 2, 'The Hips stop should isolate the hip point')
     await show('Tilt')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
-    for (const name of ['Tilt', 'Roasted']) {
-      await show(name)
-      await page.selectOption('#view', '3')
-      await page.click('#direction button:last-child')
-      assert.equal(await page.innerText('aside h2'), 'Reverse ' + name)
-      assert.equal(await page.inputValue('#view'), '3')
-      await capture('reverse-' + name)
-      await page.click('#direction button:first-child')
-      assert.equal(await page.innerText('aside h2'), name)
+    await page.selectOption('#view', '3')
+    for (const [width, height] of [[1680, 580], [1200, 630], [901, 650], [768, 900], [390, 850], [320, 640]]) {
+      await page.setViewportSize({ width, height })
+      let layout
+      for (const name of ['Roasted', 'Reverse Roasted', 'Tilt', 'Reverse Tilt']) {
+        await show(name)
+        assert.equal(await page.innerText('aside h2'), name)
+        assert.equal(await page.innerText('nav [aria-pressed=true]'), name)
+        assert.equal(await page.inputValue('#view'), '3')
+        const boxes = await page.evaluate(() => {
+          const elements = document.querySelectorAll('nav button, section, #play, #amplitude, #reach, #physics')
+          return [...elements].map(el => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return [x, y + scrollY, width, height]
+          })
+        })
+        assert(await page.evaluate(() =>
+          document.querySelector('nav').getBoundingClientRect().top >= document.querySelector('h1').getBoundingClientRect().bottom
+        ))
+        layout ??= boxes
+        assert.deepEqual(boxes, layout, name + ' moved controls at ' + width)
+        assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+        if (name === 'Reverse Roasted' && process.argv.includes('--layout'))
+          await page.screenshot({ path: '/tmp/turn-menu-' + width + '.png', fullPage: true })
+      }
     }
     await show('Rau')
-    assert(await page.locator('#direction').isHidden())
     console.log('Verified hip trail visibility on mobile and desktop and manual layer choice.')
     await page.setViewportSize({ width: 390, height: 850 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
