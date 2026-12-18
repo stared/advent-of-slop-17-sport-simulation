@@ -31,15 +31,15 @@ const studies = [
   ],
   [
     'Rau',
-    [0, 0.55, 1.1, 1.75, 2.6, 3.4],
-    'Check the hip crease, abdomen and rib cage in profile during the deep curl. Inspect the chin, elbows and wrists as the torso folds.',
-    'Do the knees and rear heel allow the pelvis to come forward first? Watch the transition into the curl and the order of the recovery.',
+    [0, 0.55, 1.1, 1.75, 2.85, 3.4],
+    'Check the hip crease, abdomen and rib cage in profile during the curl. Inspect the chin, elbows and wrists as the torso folds.',
+    'Check that both forefeet stay in place. Between 1.1 and 1.75 seconds, does the chest continue forward as the hips start back?',
   ],
   [
     'Body roll',
     [0, 0.35, 1, 1.65, 2.5, 3.6],
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
-    'Does the wave pass through the chest, waist and pelvis without a sudden hinge? Check when the knees soften and the heels rise.',
+    'Does the wave pass through the chest, waist and pelvis without a sudden hinge? Check when the knees soften and the rear heel rises.',
   ],
 ]
 
