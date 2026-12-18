@@ -15,7 +15,7 @@ const studies = [
     'Tilt',
     [0, 0.55, 1.2, 1.85, 2.5, 3.2],
     'Look at the short side of the waist. Does the rib cage have enough room above the pelvis? Check the neck and the raised shoulder.',
-    'As the lean travels around the vertical axis, does the supporting knee yield enough for each change of foot?',
+    'Watch the head travel forward with the lower shoulder. In profile, does the low hand reach ahead as the high arm opens back?',
   ],
   [
     'Snake',
@@ -51,7 +51,7 @@ const studies = [
     'Reverse Tilt',
     [0, 0.55, 1.2, 1.85, 2.5, 3.2],
     'Compare page 2. The same side of the waist stays short as the lean travels in the opposite direction.',
-    'Follow the left hand and the head around the upright axis. How does their timing relate to the supporting foot?',
+    'The low shoulder sweeps backward with the head. Follow the hand on that side and compare it with the higher arm reaching forward.',
   ],
 ]
 
