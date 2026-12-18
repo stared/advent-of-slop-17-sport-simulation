@@ -1,6 +1,6 @@
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
-import { dimensions, hands, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
+import { dimensions, hands, hipOffsets, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
 export const tau = 2 * Math.PI
 const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
@@ -47,24 +47,24 @@ function lateralWave(phase: number) {
   }
 }
 
-// Stationary Rau, from the side. These are control poses for a periodic cubic
-// B-spline, estimated from the sequence at 7:12–7:16 of the tutorial.
-// Forward and downward sacrum travel (m), then inclinations from vertical (°).
-// Positive pitch is forward. The lower back recovers before the upper back.
+// In-place Rau. Keep the two forefeet fixed throughout. The stepping entry
+// in Jane's lesson at 7:12 adds travel that isn't part of this exercise.
+// Periodic cubic B-spline, with control poses every 0.4 s. The hip centre
+// leads and reverses while the chest is still projecting forward.
 const rauControls = [
-  // Every 0.4 s. Forward, down, pelvis, lumbar, ribs, neck base, head, rear heel lift (m).
-  // The knees yield and the pelvis rolls under before the legs extend.
-  [-0.08, 0.061, 13, 14, 4, 0, -1, 0.012],
-  [0.057, 0.094, -14, -10, -5, -2, -1, 0.042],
-  [0.17, 0.008, -23, -21, -16, -6, 0, 0.071],
-  [0.1, -0.012, -5, 0, -12, -20, -23, 0.063],
-  [-0.1, 0.062, 24, 38, 15, -7, -18, 0.029],
-  [-0.19, 0.164, 32, 45, 38, 20, 2, 0.011],
-  [-0.18, 0.207, 32, 40, 64, 77, 91, 0.012],
-  [-0.15, 0.203, 17, 20, 57, 78, 93, 0.015],
-  [-0.11, 0.11, 1, -4, 30, 55, 72, 0.019],
-  [-0.092, 0.015, 2, 4, 9, 23, 35, 0.021],
+  // Forward and down (m), then pelvis, lumbar, ribs, neck base and head (°).
+  [-0.035, 0.062, 7, 6, 4, 0, 4],
+  [0.045, 0.061, -11, -9, -1, -2, 0],
+  [0.124, 0.039, -23, -20, -12, -3, -2],
+  [0.129, 0.001, -17, -11, -8, -17, -22],
+  [0.05, 0.012, 6, 14, 9, -9, -25],
+  [-0.049, 0.05, 22, 32, 30, 9, -13],
+  [-0.109, 0.1, 26, 36, 42, 38, 16],
+  [-0.126, 0.13, 16, 24, 48, 62, 73],
+  [-0.111, 0.103, -3, -2, 29, 54, 68],
+  [-0.086, 0.067, -6, -9, 8, 24, 38],
 ]
+const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number) {
   const n = rauControls.length
   const p = t * n,
@@ -81,10 +81,16 @@ function stationaryRau(t: number) {
     mid = sample(4),
     high = sample(5),
     head = sample(6)
+  // Transfer over the feet and pelvic tilt are independent. Recover the
+  // sacrum from the hip midpoint so pitching doesn't add a second scoop.
+  const rotation = pitch(pelvis)
+  const forward = sample(0)
+  // Carry some of the weight diagonally toward the staggered supporting foot.
+  const hips = new V(0.35 * forward, 0.855 - sample(1), forward)
   return {
-    pivot: new V(0, 0.908 - sample(1), sample(0)),
-    pelvis: pitch(pelvis),
-    heel: sample(7),
+    pivot: hips.sub(hipCentre.clone().applyQuaternion(rotation)),
+    pelvis: rotation,
+    forward,
     frame: (index: number) => {
       const s = (index - 1) / 15
       const curve = (1 - s) ** 2 * low + 2 * s * (1 - s) * mid + s * s * high
@@ -129,7 +135,7 @@ export function pose(t: number) {
   const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
-  const feet = step?.feet ?? groundedFeet(pressure, pivot.z, (rau?.heel ?? 0) / 0.13, !!rau, f === 5)
+  const feet = step?.feet ?? groundedFeet(pressure, rau?.forward ?? pivot.z, !!rau, f === 5)
   const look = rot(X, 0.15 + 0.18 * Math.sin(phase - 0.7)).multiply(rot(Y, 0.35))
   function turnFrame(i: number) {
     // Let the pelvis carry part of the inclination, then distribute the

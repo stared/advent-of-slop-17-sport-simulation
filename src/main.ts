@@ -21,7 +21,7 @@ const studies = [
   ],
   [
     'Rau',
-    'The hips sweep forward and up. As they draw back, the chest comes through. Elástico adds travelling steps.',
+    'Keep both feet in place. The hips lead, then draw back as the chest comes forward. The head follows last.',
   ],
   [
     'Body roll',
@@ -85,7 +85,7 @@ $('#app').innerHTML = `
     <div id="plot"></div>
     <p>Pick a moment on either curve to pause. <span id="reference"></span></p>
   </details>
-  <a id="tutorial" href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=432s" target="_blank" rel="noopener">Rau tutorial · 7:12 ↗</a>
+  <a id="tutorial" href="https://www.youtube.com/watch?v=LDC2pP3eJts&amp;t=440s" target="_blank" rel="noopener">In-place Rau · 7:20 ↗</a>
 </aside>
 <button id="info">About &amp; sources ${icon('M6 18L18 6 M7 6h11v11')}</button>
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
@@ -101,7 +101,8 @@ $('#app').innerHTML = `
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
-<p>See <a href="https://youtu.be/woqKd7WHojg">Julinha on axes</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a>, <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a> and the <a href="https://youtu.be/LDC2pP3eJts?t=432">in-place Rau exercise</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
+<p>See <a href="https://youtu.be/woqKd7WHojg">Julinha on axes</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
+<p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
 </dialog>`
 
 const canvas = $<HTMLCanvasElement>('#overlay')
@@ -127,7 +128,7 @@ function phaseStops() {
         name: 'Drive',
         seconds: 0.55,
         point: 2,
-        cue: 'The knees soften. The pelvis rolls under and forward while the chest stays back.',
+        cue: 'From bent knees, the pelvis rolls under and forward while the chest stays back.',
       },
       {
         name: 'Catch',
@@ -135,12 +136,12 @@ function phaseStops() {
         point: 1,
         cue: 'The knees soften and the hips move back. The chest is still moving forward.',
       },
-      { name: 'Curl', seconds: 2.6, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
+      { name: 'Curl', seconds: 2.85, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
       {
         name: 'Rise',
         seconds: 3.4,
         point: 0,
-        cue: 'The legs straighten and the lower spine unfolds. The head comes up last.',
+        cue: 'The legs begin to straighten and the lower spine unfolds. The head comes up last.',
       },
     ]
   if (settings.figure !== 2 && settings.figure !== 3) return []

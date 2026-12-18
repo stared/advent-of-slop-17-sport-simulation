@@ -118,12 +118,29 @@ for (const figure of [2, 3]) {
 }
 Object.assign(settings, { figure: 4, size: 1 })
 const startRau = pose(0)
-const low = pose(0.3 / period)
 const drive = pose(0.55 / period)
-const lift = pose(1 / period)
-assert(low.pivot.y < startRau.pivot.y && lift.pivot.y > drive.pivot.y + 0.04)
-assert(drive.pivot.z - startRau.pivot.z > 0.14)
-assert(Math.abs(drive.head.z - startRau.head.z) < 0.025)
+// Measure the points shown by Trails. Check the order of the wave and guard
+// against reintroducing a travelling step or a second dip at the loop seam.
+const cycle = () => Array.from({ length: 240 }, (_, i) => pose(i / 240))
+const rau = cycle()
+const range = (xs) => Math.max(...xs) - Math.min(...xs)
+const peak = (part) => {
+  const forward = rau.map((p) => p[part].z)
+  return forward.indexOf(Math.max(...forward))
+}
+const heights = rau.map((p) => p.hips.y)
+const travel = range(rau.map((p) => p.hips.z))
+assert(travel > 0.19 && travel < 0.28)
+assert(range(heights) < travel / 2)
+const count = heights.length
+const crests = heights.filter((y, i) => y > heights[(i + count - 1) % count] && y > heights[(i + 1) % count])
+assert.equal(crests.length, 1)
+assert(peak('hips') < peak('sternum') && peak('sternum') < peak('head'))
+assert(drive.hips.z - startRau.hips.z > 0.09)
+assert(Math.abs(drive.sternum.z - startRau.sternum.z) < 0.025)
+assert(pose(1.85 / period).sternum.z > pose(1.55 / period).sternum.z)
+assert(pose(1.85 / period).hips.z < pose(1.55 / period).hips.z)
+assert(range(rau.map((p) => p.head.y)) < 0.42)
 assert(startRau.frames[0].x > 0 && drive.frames[0].x < 0)
 assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
