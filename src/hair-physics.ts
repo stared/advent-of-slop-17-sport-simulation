@@ -82,7 +82,7 @@ function chain(j: number, first: Pose) {
       .set(0.118 * Math.sin(angle), 0, -0.105 * Math.cos(angle))
       .applyQuaternion(p.frames[15]!)
       .add(p.spine[15]!)
-    nodes[3]!.lerp(nape, 0.18 * wrap)
+    nodes[3]!.lerp(nape, 0.35 * wrap)
     // Bend resistance spreads changes of direction over adjacent links.
     for (let i = 1; i < segments; i++) {
       delta.addVectors(nodes[i - 1]!, nodes[i + 1]!).multiplyScalar(0.5)
@@ -151,6 +151,20 @@ export function simulateHair() {
         data[k] = data[k]! * (1 - weight) + v.x * weight
         data[k + 1] = data[k + 1]! * (1 - weight) + v.y * weight
         data[k + 2] = data[k + 2]! * (1 - weight) + v.z * weight
+      }
+    }
+  }
+  // Blending two bent chains shortens the links. Restore their lengths
+  // from the fixed scalp outward after the overlap has been baked.
+  const parent = new V(), child = new V()
+  for (let f = 0; f < frames; f++) {
+    for (let j = 0; j < guides; j++) {
+      const base = (f * guides + j) * stride
+      parent.fromArray(data, base)
+      for (let i = 1; i <= segments; i++) {
+        const k = base + 3 * i
+        child.fromArray(data, k).sub(parent).setLength(lockLength(j) / segments)
+        parent.add(child).toArray(data, k)
       }
     }
   }

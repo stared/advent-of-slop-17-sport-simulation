@@ -145,7 +145,9 @@ assert(pose(1.85 / period).hips.z < pose(1.55 / period).hips.z)
 const lowest = heights.indexOf(Math.min(...heights))
 const retreat = rau[lowest + 15].hips
 assert(retreat.y > rau[lowest].hips.y && retreat.z < rau[lowest].hips.z - 0.01)
-assert(range(rau.map((p) => p.head.y)) < 0.42)
+// In the full fold the head drops below the hips, while the hips
+// themselves retain the shallow path checked above.
+assert(rau.some(p => p.head.y < p.hips.y))
 assert(startRau.frames[0].x > 0 && drive.frames[0].x < 0)
 assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
@@ -171,8 +173,31 @@ for (const delay of [0, 0.5, 1.8, 1.4]) {
     assert(pose(0.25).sternum.z < pose(0.125).sternum.z)
   }
 }
+for (const figure of [4, 5]) {
+  Object.assign(settings, { figure, size: 1, delay: 1.4, reach: 0.83 })
+  const inclination = () => Math.max(...cycle().map(p => {
+    const torso = p.limbs[0].shoulder.clone().lerp(p.limbs[1].shoulder, 0.5).sub(p.hips)
+    return Math.atan2(torso.z, torso.y) * 180 / Math.PI
+  }))
+  const full = inclination()
+  assert(full > 80 && full < 95)
+  settings.size = 0.5
+  assert(inclination() < full / 2)
+  settings.size = 1
+  for (let i = 0; i < 120; i++) {
+    settings.reach = 0
+    const tucked = pose(i / 120)
+    settings.reach = 1
+    const open = pose(i / 120)
+    for (const [j, l] of open.limbs.entries()) {
+      const other = tucked.limbs[j]
+      assert(l.shoulder.distanceTo(l.wrist) > other.shoulder.distanceTo(other.wrist) + 0.04)
+      assert(l.hand.distanceTo(other.hand) > 0.2)
+    }
+  }
+}
 for (let figure = 0; figure < 6; figure++) {
-  Object.assign(settings, { figure, amplitude: 36, shift: 0.15, size: 1 })
+  Object.assign(settings, { figure, reach: 0.83, amplitude: 36, shift: 0.15, size: 1 })
   const sample = simulateHair()
   for (let k = 0; k < 256; k++) {
     const t = k / 256
@@ -193,7 +218,8 @@ for (let figure = 0; figure < 6; figure++) {
       }
       assert(Math.abs(length - lockLength(j)) < 0.01)
       assert(prev.distanceTo(sample(new Vector3(), t + 1 / 256, j, segments)) < 0.05)
-      if (figure === 5) assert(root.y - prev.y > 0.23)
+      // Hair can lie across a horizontal back during the fold.
+      if (figure === 5) assert(root.y > prev.y)
     }
   }
 }

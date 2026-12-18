@@ -129,6 +129,12 @@ try {
   for (const name of ['Roasted', 'Tilt', 'Body roll', 'Snake', 'Tree', 'Rau']) {
     await show(name)
     assert.equal(await page.innerText('aside h2'), name)
+    if (name === 'Rau' || name === 'Body roll') {
+      assert(await page.locator('#reach').isVisible())
+      await page.locator('#reach').fill('0')
+      assert.equal(await page.innerText('#reachVal'), '0%')
+      await page.locator('#reach').fill('83')
+    }
     console.log(name, await page.evaluate(() => document.body.scrollHeight))
   }
   if (process.argv.includes('--study')) {

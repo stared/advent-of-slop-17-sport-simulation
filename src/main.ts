@@ -91,6 +91,7 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
+<p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
 <p>Each white tip marks the current position. The pink lights fade over three quarters of a cycle, leaving the next quarter clear. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
@@ -264,7 +265,7 @@ function choose(i: number, review = false) {
     : i === 4
       ? ['size', 'reach']
       : i === 5
-        ? ['size', 'delay']
+        ? ['size', 'delay', 'reach']
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
   $('#delayLabel').textContent = i === 5 ? 'Neck–hip delay' : 'Head–hip delay'

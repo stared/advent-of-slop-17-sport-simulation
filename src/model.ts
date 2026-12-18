@@ -77,11 +77,14 @@ function stationaryRau(t: number) {
       settings.size) /
     6
   const pitch = (deg: number) => rot(X, (deg * Math.PI) / 180)
-  const pelvis = sample(2),
-    low = sample(3),
-    mid = sample(4),
-    high = sample(5),
-    head = sample(6)
+  // Fold at the hip sockets through the retreat. Carry the entire back
+  // with the pelvis so the deeper version keeps the same local curvature.
+  const fold = 50 * settings.size ** 2 * ((1 + Math.cos(tau * (t - 0.68))) / 2) ** 5
+  const pelvis = sample(2) + fold,
+    low = sample(3) + fold,
+    mid = sample(4) + fold,
+    high = sample(5) + fold,
+    head = sample(6) + fold
   // Transfer over the feet and pelvic tilt are independent. Recover the
   // sacrum from the hip midpoint so pitching doesn't add a second scoop.
   const rotation = pitch(pelvis)
@@ -113,18 +116,32 @@ function bodyRoll(phase: number) {
   // The neck and pelvis set the reach. Split the displacement into a lean
   // and a travelling bend. At long delays, take more of it through the hip
   // joints so the middle of the back doesn't have to form a tight arc.
-  const excursion = size * 0.165
+  const travel = 0.165
+  const excursion = size * travel
   const wave = (u: number) => excursion * Math.sin(phase + advance * u)
   const sacrum = wave(0)
   const lean = wave(1) - sacrum
-  const bend = 1 / (1 + 0.065 * advance ** 2)
-  const z = (u: number) => bend * wave(u) + (1 - bend) * (sacrum + u * lean)
+  // Add reach at the neck crest, preserving its phase. For a unit wave
+  // the largest neck–sacrum separation is b + hypot(b + a, c), where
+  // a and c are the original lean in the neck wave's sine/cosine basis.
+  const a = travel * (1 - Math.cos(advance))
+  const c = travel * Math.sin(advance)
+  const target = 0.992 * spineLength
+  const b = (target ** 2 - a ** 2 - c ** 2) / (2 * (target + a))
+  // At zero delay the whole back translates upright.
+  const fraction = Math.min(1, settings.delay / 1.4)
+  const depth = fraction ** 2 * (3 - 2 * fraction)
+  const fold = size ** 2 * depth * b * (1 + Math.sin(phase + advance))
+  const span = lean + fold
+  // A nearly horizontal chain has little length left for curvature.
+  const bend = (1 - (span / spineLength) ** 2) / (1 + 0.065 * advance ** 2)
+  const z = (u: number) => sacrum + u * span + bend * (wave(u) - sacrum - u * lean)
   // Lower through the legs as the wave reaches the pelvis. Recover over
   // the rear foot as the upper body starts to come forward again.
   const sink = 0.065 * size * (1 + Math.cos(phase - 2.55))
   const frame = (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link))
   // The sacrum follows the tangent of this same displacement wave.
-  const slope = (bend * excursion * advance * Math.cos(phase) + (1 - bend) * lean) / spineLength
+  const slope = (span + bend * (excursion * advance * Math.cos(phase) - lean)) / spineLength
   return {
     pivot: new V(0, 0.907 - sink, sacrum),
     pelvis: rot(X, Math.asin(slope)),
@@ -183,20 +200,27 @@ export function pose(t: number) {
     (turn ? frames[16]!.clone().multiply(new Quaternion().slerp(look, 0.2)) : frames[16]!)
   const head = local(spine[16]!, neck, 0, neckLength, 0.035)
   masses.push([head, 4.6])
+  // Free arms respond to the ribs with successively longer delays.
+  // Keep gravity in the reference frame as the torso folds over.
+  const pitchAt = (seconds: number) => {
+    const time = t - seconds / period
+    const wave = rau ? stationaryRau(time) : bodyRoll(time * tau)
+    return 2 * Math.asin(wave.frame(shoulderLevel).x)
+  }
+  const lead = rau || roll ? pitchAt(0.12) : 0
+  const lag = rau || roll ? pitchAt(0.28) : 0
   const limbs = [-1, 1].map((s, i) => {
-    // Carry the hands with a slight delay and soften each wrist separately.
-    // In profile the far arm reaches a little farther forward.
-    const follow = Math.sin(phase - 0.9 + 0.12 * s) * (f >= 4 ? settings.size : 1)
+    const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s)
     let arm: Quaternion, fore: Quaternion
-    if (rau) {
-      const sway = settings.size * Math.sin(phase + 0.28 + s * 0.1)
-      const lift = settings.size * Math.sin(phase - 0.11 + s * 0.08)
-      arm = rot(X, 0.06 - 0.41 * sway - 0.14 * s).multiply(rot(Z, s * (0.21 + 0.47 * reach)))
-      fore = rot(X, -1.82 - 0.57 * lift - 0.14 * s + 0.28 * (1 - reach)).multiply(rot(Z, -s * 0.31))
-    } else if (f === 5) {
-      const swing = 0.22 * follow
-      arm = rot(X, 0.12 - 0.24 * s - swing).multiply(rot(Z, s * 0.38))
-      fore = rot(X, -0.41 - 0.28 * s - 1.4 * swing).multiply(rot(Z, s * 0.07))
+    if (rau || roll) {
+      const spread = 0.16 + reach * (0.78 - 0.24 * Math.sin(lead) + 0.15 * s)
+      const opening = reach ** 2 * (0.79 + 0.31 * s)
+      const swing = 0.36 * lead - opening
+      arm = rot(X, swing).multiply(rot(Z, s * spread))
+      const flex = 0.18 + (1 - reach) * 0.99 + 0.18 * Math.sin(lag)
+      fore = rot(X, 0.36 * lag - opening)
+        .multiply(rot(Z, s * (spread + 0.38 * (lead - lag))))
+        .multiply(rot(X, -flex))
     } else {
       const lift = 0.5 + 0.5 * follow
       const spread = turn
