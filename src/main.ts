@@ -28,6 +28,14 @@ const studies = [
     'The chest comes forward first. As it draws back, the hips roll through and the knees absorb the weight.',
   ],
 ] as const
+const reverseTurns = [
+  ['Reverse Roasted', 'The diagonal stays fixed. The low shoulder comes forward first and the chest opens before folding.'],
+  ['Reverse Tilt', 'The low shoulder travels forward around the vertical axis. The head circles with it. Try Top view.'],
+] as const
+function study() {
+  const { figure, reverse } = settings
+  return reverse ? reverseTurns[figure]! : studies[figure]!
+}
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
@@ -66,6 +74,9 @@ $('#app').innerHTML = `
 </div>
 <aside>
   <div class="summary"><h2></h2><p id="notes"></p></div>
+  <div id="direction" role="group" aria-label="Turn direction" hidden>
+    <button>Forward</button><button>Reverse</button>
+  </div>
   <div id="stops" role="group" aria-label="Pause at a movement phase" hidden></div>
   <div class="adjust">
     ${parameters
@@ -91,6 +102,7 @@ $('#app').innerHTML = `
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
 <p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
+<p>For Roasted and Tilt, pause and switch between Forward and Reverse. Both start leaning to the dancer’s left. Watch the low shoulder travel back in Forward and come toward you in Reverse. The dancer starts on the other foot and reaches farther with the other arm. In both directions the ribs follow the feet and the hands follow the ribs. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
 <p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
@@ -102,7 +114,7 @@ $('#app').innerHTML = `
 <p>The model prescribes a four-second cycle. Playback speed changes viewing time only. It sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These are upper-body estimates. They exclude the legs, individual partner forces and joint loads.</p>
 <h3>Movement references</h3>
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
-<p>See <a href="https://youtu.be/woqKd7WHojg">Julinha on axes</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
+<p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
 <p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle.</p>
 </dialog>`
@@ -159,7 +171,7 @@ let stops = phaseStops()
 let selected = -1
 function highlightStop(index: number) {
   selected = index
-  $('#notes').textContent = stops[index]?.cue || studies[settings.figure]![1]
+  $('#notes').textContent = stops[index]?.cue || study()[1]
   $('#stops')
     .querySelectorAll('button')
     .forEach((el, i) => el.setAttribute('aria-pressed', String(index === i)))
@@ -241,13 +253,20 @@ function refresh() {
   dirty = true
 }
 const movements = document.querySelectorAll<HTMLButtonElement>('#app nav button')
+const directions = document.querySelectorAll<HTMLButtonElement>('#direction button')
+directions.forEach((button, i) => button.onclick = () => choose(settings.figure, false, i === 1))
 const trailsButton = $<HTMLButtonElement>('[data-layer="Trails"]')
 let trailsPreference: boolean | undefined
-function choose(i: number, review = false) {
+function choose(i: number, review = false, reverse = settings.reverse) {
   const prev = settings.figure
   const lateral = i === 2 || i === 3
-  const comparing = lateral && (prev === 2 || prev === 3)
+  const comparing =
+    (lateral && (prev === 2 || prev === 3)) ||
+    (i < 2 && prev < 2 && !$('#direction').hidden)
   settings.figure = i
+  settings.reverse = i < 2 && reverse
+  $('#direction').hidden = i >= 2
+  directions.forEach((button, j) => button.setAttribute('aria-pressed', String(j === Number(settings.reverse))))
   $('[data-layer="Axis"]').hidden = i >= 2
   $('[data-layer="Pelvic tilt"]').hidden = i < 2
   $('#reference').textContent = i < 2
@@ -258,7 +277,7 @@ function choose(i: number, review = false) {
   // choice across figures, and keep the anatomy review links unobstructed.
   layers.Trails = trailsPreference ?? (i >= 2 && !review)
   trailsButton.setAttribute('aria-pressed', String(layers.Trails))
-  $('aside h2').textContent = studies[i]![0]
+  $('aside h2').textContent = study()[0]
   $('#tutorial').hidden = i !== 4
   const show = lateral
     ? ['shift', 'delay']
@@ -348,9 +367,12 @@ window.onkeydown = (e) => {
 // The review sheets link to paused poses. Keep the usual landing view
 // and playback preference when there is no review link.
 const query = new URLSearchParams(location.search)
-const figure = studies.findIndex(([name]) => name.toLowerCase().replace(' ', '-') === query.get('figure'))
+const slug = query.get('figure')
+const reverse = slug === 'reverse-roasted' || slug === 'reverse-tilt'
+const baseFigure = reverse ? slug.slice('reverse-'.length) : slug
+const figure = studies.findIndex(([name]) => name.toLowerCase().replace(' ', '-') === baseFigure)
 const review = figure >= 0 && query.has('t')
-choose(Math.max(0, figure), review)
+choose(Math.max(0, figure), review, reverse)
 if (review) {
   const seconds = Number(query.get('t'))
   const angle = views.findIndex((v) => v !== 'Orbit' && v.toLowerCase() === query.get('view'))

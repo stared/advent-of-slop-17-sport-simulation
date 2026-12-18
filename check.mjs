@@ -270,12 +270,26 @@ try {
     assert(one > 0 && one < all / 2, 'The Hips stop should isolate the hip point')
     await show('Tilt')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
+    for (const name of ['Tilt', 'Roasted']) {
+      await show(name)
+      await page.selectOption('#view', '3')
+      await page.click('#direction button:last-child')
+      assert.equal(await page.innerText('aside h2'), 'Reverse ' + name)
+      assert.equal(await page.inputValue('#view'), '3')
+      await capture('reverse-' + name)
+      await page.click('#direction button:first-child')
+      assert.equal(await page.innerText('aside h2'), name)
+    }
+    await show('Rau')
+    assert(await page.locator('#direction').isHidden())
     console.log('Verified hip trail visibility on mobile and desktop and manual layer choice.')
     await page.setViewportSize({ width: 390, height: 850 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     for (const [figure, view, time] of [
       ['Roasted', 'front', 0],
       ['Tilt', 'side', 1.2],
+      ['Reverse Roasted', 'top', 1],
+      ['Reverse Tilt', 'front', 2.5],
       ['Snake', 'back', 1.4],
       ['Tree', 'back', 2],
       ['Rau', 'side', 2.6],
@@ -300,7 +314,7 @@ try {
         return marker && Math.abs(marker.transform.baseVal.getItem(0).matrix.e - x) < 0.001
       }, time * 60)
     }
-    console.log('Verified paused review links for all six figures.')
+    console.log('Verified paused review links for all eight movements.')
   }
 } finally {
   await browser.close()

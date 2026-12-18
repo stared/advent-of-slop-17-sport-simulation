@@ -159,6 +159,25 @@ p {
   line-height: 1.6;
   margin-top: 12px;
 }
+#direction {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  width: fit-content;
+}
+#direction button {
+  padding: 6px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+#direction [aria-pressed='true'] {
+  background: #ffcf911a;
+  color: var(--gold);
+}
 #stops {
   display: flex;
   gap: 12px;
@@ -443,6 +462,11 @@ a {
     width: 100%;
     max-width: 480px;
     align-self: center;
+  }
+  #direction {
+    align-self: center;
+    order: -1;
+    margin: 4px 0 15px;
   }
   #stops {
     order: -1;
