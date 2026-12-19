@@ -107,10 +107,14 @@ function stationaryRau(t: number, size: number) {
   }
 }
 
-// Limit the phase difference across the short sacrum-to-lumbar joint.
-// The delay covers the entire chain from pelvis (0) to skull (17).
+// Approximate the regions of the displayed spine with frames 0–5
+// (lumbar), 5–13 (thoracic) and 13–17 (neck and head). Let the rib
+// cage move more as a unit and keep the first lumbar joint quiet.
 export function rollPeak(i: number) {
-  const u = i === 0 ? 0 : (i - 0.35) / 16.65
+  const lumbar = Math.max(0, Math.min(1, (i - 0.45) / 4.55))
+  const thoracic = Math.max(0, Math.min(1, (i - 5) / 8))
+  const neck = Math.max(0, (i - 13) / 4)
+  const u = 0.39 * lumbar + 0.26 * thoracic + 0.35 * neck
   return 0.25 + settings.delay * (1 - u)
 }
 
@@ -122,12 +126,23 @@ function bodyRoll(phase: number, size: number) {
   const forward = 0.155 * stride * Math.cos(phase - tau * 2.6 / period)
   const sink = 0.073 * stride * (1 + Math.cos(phase - tau * 3.2 / period))
   const hips = new V(0, 0.855 - sink, forward)
-  // Keep the angle between neighbouring links below 0.13 radians
-  // even when a long delay spreads the bend across half the loop.
-  const swing = Math.min(0.99 * size ** 0.7, 2 / Math.max(1, lag))
+  // Phase separation times swing bounds the pitch change along the
+  // chain. Cap it so a deeper hip hinge cannot overextend the chest.
+  const amplitude = 0.99 * size ** 0.7
+  const swing = Math.min(amplitude, 1.17 / Math.max(1, lag))
+  const spread = lag * swing
+  // Recover the remaining depth at the hips. This common rotation
+  // vanishes with zero velocity and acceleration at both wave peaks.
+  const x = phase - tau * (0.25 + settings.delay / 2) / period
+  const edge = Math.cos(lag / 2)
+  const recovery = Math.max(0, (edge - Math.cos(x)) / (1 + edge))
+  const lift = (amplitude - swing) * 1.36 * recovery ** 2.1
   const frame = (i: number) => {
+    // Bias the excursion toward flexion. At full spread the lower
+    // back moves about +33°/−18° and the chest about +21°/−13°.
+    const curve = 0.115 * Math.min(i - 5, 0) / 5 + 0.06 * Math.max(0, Math.min(1, (i - 5) / 8))
     const wave = phase - tau * rollPeak(i) / period
-    return rot(X, 1.72 * size + swing * (Math.cos(wave) - 1))
+    return rot(X, 1.72 * size + curve * spread - lift + swing * (Math.cos(wave) - 1))
   }
   const pelvis = frame(0)
   return {

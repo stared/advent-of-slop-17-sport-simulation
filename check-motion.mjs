@@ -199,6 +199,17 @@ for (const bend of [45, 90]) {
     near((peaks[0] - peaks[17]) * period / roll.length, delay)
     for (let j = 1; j <= 17; j++)
       assert(delay ? peaks[j] < peaks[j - 1] : peaks[j] === peaks[j - 1])
+    // Relative pitch removes the hip hinge. These are animation
+    // targets for the rig, measured from its straight reference pose.
+    for (const [low, high, flex, extend] of [[0, 5, 34, 18], [5, 13, 22, 14]]) {
+      const curve = roll.map(p => 360 / Math.PI *
+        (Math.asin(p.frames[high].x) - Math.asin(p.frames[low].x)))
+      assert(Math.max(...curve) < flex && Math.min(...curve) > -extend)
+      if (delay === 1.4) {
+        assert(Math.max(...curve) > flex - 2)
+        assert(Math.min(...curve) < 2 - extend)
+      }
+    }
     if (delay === 1.4) {
       // Compare with the opposite order tested above for Rau. Measure
       // the actual forward positions as well as local spine inclinations.
