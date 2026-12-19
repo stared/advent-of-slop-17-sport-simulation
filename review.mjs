@@ -37,7 +37,7 @@ const studies = [
   ],
   [
     'Body roll',
-    [0, 0.35, 1, 1.65, 2.5, 3.6],
+    [0, 0.35, 1, 1.65, 2.5, 3.1],
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
     'Does the wave pass through the chest, waist and pelvis without a sudden hinge? Check when the knees soften and the rear heel rises.',
   ],

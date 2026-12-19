@@ -16,7 +16,7 @@ In **Tilt** the low arm reaches into the direction of travel and the high arm co
 
 At the default inclination, increasing reach from 0% to 100% multiplies the model’s cycle-average upper-body inertia by 3.48 in either Roasted, 1.68 in Tilt and 1.43 in Reverse Tilt. The tilt values differ because the wider arm changes sides while the lean stays on the same side. In Rau the factor is 1.10 about the horizontal axis.
 
-At **100% motion size** with the default delay, the line from hips to shoulders reaches about 89° from vertical in Rau and 86° in Body roll. These are deliberately deep versions. Reduce motion size for a smaller wave. In Body roll, reducing the delay also reduces the fold so the spine travels upright at zero delay.
+**Max bend** sets the deepest forward tilt in Rau and Body roll, from 5° to 90°. In Side view, follow the line from the midpoint of the hips to the midpoint of the shoulders. At 90° it reaches horizontal. Rau follows a fixed hips-first sequence. Body roll lets you vary the time between the forward peaks of the neck and sacrum while keeping the same maximum bend. At zero delay they arrive together. [Page 9](./public/visual-study.pdf#page=9) compares the head, sternum and hip paths before and after smoothing the fold.
 
 **Arm reach** opens the elbows and spreads the arms in both forward waves. The model samples the tilt of the upper ribs 0.12 seconds earlier for the upper arms and 0.28 seconds earlier for the forearms. Compare the three settings on [page 8](./public/visual-study.pdf#page=8). [Pati and Luke’s Organic Flow method](https://organicflow.pl/en/about) emphasizes listening and connection. The timing here is a choice for a solo dancer with free hands. A partner could change which part moves first.
 
