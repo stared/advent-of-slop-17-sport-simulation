@@ -83,9 +83,9 @@ const transformed = new Vector3(),
 const variants = [[0, false], [0, true], [1, false], [1, true], [2, false], [3, false], [4, false], [5, false]]
 for (const controls of [
   { ...settings },
-  { amplitude: 55, shift: 0.18, delay: 1.8, size: 1 },
-  { amplitude: 0, shift: 0.18, delay: 0, size: 0.5 },
-  { amplitude: 27, shift: 0.1, delay: 1.8, size: 0.75 },
+  { amplitude: 55, shift: 0.18, delay: 1.8, bend: 90 },
+  { amplitude: 0, shift: 0.18, delay: 0, bend: 45 },
+  { amplitude: 27, shift: 0.1, delay: 1.8, bend: 68 },
 ])
   for (const [figure, reverse] of variants) {
     Object.assign(settings, controls, { figure, reverse })

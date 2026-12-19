@@ -196,6 +196,11 @@ try {
     await page.goto(server.resolvedUrls.local[0] + '?figure=body-roll')
     await page.waitForSelector('#body[data-engine]')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
+    const bend = page.locator('#bend')
+    await bend.fill('45')
+    assert.equal(await page.innerText('#bendVal'), '45°')
+    await bend.fill('90')
+    assert.equal(await page.innerText('#bendVal'), '90°')
     async function hipTrailWidth() {
       const png = await page.locator('section').screenshot()
       return page.evaluate(async (data) => {
@@ -210,14 +215,16 @@ try {
         ctx.drawImage(image, 0, 0)
         const pixels = ctx.getImageData(0, 0, w, h).data
         const scale = Math.min(w / 2.04, h / 2.01)
+        const { pose } = await import('./src/model.ts')
+        const tip = w / 2 + pose(0).hips.z * scale
         let past = 0, future = 0
         for (let x = Math.floor(w / 2 - 0.13 * scale); x < w / 2 + 0.13 * scale; x++) {
-          for (let y = Math.floor(h / 2); y < h / 2 + 0.12 * scale; y++) {
+          for (let y = Math.floor(h / 2); y < h / 2 + 0.065 * scale; y++) {
             const i = 4 * (y * w + x)
             const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
             if (r > b + 15 && b > g + 15) {
-              if (x < w / 2) past++
-              else future++
+              if (x < tip) past++
+              else if (x > tip + 6) future++ // Exclude the glowing position marker.
               break
             }
           }

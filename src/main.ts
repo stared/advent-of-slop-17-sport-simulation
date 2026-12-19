@@ -40,7 +40,7 @@ const icon = (path: string) =>
 const sliders = {
   amplitude: ['Inclination', 55, 36, '°', 1],
   shift: ['Side shift', 18, 15, ' cm', 100],
-  size: ['Motion size', 100, 100, '%', 100],
+  bend: ['Max bend', 90, 90, '°', 1],
   reach: ['Arm reach', 100, 83, '%', 100],
   delay: ['Head–hip delay', 18, 14, ' s', 10],
 } as const
@@ -71,7 +71,7 @@ $('#app').innerHTML = `
     ${parameters
       .map((id) => {
         const [name, max, value] = sliders[id]
-        return `<label class="slider"><span id="${id}Label">${name}</span><output id="${id}Val"></output><input id="${id}" type="range" min="0" max="${max}" value="${value}" aria-labelledby="${id}Label"></label>`
+        return `<label class="slider"><span id="${id}Label">${name}</span><output id="${id}Val"></output><input id="${id}" type="range" min="${id === 'bend' ? 5 : 0}" max="${max}" value="${value}" aria-labelledby="${id}Label"></label>`
       })
       .join('')}
   </div>
@@ -93,7 +93,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
-<p>In Rau and Body roll, try Motion size at 50% and 100% in Side view. The extra depth comes from folding at the hips. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
+<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Neck–hip delay sets how long after the neck the sacrum reaches its forward peak. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
 <p>Each white tip marks the current position. The pink lights fade over three quarters of a cycle, leaving the next quarter clear. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
@@ -106,7 +106,7 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle.</p>
+<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. See how the <a href="./visual-study.pdf#page=9" target="_blank" rel="noopener">Body roll paths</a> changed around the deepest bend.</p>
 </dialog>`
 
 const canvas = $<HTMLCanvasElement>('#overlay')
@@ -294,9 +294,9 @@ function choose(study: Study, review = false) {
   const show = lateral
     ? ['shift', 'delay']
     : i === 4
-      ? ['size', 'reach']
+      ? ['bend', 'reach']
       : i === 5
-        ? ['size', 'delay', 'reach']
+        ? ['bend', 'delay', 'reach']
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
   $('#delayLabel').textContent = i === 5 ? 'Neck–hip delay' : 'Head–hip delay'
@@ -327,7 +327,7 @@ for (const id of parameters) {
     const text = (id === 'delay' ? settings.delay.toFixed(1) : el.value) + unit
     $('#' + id + 'Val').textContent = text
     el.setAttribute('aria-valuetext', text)
-    el.style.setProperty('--pos', (100 * Number(el.value)) / Number(el.max) + '%')
+    el.style.setProperty('--pos', (100 * (+el.value - +el.min)) / (+el.max - +el.min) + '%')
   }
   el.oninput = () => {
     if (change && !manualView) Object.assign(camera, change.to)

@@ -20,7 +20,7 @@ for (const [figure, reverse] of variants) {
       shift: 0.18 * param,
       delay: 1.8 * param,
       reach: param,
-      size: param,
+      bend: 5 + 85 * param,
     })
     const start = pose(0),
       end = pose(1)
@@ -151,7 +151,7 @@ for (const figure of [2, 3]) {
   near(p.pivot.x, p.spine[ribs].x)
   near(p.pivot.x, p.head.x)
 }
-Object.assign(settings, { figure: 4, size: 1 })
+Object.assign(settings, { figure: 4, bend: 90 })
 const startRau = pose(0)
 const drive = pose(0.55 / period)
 // Measure the points shown by Trails. Check the order of the wave and guard
@@ -193,7 +193,7 @@ for (const delay of [0, 0.5, 1.8, 1.4]) {
   settings.delay = delay
   // Measure from the previous half-cycle so the neck crest precedes the
   // sacrum crest even when it falls across the playback seam.
-  const roll = Array.from({ length: 240 }, (_, i) => pose(i / 240 - 0.5))
+  const roll = Array.from({ length: 960 }, (_, i) => pose(i / 960 - 0.5))
   const peaks = roll[0].spine.map((_, j) => {
     const z = roll.map((p) => p.spine[j].z)
     return z.indexOf(Math.max(...z))
@@ -209,16 +209,24 @@ for (const delay of [0, 0.5, 1.8, 1.4]) {
   }
 }
 for (const figure of [4, 5]) {
-  Object.assign(settings, { figure, size: 1, delay: 1.4, reach: 0.83 })
+  Object.assign(settings, { figure, bend: 90, delay: 1.4, reach: 0.83 })
   const inclination = () => Math.max(...cycle().map(p => {
     const torso = p.limbs[0].shoulder.clone().lerp(p.limbs[1].shoulder, 0.5).sub(p.hips)
     return Math.atan2(torso.z, torso.y) * 180 / Math.PI
   }))
-  const full = inclination()
-  assert(full > 80 && full < 95)
-  settings.size = 0.5
-  assert(inclination() < full / 2)
-  settings.size = 1
+  for (const bend of [5, 30, 45, 60, 90]) {
+    settings.bend = bend
+    assert(Math.abs(inclination() - bend) < 0.2)
+  }
+  if (figure === 5) {
+    const loop = cycle()
+    const fps = loop.length / period
+    for (const key of ['head', 'sternum', 'hips']) {
+      const velocity = loop.map((p, i) =>
+        p[key].clone().sub(loop[(i + loop.length - 1) % loop.length][key]).multiplyScalar(fps))
+      velocity.forEach((v, i) => assert(v.distanceTo(velocity[(i + 1) % loop.length]) * fps < 2, key))
+    }
+  }
   for (let i = 0; i < 120; i++) {
     settings.reach = 0
     const tucked = pose(i / 120)
@@ -232,7 +240,7 @@ for (const figure of [4, 5]) {
   }
 }
 for (const [figure, reverse] of variants) {
-  Object.assign(settings, { figure, reverse, reach: 0.83, amplitude: 36, shift: 0.15, size: 1 })
+  Object.assign(settings, { figure, reverse, reach: 0.83, amplitude: 36, shift: 0.15, bend: 90 })
   const sample = simulateHair()
   for (let k = 0; k < 256; k++) {
     const t = k / 256
@@ -254,7 +262,7 @@ for (const [figure, reverse] of variants) {
       assert(Math.abs(length - lockLength(j)) < 0.01)
       assert(prev.distanceTo(sample(new Vector3(), t + 1 / 256, j, segments)) < 0.05)
       // Hair can lie across a horizontal back during the fold.
-      if (figure === 5) assert(root.y > prev.y)
+      if (figure === 5) assert(prev.y < root.y + (p.frames[16].x > 0.6 ? 0.05 : 0))
     }
   }
 }
