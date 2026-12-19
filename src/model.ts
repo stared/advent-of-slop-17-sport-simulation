@@ -1,3 +1,4 @@
+import { deepRoll } from './deep-roll.ts'
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
 import { dimensions, hands, hipOffsets, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
@@ -118,17 +119,46 @@ export function rollPeak(i: number) {
   return 0.25 + settings.delay * (1 - u)
 }
 
+// Evaluate one cycle of the fitted full-depth roll. Each joint has its
+// own four harmonics, so both pitch and speed match at the loop boundary.
+function deepPitch(phase: number) {
+  const profiles = deepRoll[Math.round(settings.delay * 10)]!
+  const cos = [1, 2, 3, 4].map(n => Math.cos(n * phase))
+  const sin = [1, 2, 3, 4].map(n => Math.sin(n * phase))
+  return (i: number) => {
+    const row = profiles[i]!
+    let degrees = row[8]!
+    for (let j = 0; j < 4; j++) degrees += row[j]! * cos[j]! + row[j + 4]! * sin[j]!
+    return (degrees - 90) * Math.PI / 180
+  }
+}
+
+// Even with simultaneous spine tilts, leave time for the weight transfer.
+// A shorter wave moves the hip crest earlier while the knees still absorb
+// the weight at the end of the phrase.
+export function hipPeak() {
+  return rollPeak(0) + 0.95 + 0.6 * Math.max(0, 1 - settings.delay / 1.4)
+}
+
 // The upper spine rounds first. Keep the pelvis back while the chest
 // comes through, then let the knees yield as the hips travel forward.
 function bodyRoll(phase: number, size: number) {
   const lag = tau * settings.delay / period
   const stride = Math.sqrt(size)
-  const forward = 0.155 * stride * Math.cos(phase - tau * 2.6 / period)
-  const sink = 0.073 * stride * (1 + Math.cos(phase - tau * 3.2 / period))
+  const forward = 0.155 * stride * Math.cos(phase - tau * hipPeak() / period)
+  const lowPoint = Math.max(3.2, hipPeak() + 0.6)
+  // Short delays put the deepest fold earlier. Straighten the legs
+  // sooner to leave space between the abdomen and the thighs.
+  const compression = (1 + Math.cos(phase - tau * lowPoint / period)) / 2
+  const sink = 0.146 * stride * compression ** (1 + 1.5 * Math.max(0, 1 - settings.delay / 0.6))
   const hips = new V(0, 0.855 - sink, forward)
   // Phase separation times swing bounds the pitch change along the
   // chain. Cap it so a deeper hip hinge cannot overextend the chest.
-  const amplitude = 0.99 * size ** 0.7
+  // Above 45°, crossfade the two complete cycles. The shallow wave
+  // retains its own scale while the hip excursion follows the slider.
+  const blend = Math.max(0, (settings.bend - 45) / 45)
+  const deep = blend ? deepPitch(phase) : null
+  const amplitude = 0.99 * (size * 45 / Math.max(45, settings.bend)) ** 0.7
   const swing = Math.min(amplitude, 1.17 / Math.max(1, lag))
   const spread = lag * swing
   // Recover the remaining depth at the hips. This common rotation
@@ -142,7 +172,9 @@ function bodyRoll(phase: number, size: number) {
     // back moves about +33°/−18° and the chest about +21°/−13°.
     const curve = 0.115 * Math.min(i - 5, 0) / 5 + 0.06 * Math.max(0, Math.min(1, (i - 5) / 8))
     const wave = phase - tau * rollPeak(i) / period
-    return rot(X, 1.72 * size + curve * spread - lift + swing * (Math.cos(wave) - 1))
+    const shallow = curve * spread - lift + swing * (Math.cos(wave) - 1)
+    const pitch = deep ? shallow + blend * (deep(i) - shallow) : shallow
+    return rot(X, 1.72 * size + pitch)
   }
   const pelvis = frame(0)
   return {

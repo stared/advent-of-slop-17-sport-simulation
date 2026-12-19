@@ -192,7 +192,8 @@ assert(pose(0.65).head.y < pose(0.85).head.y)
 for (const bend of [45, 90]) {
   for (const delay of [0, 0.5, 1.8, 1.4]) {
     Object.assign(settings, { figure: 5, bend, delay, reach: 0.83 })
-    const roll = cycle()
+    // Resolve adjacent peaks even at delays shorter than a second.
+    const roll = Array.from({ length: 960 }, (_, i) => pose(i / 960))
     const peak = values => values.indexOf(Math.max(...values))
     const peaks = [...roll[0].frames, roll[0].neck].map((_, j) =>
       peak(roll.map(p => (p.frames[j] ?? p.neck).x)))
@@ -318,3 +319,66 @@ for (let phase = 0; phase < 16; phase++) {
 }
 console.log('Passed all movement pairs at 16 phases and interrupted transitions.')
 console.log('Passed motion, limb length, planted foot, weight transfer, wave timing and hair loop checks.')
+
+// Compare the entire recovery at several depths. Joint limits and the order
+// of forward peaks alone do not describe how the dancer returns upright.
+function rollTiming(bend) {
+  Object.assign(settings, { figure: 5, bend, reach: 0.83, delay: 1.4 })
+  const fps = 240
+  const samples = Array.from({ length: period * fps }, (_, i) => {
+    const p = pose(i / (period * fps))
+    const torso = p.limbs[0].shoulder.clone().lerp(p.limbs[1].shoulder, 0.5).sub(p.hips)
+    return {
+      lean: Math.atan2(torso.z, torso.y) * 180 / Math.PI,
+      angles: [p.frames[0], p.frames[5], p.frames[9], p.frames[13], p.neck]
+        .map(q => 360 / Math.PI * Math.asin(q.x)),
+      height: p.hips.y,
+    }
+  })
+  const n = samples.length
+  const lean = samples.map(p => p.lean)
+  const speed = samples.map((_, i) =>
+    (lean[(i + 1) % n] - lean[(i + n - 1) % n]) * fps / 2)
+  const rise = speed.indexOf(Math.min(...speed))
+  const low = Math.min(...samples.map(p => p.height))
+  const offsets = samples[0].angles.map((_, j) => {
+    const series = samples.map(p => p.angles[j])
+    return series.indexOf(Math.min(...series)) / fps
+  })
+  assert(offsets[0] - offsets[4] > 1, 'The return lost its stagger')
+  assert(lean.filter(x => x > 80).length / fps < 0.95, 'The dancer stalled in the deep fold')
+  assert(Math.abs(Math.max(...lean) - bend) < 0.1)
+  assert(offsets.every((t, i) => !i || t < offsets[i - 1]), 'Check the order of recovery')
+  return {
+    bend,
+    'least lean °': Math.min(...lean).toFixed(1),
+    'above 80° (s)': (lean.filter(x => x > 80).length / fps).toFixed(2),
+    'fastest rise °/s': (-speed[rise]).toFixed(1),
+    'rise peak (s)': (rise / fps).toFixed(2),
+    'hips lowest (s)': (samples.findIndex(p => p.height === low) / fps).toFixed(2),
+    'minimum pitch (s), pelvis to head': offsets.map(t => t.toFixed(2)).join(' '),
+  }
+}
+console.table([45, 60, 75, 90].map(rollTiming))
+
+// Sweep every delay in the UI. A smooth position curve can still have
+// a sharp reversal where a tracked point slows to a stop.
+for (const bend of [45, 60, 75, 90]) {
+  for (let tenth = 0; tenth <= 18; tenth++) {
+    Object.assign(settings, { bend, delay: tenth / 10 })
+    const loop = cycle()
+    const peak = point => {
+      const z = loop.map(p => point(p).z)
+      return z.indexOf(Math.max(...z))
+    }
+    const label = bend + '° at ' + settings.delay + ' s'
+    const waist = peak(p => p.spine[4])
+    assert(peak(p => p.sternum) < waist && waist < peak(p => p.hips), label)
+    for (const key of ['head', 'sternum', 'hips']) {
+      const v = loop.map((p, i) => p[key].clone().sub(loop[(i + loop.length - 1) % loop.length][key]))
+      for (const [i, step] of v.entries())
+        assert(step.angleTo(v[(i + 1) % v.length]) < Math.PI / 6, key + ' reversal at ' + label)
+    }
+  }
+}
+console.log('Checked chest-to-hip order and trail turns in 76 complete Body roll cycles.')

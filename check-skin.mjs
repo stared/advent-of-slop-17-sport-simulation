@@ -84,6 +84,8 @@ const variants = [[0, false], [0, true], [1, false], [1, true], [2, false], [3, 
 for (const controls of [
   { ...settings },
   { ...settings, bend: 45 },
+  { ...settings, bend: 90, delay: 0 },
+  { ...settings, bend: 75, delay: 0.8 },
   { amplitude: 55, shift: 0.18, delay: 1.8, bend: 90 },
   { amplitude: 0, shift: 0.18, delay: 0, bend: 45 },
   { amplitude: 27, shift: 0.1, delay: 1.8, bend: 68 },
