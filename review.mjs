@@ -37,9 +37,9 @@ const studies = [
   ],
   [
     'Body roll',
-    [0.13, 1, 1.75, 2.48, 3.15, 3.6],
+    [0.25, 0.92, 1.65, 1.75, 2.6, 3.2],
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
-    'Follow the push through both legs. Does the roll pass through the pelvis, waist and ribs before the head finishes?',
+    'Follow the curve down the spine. Does the chest draw back as the waist and hips come forward? Check how the knees absorb the transfer.',
   ],
   [
     'Reverse Roasted',
