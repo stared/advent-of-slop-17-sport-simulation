@@ -59,3 +59,7 @@ A push made before that fails in the "Publish" workflow: run it again (`gh run r
 
 To be listed on the calendar, the repository is public and belongs to the person's own account, not an
 organization. They submit the address of the page and of the repository on the day's page.
+
+## Movement review
+
+After every change, always watch the full movement cycle at default, intermediate and extreme settings, assess whether the whole-body movement is correct and natural, and show labeled before-and-after screenshots from matching angles and phases to make the changes clear.
