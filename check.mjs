@@ -189,15 +189,15 @@ try {
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))
   if (process.argv.includes('--review')) {
-    // At the start the hips have just swept in from the left. The stroke should
-    // show through the body and stop at the current position. The right
+    // At the start the hips are travelling back from the right. The stroke should
+    // show through the body and stop at the current position. The left
     // half of the old full loop would show an upcoming movement as well.
     const trails = page.getByRole('button', { name: 'Trails', exact: true })
     await page.goto(server.resolvedUrls.local[0] + '?figure=body-roll')
     await page.waitForSelector('#body[data-engine]')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
     const bend = page.locator('#bend')
-    assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Load', 'Drive', 'Ribs', 'Head'])
+    assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Curl', 'Ribs', 'Waist', 'Hips'])
     assert.equal(await page.innerText('#bendVal'), '45°')
     await bend.fill('90')
     assert.equal(await page.innerText('#bendVal'), '90°')
@@ -221,13 +221,13 @@ try {
         const tip = w / 2 + z * scale
         const hipY = h / 2 + (0.866 - y) * scale
         let past = 0, future = 0
-        for (let x = Math.floor(w / 2 - 0.13 * scale); x < w / 2 + 0.13 * scale; x++) {
+        for (let x = Math.floor(tip - 0.10 * scale); x < tip + 0.13 * scale; x++) {
           for (let y = Math.floor(hipY - 0.04 * scale); y < hipY + 0.04 * scale; y++) {
             const i = 4 * (y * w + x)
             const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
             if (r > b + 15 && b > g + 15) {
-              if (x < tip) past++
-              else if (x > tip + 6) future++ // Exclude the glowing position marker.
+              if (x > tip) past++
+              else if (x < tip - 6) future++ // Exclude the glowing position marker.
               break
             }
           }
@@ -271,7 +271,7 @@ try {
     await trails.click()
     assert.equal(await overlayInk(), 0)
     assert.deepEqual(await hipTrailWidth(), { past: 0, future: 0 })
-    for (const phase of ['Load', 'Drive', 'Ribs', 'Head']) {
+    for (const phase of ['Curl', 'Ribs', 'Waist', 'Hips']) {
       await stop(phase)
       assert.equal(await page.textContent('#stops [aria-pressed=true]'), phase)
     }

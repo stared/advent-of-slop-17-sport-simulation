@@ -27,7 +27,7 @@ const waves = [
   },
   {
     figure: 5, name: 'Body roll',
-    notes: 'Push up through the legs. Follow the roll from the pelvis through the waist and ribs to the head.',
+    notes: 'Watch the chest come forward. As it draws back, the waist and hips follow through.',
   },
 ]
 type Study = { figure: number, name: string, notes: string, reverse?: boolean }
@@ -93,7 +93,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
-<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Hip–head delay sets the time between the pelvis and head reaching their maximum forward tilt. At zero they tilt together. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
+<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Head–hip delay sets the time between the head and pelvis reaching their maximum forward tilt. At zero they tilt together. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
 <p>Each white tip marks the current position. The pink lights fade over three quarters of a cycle, leaving the next quarter clear. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
@@ -106,7 +106,7 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the knees to the head.</p>
+<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the chest to the hips.</p>
 </dialog>`
 
 const canvas = $<HTMLCanvasElement>('#overlay')
@@ -135,10 +135,10 @@ view.onchange = () => {
 function phaseStops() {
   if (settings.figure === 5)
     return [
-      { name: 'Load', seconds: 0.13, point: 2, cue: 'The knees soften under the hips as the weight starts to travel forward.' },
-      { name: 'Drive', seconds: 1, point: 2, cue: 'The legs extend and the hips come forward. Watch the rear heel lift.' },
-      { name: 'Ribs', seconds: rollPeak(9), point: 1, cue: 'The bend travels through the ribs as the hips move back.' },
-      { name: 'Head', seconds: rollPeak(17), point: 0, cue: 'The head completes the roll as the knees soften again.' },
+      { name: 'Curl', seconds: rollPeak(17), point: 0, cue: 'The upper back rounds while the hips stay back.' },
+      { name: 'Ribs', seconds: rollPeak(9), point: 1, cue: 'Follow the curve down through the rib cage.' },
+      { name: 'Waist', seconds: rollPeak(4), point: 1, cue: 'The upper back opens while the lower back is still tipping forward.' },
+      { name: 'Hips', seconds: 2.6, point: 2, cue: 'The chest draws back as the hips come through and the knees soften.' },
     ]
   if (settings.figure === 4)
     return [
@@ -314,7 +314,6 @@ function choose(study: Study, review = false) {
         ? ['bend', 'delay', 'reach']
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
-  $('#delayLabel').textContent = i === 5 ? 'Hip–head delay' : 'Head–hip delay'
   movements.forEach((b, j) => b.setAttribute('aria-pressed', String(studies[j] === study)))
   if (!comparing) {
     selected = -1

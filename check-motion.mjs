@@ -188,7 +188,7 @@ assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
 assert(pose(0.43).pivot.z < pose(0.43).head.z)
 assert(pose(0.65).head.y < pose(0.85).head.y)
-// Follow the pitch crest up every spine link, including the head.
+// Track the forward wave through the trunk, independently of leg support.
 for (const bend of [45, 90]) {
   for (const delay of [0, 0.5, 1.8, 1.4]) {
     Object.assign(settings, { figure: 5, bend, delay, reach: 0.83 })
@@ -196,19 +196,16 @@ for (const bend of [45, 90]) {
     const peak = values => values.indexOf(Math.max(...values))
     const peaks = [...roll[0].frames, roll[0].neck].map((_, j) =>
       peak(roll.map(p => (p.frames[j] ?? p.neck).x)))
-    near((peaks[17] - peaks[0]) * period / roll.length, delay)
+    near((peaks[0] - peaks[17]) * period / roll.length, delay)
     for (let j = 1; j <= 17; j++)
-      assert(delay ? peaks[j] > peaks[j - 1] : peaks[j] === peaks[j - 1])
+      assert(delay ? peaks[j] < peaks[j - 1] : peaks[j] === peaks[j - 1])
     if (delay === 1.4) {
-      const [hips, chest, head] = ['hips', 'sternum', 'head'].map(key => peak(roll.map(p => p[key].z)))
-      assert(hips < chest && chest < head)
-      const loaded = roll[8], drive = roll[hips]
-      assert(drive.hips.y > loaded.hips.y + 0.025)
-      for (const [j, leg] of drive.limbs.entries()) {
-        const start = loaded.limbs[j]
-        assert(leg.hip.distanceTo(leg.ankle) > start.hip.distanceTo(start.ankle))
-      }
-      // The torso rounds while the pelvis is already coming back up.
+      // Compare with the opposite order tested above for Rau. Measure
+      // the actual forward positions as well as local spine inclinations.
+      const [chest, waist, hips] = [p => p.sternum, p => p.spine[4], p => p.hips]
+        .map(point => peak(roll.map(p => point(p).z)))
+      assert(chest < waist && waist < hips)
+      assert(roll[hips].sternum.z < roll[chest].sternum.z - 0.05)
       const curl = roll[peaks[17]].frames
       for (const i of [1, 6, 11]) assert(curl[i + 5].x > curl[i].x + 0.05)
     }

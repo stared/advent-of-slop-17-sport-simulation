@@ -111,16 +111,16 @@ function stationaryRau(t: number, size: number) {
 // The delay covers the entire chain from pelvis (0) to skull (17).
 export function rollPeak(i: number) {
   const u = i === 0 ? 0 : (i - 0.35) / 16.65
-  return 1.75 + settings.delay * u
+  return 0.25 + settings.delay * (1 - u)
 }
 
-// The legs compress under the pelvis, then extend through the transfer.
-// Each link repeats the pelvic pitch a little later, through the skull.
+// The upper spine rounds first. Keep the pelvis back while the chest
+// comes through, then let the knees yield as the hips travel forward.
 function bodyRoll(phase: number, size: number) {
   const lag = tau * settings.delay / period
   const stride = Math.sqrt(size)
-  const forward = 0.155 * stride * Math.sin(phase)
-  const sink = 0.073 * stride * (1 + Math.cos(phase - 0.2))
+  const forward = 0.155 * stride * Math.cos(phase - tau * 2.6 / period)
+  const sink = 0.073 * stride * (1 + Math.cos(phase - tau * 3.2 / period))
   const hips = new V(0, 0.855 - sink, forward)
   // Keep the angle between neighbouring links below 0.13 radians
   // even when a long delay spreads the bend across half the loop.
