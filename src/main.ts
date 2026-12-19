@@ -2,7 +2,7 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
-import { measure, period, pose, settings, ribFraction, sideDelay } from './model'
+import { measure, period, pose, settings, ribFraction, rollPeak, sideDelay } from './model'
 import { ease, transition } from './transition'
 import { camera, draw, layers, trace, prepare } from './render'
 
@@ -27,7 +27,7 @@ const waves = [
   },
   {
     figure: 5, name: 'Body roll',
-    notes: 'The chest comes forward first. As it draws back, the hips roll through and the knees absorb the weight.',
+    notes: 'Push up through the legs. Follow the roll from the pelvis through the waist and ribs to the head.',
   },
 ]
 type Study = { figure: number, name: string, notes: string, reverse?: boolean }
@@ -93,7 +93,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
-<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Neck–hip delay sets how long after the neck the sacrum reaches its forward peak. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
+<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Hip–head delay sets the time between the pelvis and head reaching their maximum forward tilt. At zero they tilt together. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
 <p>Each white tip marks the current position. The pink lights fade over three quarters of a cycle, leaving the next quarter clear. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
@@ -106,7 +106,7 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. See how the <a href="./visual-study.pdf#page=9" target="_blank" rel="noopener">Body roll paths</a> changed around the deepest bend.</p>
+<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the knees to the head.</p>
 </dialog>`
 
 const canvas = $<HTMLCanvasElement>('#overlay')
@@ -133,6 +133,13 @@ view.onchange = () => {
   setView(+view.value)
 }
 function phaseStops() {
+  if (settings.figure === 5)
+    return [
+      { name: 'Load', seconds: 0.13, point: 2, cue: 'The knees soften under the hips as the weight starts to travel forward.' },
+      { name: 'Drive', seconds: 1, point: 2, cue: 'The legs extend and the hips come forward. Watch the rear heel lift.' },
+      { name: 'Ribs', seconds: rollPeak(9), point: 1, cue: 'The bend travels through the ribs as the hips move back.' },
+      { name: 'Head', seconds: rollPeak(17), point: 0, cue: 'The head completes the roll as the knees soften again.' },
+    ]
   if (settings.figure === 4)
     return [
       {
@@ -265,6 +272,7 @@ function refresh() {
 }
 const movements = document.querySelectorAll<HTMLButtonElement>('#app nav button')
 const trailsButton = $<HTMLButtonElement>('[data-layer="Trails"]')
+const waveBends = new Map([[4, 90], [5, 45]])
 let trailsPreference: boolean | undefined
 function choose(study: Study, review = false) {
   const { figure: i, reverse = false } = study
@@ -275,6 +283,13 @@ function choose(study: Study, review = false) {
   )
   if (current === study) return
   const from = { ...camera }
+  if (settings.figure >= 4) waveBends.set(settings.figure, settings.bend)
+  if (i >= 4) {
+    settings.bend = waveBends.get(i)!
+    const slider = $<HTMLInputElement>('#bend')
+    slider.value = String(settings.bend)
+    updateSlider('bend')
+  }
   current = study
   settings.figure = i
   settings.reverse = reverse
@@ -299,7 +314,7 @@ function choose(study: Study, review = false) {
         ? ['bend', 'delay', 'reach']
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
-  $('#delayLabel').textContent = i === 5 ? 'Neck–hip delay' : 'Head–hip delay'
+  $('#delayLabel').textContent = i === 5 ? 'Hip–head delay' : 'Head–hip delay'
   movements.forEach((b, j) => b.setAttribute('aria-pressed', String(studies[j] === study)))
   if (!comparing) {
     selected = -1
@@ -319,24 +334,25 @@ for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button'))
     dirty = true
   }
 }
+function updateSlider(id: keyof typeof sliders) {
+  const el = $<HTMLInputElement>('#' + id)
+  const [, , , unit, scale] = sliders[id]
+  settings[id] = +el.value / scale
+  const text = (id === 'delay' ? settings.delay.toFixed(1) : el.value) + unit
+  $('#' + id + 'Val').textContent = text
+  el.setAttribute('aria-valuetext', text)
+  el.style.setProperty('--pos', (100 * (+el.value - +el.min)) / (+el.max - +el.min) + '%')
+}
 for (const id of parameters) {
   const el = $<HTMLInputElement>('#' + id)
-  const update = () => {
-    const [, , , unit, scale] = sliders[id]
-    settings[id] = +el.value / scale
-    const text = (id === 'delay' ? settings.delay.toFixed(1) : el.value) + unit
-    $('#' + id + 'Val').textContent = text
-    el.setAttribute('aria-valuetext', text)
-    el.style.setProperty('--pos', (100 * (+el.value - +el.min)) / (+el.max - +el.min) + '%')
-  }
   el.oninput = () => {
     if (change && !manualView) Object.assign(camera, change.to)
     change = undefined
-    update()
+    updateSlider(id)
     if (id === 'delay') updateStops()
     refresh()
   }
-  update()
+  updateSlider(id)
 }
 $('#info').onclick = () => $<HTMLDialogElement>('dialog').showModal()
 $('#close').onclick = () => $<HTMLDialogElement>('dialog').close()

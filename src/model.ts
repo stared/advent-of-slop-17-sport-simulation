@@ -107,55 +107,32 @@ function stationaryRau(t: number, size: number) {
   }
 }
 
-// Move the pelvis back earlier while keeping its forward peak at π/2.
-function drive(p: number) {
-  return p + 0.48 * (1 - Math.sin(p))
-}
-function foldShape(x: number) {
-  return (1 - Math.cos(x)) * (1 - 0.1 * Math.sin(x))
-}
-// At the neck crest, the horizontal velocities of the back and pelvis
-// cancel. Solve once for the phase offset shared by every pose in the loop.
-let lastRoll: { advance: number; peak: number; offset: number } | undefined
-function rollPhase(advance: number, peak: number, radius: number, travel: number) {
-  if (!advance || !travel) return 0
-  if (lastRoll?.advance === advance && lastRoll.peak === peak) return lastRoll.offset
-  const pelvisSpeed = travel * Math.cos(drive(Math.PI / 2 - advance)) * (1 - 0.48 * Math.sin(advance))
-  let lo = 0, hi = Math.PI / 2
-  for (let i = 0; i < 24; i++) {
-    const x = (lo + hi) / 2
-    const pitch = peak - radius * foldShape(x)
-    const speed = spineLength * Math.cos(pitch) * radius * (Math.sin(x) - 0.1 * (Math.cos(x) - Math.cos(2 * x)))
-    if (speed < pelvisSpeed) lo = x
-    else hi = x
-  }
-  const offset = (hi + lo) / 2
-  lastRoll = { advance, peak, offset }
-  return offset
+// Limit the phase difference across the short sacrum-to-lumbar joint.
+// The delay covers the entire chain from pelvis (0) to skull (17).
+export function rollPeak(i: number) {
+  const u = i === 0 ? 0 : (i - 0.35) / 16.65
+  return 1.75 + settings.delay * u
 }
 
+// The legs compress under the pelvis, then extend through the transfer.
+// Each link repeats the pelvic pitch a little later, through the skull.
 function bodyRoll(phase: number, size: number) {
-  const advance = tau * settings.delay / period
-  const travel = 0.155 * size
-  const peak = size * 1.49
-  const radius = (peak + 0.37 * size * Math.sin(advance / 2)) / 2
-  const x = phase + advance - Math.PI / 2 + rollPhase(advance, peak, radius, travel)
-  const pitch = peak - radius * foldShape(x)
-  const sacrum = travel * Math.sin(drive(phase))
-  const span = spineLength * Math.sin(pitch)
-  // Taper the curve as the links approach horizontal so none has to
-  // stretch to reach its target. The bow vanishes at both endpoints.
-  const curvature = Math.cos(pitch) ** 2 * (1 - 0.25 * Math.sin(pitch) ** 4)
-  const bow = curvature * travel * 2.15 * Math.sin(advance / 2) * Math.sin(phase + advance / 2)
-  const z = (u: number) => u * span + bow * u * (1 - u)
-  // Extend the knees and ease pelvic rotation during the deepest fold.
-  const sink = 0.065 * size * (1 + Math.cos(phase - 3.35)) * (1 - 0.52 * Math.sin(pitch) ** 2)
-  const frame = (i: number) => rot(X, Math.asin((z(i / 16) - z((i - 1) / 16)) / link))
-  const slope = (span + bow) / spineLength
+  const lag = tau * settings.delay / period
+  const stride = Math.sqrt(size)
+  const forward = 0.155 * stride * Math.sin(phase)
+  const sink = 0.073 * stride * (1 + Math.cos(phase - 0.2))
+  const hips = new V(0, 0.855 - sink, forward)
+  // Keep the angle between neighbouring links below 0.13 radians
+  // even when a long delay spreads the bend across half the loop.
+  const swing = Math.min(0.99 * size ** 0.7, 2 / Math.max(1, lag))
+  const frame = (i: number) => {
+    const wave = phase - tau * rollPeak(i) / period
+    return rot(X, 1.72 * size + swing * (Math.cos(wave) - 1))
+  }
+  const pelvis = frame(0)
   return {
-    pivot: new V(0, 0.878 - sink, sacrum),
-    pelvis: rot(X, Math.asin(slope) - 0.068 * slope ** 3),
-    frame,
+    pivot: hips.sub(hipCentre.clone().applyQuaternion(pelvis)),
+    forward, pelvis, frame, neck: frame(17), stride,
   }
 }
 
@@ -225,7 +202,7 @@ function poseAtScale(t: number, size: number) {
   const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
   // A small lead in floor pressure anticipates the pelvis in the rising wave.
   const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
-  const feet = step?.feet ?? groundedFeet(rau?.forward ?? (roll ? pivot.z : pressure), f, size)
+  const feet = step?.feet ?? groundedFeet(rau?.forward ?? roll?.forward ?? pressure, f, roll?.stride ?? size)
   // Roasted passes through opposite side bends. In Tilt the low
   // shoulder stays low and the gaze stays on the turning side.
   const gaze = direction * (f === 0 ? 0.5 * Math.cos(spin) : 0.35)
@@ -248,6 +225,7 @@ function poseAtScale(t: number, size: number) {
   const neck =
     side?.neck ??
     rau?.neck ??
+    roll?.neck ??
     (turn ? frames[16]!.clone().multiply(new Quaternion().slerp(look, 0.2)) : frames[16]!)
   // Free arms respond to the ribs with successively longer delays.
   // Keep gravity in the reference frame as the torso folds over.

@@ -189,7 +189,7 @@ try {
   await capture('phone')
   assert(await page.evaluate(() => document.body.scrollWidth === 390))
   if (process.argv.includes('--review')) {
-    // At t=0 the hips have just swept in from the left. The stroke should
+    // At the start the hips have just swept in from the left. The stroke should
     // show through the body and stop at the current position. The right
     // half of the old full loop would show an upcoming movement as well.
     const trails = page.getByRole('button', { name: 'Trails', exact: true })
@@ -197,10 +197,11 @@ try {
     await page.waitForSelector('#body[data-engine]')
     assert.equal(await trails.getAttribute('aria-pressed'), 'true')
     const bend = page.locator('#bend')
-    await bend.fill('45')
+    assert.deepEqual(await page.locator('#stops button').allTextContents(), ['Load', 'Drive', 'Ribs', 'Head'])
     assert.equal(await page.innerText('#bendVal'), '45°')
     await bend.fill('90')
     assert.equal(await page.innerText('#bendVal'), '90°')
+    await bend.fill('45')
     async function hipTrailWidth() {
       const png = await page.locator('section').screenshot()
       return page.evaluate(async (data) => {
@@ -216,10 +217,12 @@ try {
         const pixels = ctx.getImageData(0, 0, w, h).data
         const scale = Math.min(w / 2.04, h / 2.01)
         const { pose } = await import('./src/model.ts')
-        const tip = w / 2 + pose(0).hips.z * scale
+        const { y, z } = pose(0.015).hips
+        const tip = w / 2 + z * scale
+        const hipY = h / 2 + (0.866 - y) * scale
         let past = 0, future = 0
         for (let x = Math.floor(w / 2 - 0.13 * scale); x < w / 2 + 0.13 * scale; x++) {
-          for (let y = Math.floor(h / 2); y < h / 2 + 0.065 * scale; y++) {
+          for (let y = Math.floor(hipY - 0.04 * scale); y < hipY + 0.04 * scale; y++) {
             const i = 4 * (y * w + x)
             const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2]
             if (r > b + 15 && b > g + 15) {
@@ -268,6 +271,15 @@ try {
     await trails.click()
     assert.equal(await overlayInk(), 0)
     assert.deepEqual(await hipTrailWidth(), { past: 0, future: 0 })
+    for (const phase of ['Load', 'Drive', 'Ribs', 'Head']) {
+      await stop(phase)
+      assert.equal(await page.textContent('#stops [aria-pressed=true]'), phase)
+    }
+    await bend.fill('55')
+    await show('Rau')
+    assert.equal(await page.innerText('#bendVal'), '90°')
+    await show('Body roll')
+    assert.equal(await page.innerText('#bendVal'), '55°')
     await show('Tree')
     assert.equal(await trails.getAttribute('aria-pressed'), 'false')
     await trails.click()

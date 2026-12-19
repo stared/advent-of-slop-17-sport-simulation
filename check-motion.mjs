@@ -188,24 +188,30 @@ assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
 assert(pose(0.43).pivot.z < pose(0.43).head.z)
 assert(pose(0.65).head.y < pose(0.85).head.y)
-settings.figure = 5
-for (const delay of [0, 0.5, 1.8, 1.4]) {
-  settings.delay = delay
-  // Measure from the previous half-cycle so the neck crest precedes the
-  // sacrum crest even when it falls across the playback seam.
-  const roll = Array.from({ length: 960 }, (_, i) => pose(i / 960 - 0.5))
-  const peaks = roll[0].spine.map((_, j) => {
-    const z = roll.map((p) => p.spine[j].z)
-    return z.indexOf(Math.max(...z))
-  })
-  near(((peaks[0] - peaks[16]) * period) / roll.length, delay)
-  for (let j = 1; j <= 16; j++) assert(delay ? peaks[j] < peaks[j - 1] : peaks[j] === peaks[j - 1])
-  if (delay === 1.4) {
-    assert(range(roll.map((p) => p.sternum.z)) > 0.27)
-    assert(range(roll.map((p) => p.hips.z)) > 0.32)
-    assert(range(roll.map((p) => p.hips.y)) > 0.11)
-    assert(pose(0.25).hips.z > pose(0.125).hips.z)
-    assert(pose(0.25).sternum.z < pose(0.125).sternum.z)
+// Follow the pitch crest up every spine link, including the head.
+for (const bend of [45, 90]) {
+  for (const delay of [0, 0.5, 1.8, 1.4]) {
+    Object.assign(settings, { figure: 5, bend, delay, reach: 0.83 })
+    const roll = cycle()
+    const peak = values => values.indexOf(Math.max(...values))
+    const peaks = [...roll[0].frames, roll[0].neck].map((_, j) =>
+      peak(roll.map(p => (p.frames[j] ?? p.neck).x)))
+    near((peaks[17] - peaks[0]) * period / roll.length, delay)
+    for (let j = 1; j <= 17; j++)
+      assert(delay ? peaks[j] > peaks[j - 1] : peaks[j] === peaks[j - 1])
+    if (delay === 1.4) {
+      const [hips, chest, head] = ['hips', 'sternum', 'head'].map(key => peak(roll.map(p => p[key].z)))
+      assert(hips < chest && chest < head)
+      const loaded = roll[8], drive = roll[hips]
+      assert(drive.hips.y > loaded.hips.y + 0.025)
+      for (const [j, leg] of drive.limbs.entries()) {
+        const start = loaded.limbs[j]
+        assert(leg.hip.distanceTo(leg.ankle) > start.hip.distanceTo(start.ankle))
+      }
+      // The torso rounds while the pelvis is already coming back up.
+      const curl = roll[peaks[17]].frames
+      for (const i of [1, 6, 11]) assert(curl[i + 5].x > curl[i].x + 0.05)
+    }
   }
 }
 for (const figure of [4, 5]) {
