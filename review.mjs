@@ -37,7 +37,7 @@ const studies = [
   ],
   [
     'Body roll',
-    [0.25, 0.92, 1.65, 1.75, 2.6, 3.2],
+    [0.38, 0.92, 1.65, 1.92, 2.38, 3.2],
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
     'Follow the curve down the spine. Does the chest draw back as the waist and hips come forward? Check how the knees absorb the transfer.',
   ],
