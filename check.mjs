@@ -318,6 +318,12 @@ try {
     await show('Rau')
     console.log('Verified hip trail visibility on mobile and desktop and manual layer choice.')
     await page.setViewportSize({ width: 390, height: 850 })
+    await page.goto(server.resolvedUrls.local[0] + '?figure=body-roll&bend=90&t=2')
+    await page.waitForSelector('#body[data-engine]')
+    assert.equal(await page.innerText('#bendVal'), '90°')
+    await page.locator('#delay').fill('8')
+    await stop('Hips')
+    assert.equal(await page.locator('#stops button').last().getAttribute('title'), 'Pause at 2.26 s')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     for (const [figure, view, time] of [
       ['Roasted', 'front', 0],
