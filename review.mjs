@@ -37,9 +37,9 @@ const studies = [
   ],
   [
     'Body roll',
-    [0, 0.35, 1, 1.65, 2.5, 3.1],
+    [0.13, 1, 1.75, 2.48, 3.15, 3.6],
     'Inspect the chest and abdomen from the side as the rib cage draws back. Check the curve at the lower back and the neck.',
-    'Does the wave pass through the chest, waist and pelvis without a sudden hinge? Check when the knees soften and the rear heel rises.',
+    'Follow the push through both legs. Does the roll pass through the pelvis, waist and ribs before the head finishes?',
   ],
   [
     'Reverse Roasted',
@@ -95,6 +95,7 @@ try {
       const panel = document.createElement('canvas'),
         ctx = panel.getContext('2d')
       for (const [figure, [name, times, shape, motion]] of studies.entries()) {
+        settings.bend = figure === 5 ? 45 : 90
         settings.reverse = name.startsWith('Reverse ')
         settings.figure = settings.reverse ? figure - 6 : figure
         const slug = name.toLowerCase().replace(' ', '-')
