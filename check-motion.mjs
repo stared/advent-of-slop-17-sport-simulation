@@ -188,6 +188,25 @@ assert(drive.limbs[0].ankle.y > startRau.limbs[0].ankle.y)
 assert(pose(0.125).pivot.z > pose(0.125).head.z)
 assert(pose(0.43).pivot.z < pose(0.43).head.z)
 assert(pose(0.65).head.y < pose(0.85).head.y)
+// Follow the displayed trails at 60 Hz. Include the step across the seam.
+// A tight turn at low speed can look like a peck even at low acceleration.
+for (let bend = 5; bend <= 90; bend += 5) {
+  Object.assign(settings, { figure: 4, bend, reach: 0.83 })
+  const loop = cycle()
+  const crest = values => values.indexOf(Math.max(...values))
+  const forward = ['hips', 'sternum', 'head'].map(key => crest(loop.map(p => p[key].z)))
+  assert(forward[0] < forward[1] && forward[1] < forward[2], 'Rau trail order at ' + bend)
+  const pitch = [0, 5, 13, 17].map(j => crest(loop.map(p => (p.frames[j] ?? p.neck).x)))
+  assert(pitch.every((t, i) => !i || t - pitch[i - 1] >= 9), 'Rau wave spacing at ' + bend)
+  for (const [key, limit] of [['head', 2], ['sternum', 1.45], ['hips', 0.8]]) {
+    const steps = loop.map((p, i) => p[key].clone().sub(loop[(i + 1) % loop.length][key]))
+    for (const [i, step] of steps.entries()) {
+      const next = steps[(i + 1) % steps.length]
+      assert(step.angleTo(next) < Math.PI / 10, key + ' reversal in Rau at ' + bend)
+      assert(step.distanceTo(next) * (loop.length / period) ** 2 < limit, key + ' acceleration in Rau at ' + bend)
+    }
+  }
+}
 // Track the forward wave through the trunk, independently of leg support.
 for (const bend of [45, 90]) {
   for (const delay of [0, 0.5, 1.8, 1.4]) {

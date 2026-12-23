@@ -50,61 +50,40 @@ function lateralWave(phase: number) {
 
 // In-place Rau. Keep the two forefeet fixed throughout. The stepping entry
 // in Jane's lesson at 7:12 adds travel that isn't part of this exercise.
-// Periodic cubic B-spline, with control poses every 0.4 s. The hip centre
-// leads and reverses while the chest is still projecting forward.
-const rauControls = [
-  // Forward and down (m), then pelvis, lumbar, ribs, neck base and head (°).
-  [-0.035, 0.062, 7, 6, 4, 0, 4],
-  [0.045, 0.061, -11, -9, -1, -2, 0],
-  [0.124, 0.039, -23, -20, -12, -3, -2],
-  [0.129, 0.001, -17, -11, -8, -17, -22],
-  [0.05, 0.012, 6, 14, 9, -9, -25],
-  [-0.032, 0.052, 22, 32, 30, 9, -13],
-  [-0.064, 0.112, 26, 36, 42, 38, 16],
-  // The knees begin to extend while the hips are still travelling back.
-  [-0.097, 0.127, 16, 24, 48, 62, 73],
-  [-0.136, 0.089, -3, -2, 29, 54, 68],
-  [-0.104, 0.066, -6, -9, 8, 24, 38],
+// Hip z and y (m), then pelvis, lumbar, upper chest and head pitch (°).
+// Each row holds the mean, then cosine and sine coefficients for harmonics
+// 1–3. The lower back starts unfolding while the head is still rounding.
+const rauWave = [
+  [-0.0121, -0.01, -0.01633, 0.00509, 0.1164, 0.00823, -0.00389],
+  [0.79158, -0.0023, 0.00243, -0.00103, 0.04302, -0.02063, -0.00038],
+  [25.542, -29.886, 6.686, -0.498, -31.373, 5.009, 0.764],
+  [42.098, -35.041, -3.414, 0.096, -37.862, 0.54, -0.377],
+  [45.157, -21.252, -1.9, -0.14, -48.157, -0.374, 0.251],
+  [43.319, 1.657, -0.191, -1.141, -55.327, -2.858, 0.904],
 ]
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number, size: number) {
-  const n = rauControls.length
-  const p = t * n,
-    i = Math.floor(p),
-    u = p - i
-  const weights = [(1 - u) ** 3, 4 - 6 * u * u + 3 * u ** 3, 1 + 3 * u + 3 * u * u - 3 * u ** 3, u ** 3]
-  const sample = (column: number) =>
-    (weights.reduce((sum, w, j) => sum + w * rauControls[(((i + j - 1) % n) + n) % n]![column]!, 0) *
-      size) /
-    6
-  const pitch = (deg: number) => rot(X, (deg * Math.PI) / 180)
-  // Fold at the hip sockets through the retreat. Carry the entire back
-  // with the pelvis so the deeper version keeps the same local curvature.
-  const fold = 50 * size ** 2 * ((1 + Math.cos(tau * (t - 0.68))) / 2) ** 5
-  const pelvis = sample(2) + fold,
-    low = sample(3) + fold,
-    mid = sample(4) + fold,
-    high = sample(5) + fold,
-    head = sample(6) + fold
-  // Transfer over the feet and pelvic tilt are independent. Recover the
-  // sacrum from the hip midpoint so pitching doesn't add a second scoop.
-  const rotation = pitch(pelvis)
-  const forward = sample(0)
-  // Carry some of the weight diagonally toward the staggered supporting foot.
-  const hips = new V(0.35 * forward, 0.855 - sample(1), forward)
+  const phase = tau * t
+  const basis = [1, Math.cos(phase), Math.cos(2 * phase), Math.cos(3 * phase),
+    Math.sin(phase), Math.sin(2 * phase), Math.sin(3 * phase)]
+  const sample = (i: number) => rauWave[i]!.reduce((sum, c, j) => sum + c * basis[j]!, 0)
+  const stride = size ** 0.7
+  const forward = stride * sample(0)
+  const hips = new V(0.35 * forward, 0.855 + stride * (sample(1) - 0.855), forward)
+  const angles = [sample(2), sample(3), sample(4), sample(5)]
+  const pitch = (deg: number) => rot(X, deg * size * Math.PI / 180)
+  const rotation = pitch(angles[0]!)
   return {
     pivot: hips.sub(hipCentre.clone().applyQuaternion(rotation)),
     pelvis: rotation,
     forward,
-    frame: (index: number) => {
-      const s = (index - 1) / 15
-      const curve = (1 - s) ** 2 * low + 2 * s * (1 - s) * mid + s * s * high
-      // Share the residual pitch with the lumbar and cervical links.
-      const base = (pelvis - low) * Math.max(0, 1 - index / 5) ** 2
-      const top = (head - high) * Math.max(0, (index - 12) / 5)
-      return pitch(curve + base + top)
+    frame: (i: number) => {
+      // Spread each region’s pitch over the same links as Body roll.
+      const u = i <= 5 ? (i - 0.45) / 4.55 : i <= 13 ? 1 + (i - 5) / 8 : 2 + (i - 13) / 4
+      const j = Math.floor(u)
+      return pitch(angles[j]! + (angles[j + 1]! - angles[j]!) * (u - j))
     },
-    neck: pitch(head),
+    neck: pitch(angles[3]!),
   }
 }
 
