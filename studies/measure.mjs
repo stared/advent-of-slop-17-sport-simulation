@@ -2,7 +2,7 @@
 // A read-only audit of a prescribed four-second movement. No browser required.
 import { pose, settings, period } from '../src/model.ts'
 import { dimensions } from '../src/rig.ts'
-import { transition } from '../src/transition.ts'
+import { tangentSeconds, transition } from '../src/transition.ts'
 
 const rate = Number(process.env.SAMPLE_RATE ?? 240)
 const n = period * rate
@@ -113,18 +113,16 @@ for (const [name, figure, reverse] of [
         return [t, p.hips.z, p.hips.y, ...p.limbs.map(knee)].map(round)
       })
     }
-    if (value === (figure >= 4 ? 90 : figure >= 2 ? 1.4 : 36) || (figure >= 4 && value === 45)) {
-      result.support = [0.7, 1, 1.3].map(scale => {
-        const pressure = support(loop, scale)
-        return {scale, bounds: margins(loop, pressure),
-          peakZ: extremes(pressure.map(v => v.z)),
-          peakLightZ: extremes(pressure.map(v => v.lightZ)),
-          positions: [0, .89, 1.3, 1.8, 2.24, 2.69].map(t => {
-            const v = pressure[Math.round(t * rate)]
-            return [t, v.x, v.z, v.lightX, v.lightZ].map(round)
-          })}
-      })
-    }
+    result.support = [0.7, 1, 1.3].map(scale => {
+      const pressure = support(loop, scale)
+      return {scale, bounds: margins(loop, pressure),
+        peakZ: extremes(pressure.map(v => v.z)),
+        peakLightZ: extremes(pressure.map(v => v.lightZ)),
+        positions: [0, .89, 1.3, 1.8, 2.24, 2.69].map(t => {
+          const v = pressure[Math.round(t * rate)]
+          return [t, v.x, v.z, v.lightX, v.lightZ].map(round)
+        })}
+    })
     data[name + ' ' + value] = result
   }
 }
@@ -143,9 +141,10 @@ for (const delay of [0, .5, 1, 1.4, 1.8]) {
 }
 Object.assign(settings, { figure: 4, bend: 90, delay: 1.4 })
 const previous = pose(.5 - 1 / n), from = pose(.5)
+const leaving = pose(.5 + tangentSeconds / period)
 Object.assign(settings, { figure: 5, bend: 45 })
 const next = pose(.5 + 1 / n), to = pose(.5)
-const blend = transition(from, to), h = 1000 / (rate * blend.duration)
+const blend = transition(from, to, leaving, pose(.5 - tangentSeconds / period)), h = 1000 / (rate * blend.duration)
 data.switchAtTwoSeconds = {durationMs: blend.duration,
   headSpeeds: [[previous, from], [from, blend.at(h)], [blend.at(1 - h), to], [to, next]]
     .map(([a,b]) => round(a.head.distanceTo(b.head) * rate))}

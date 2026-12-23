@@ -106,14 +106,18 @@ function planSteps(from: Feet, to: Feet, start: number, turn: number, first: num
   }
 }
 
-export function transition(from: Pose, to: Pose) {
+// One sample into the outgoing loop and one sample before the incoming
+// pose give endpoint tangents in real playback time. Static seeks omit them.
+export const tangentSeconds = 1 / 120
+export function transition(from: Pose, to: Pose, leaving?: Pose, entering?: Pose) {
   const start = heading(from.frames[0]!)
   const delta = heading(to.frames[0]!) - start
   const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
   const feet = steps(from.limbs, to.limbs, start, turn)
+  const duration = 540 + 110 * feet.count + 95 * Math.abs(turn)
   return {
     to,
-    duration: 540 + 110 * feet.count + 95 * Math.abs(turn),
+    duration,
     at(t: number) {
       if (t <= 0) return from
       if (t >= 1) return to
@@ -137,6 +141,25 @@ export function transition(from: Pose, to: Pose) {
         return { girdle, arm, fore, palm }
       })
       const pivot = from.pivot.clone().lerp(to.pivot, u)
+      // Add the endpoint velocities to the parent-relative blend. A
+      // short envelope avoids overshooting on longer changes of facing.
+      function carry(base: Pose, sample: Pose, x: number) {
+        const seconds = duration * x / 1000
+        const amount = seconds / tangentSeconds * (1 - x) ** 2 * Math.exp(-5 * seconds)
+        pivot.addScaledVector(sample.pivot.clone().sub(base.pivot), amount)
+        const drift = (q: Quaternion, a: Quaternion, b: Quaternion) => {
+          const delta = b.clone().multiply(a.clone().invert())
+          q.premultiply(new Quaternion().slerp(delta, amount).normalize())
+        }
+        frames.forEach((q, i) => drift(q, base.frames[i]!, sample.frames[i]!))
+        drift(neck, base.neck, sample.neck)
+        arms.forEach((arm, i) => {
+          for (const k of ['girdle', 'arm', 'fore', 'palm'] as const)
+            drift(arm[k], base.limbs[i]![k], sample.limbs[i]![k])
+        })
+      }
+      if (leaving) carry(from, leaving, t)
+      if (entering) carry(to, entering, 1 - t)
       const lift = Math.sin(Math.PI * u)
       if (feet.count) pivot.y -= 0.03 * lift
       return assemblePose(pivot, frames, neck, feet.at(t, u), arms, to.axis, to.direction, to.origin !== to.pivot, 0.012 * lift)

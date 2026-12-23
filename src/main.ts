@@ -3,7 +3,7 @@ import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
 import { measure, period, pose, settings, ribFraction, hipPeak, rollPeak, sideDelay } from './model'
-import { ease, transition } from './transition'
+import { ease, tangentSeconds, transition } from './transition'
 import { camera, draw, layers, trace, prepare } from './render'
 
 const turns = [
@@ -19,11 +19,11 @@ const waves = [
   },
   {
     figure: 3, name: 'Tree',
-    notes: 'Pressure shifts underfoot. The hips move across first, the ribs follow and the head arrives last.',
+    notes: 'The legs carry the hips across first, the ribs follow and the head arrives last.',
   },
   {
     figure: 4, name: 'Rau',
-    notes: 'Keep both feet in place. The hips lead, then draw back as the chest comes forward. The head follows last.',
+    notes: 'Keep both feet in place. The hips scoop forward and down, then rise and draw back as the chest comes forward. The head follows last.',
   },
   {
     figure: 5, name: 'Body roll',
@@ -89,7 +89,7 @@ $('#app').innerHTML = `
 </aside>
 <button id="info">About &amp; sources ${icon('M6 18L18 6 M7 6h11v11')}</button>
 <dialog><button id="close" aria-label="Close">×</button><h2>About the model</h2>
-<p>Each loop isolates a single figure using hand-authored motion. The light on the floor shows the model’s weight transfer. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
+<p>Each loop isolates a single figure using hand-authored motion. The floor light shows estimated weight transfer. The model uses the motion of the trunk, arms and legs over a full loop to distribute weight between planted feet and balance turns over the supporting foot. In turns, the ball of the supporting foot stays in place while the heel pivots and the free foot steps.</p>
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
@@ -106,7 +106,8 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p>The <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. <a href="./rau-trails.png" target="_blank" rel="noopener">Compare the three trails</a> or <a href="./rau-comparison.mp4" target="_blank" rel="noopener">watch Rau before and after at 90°</a>. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the chest to the hips. Compare the <a href="./visual-study.pdf#page=11" target="_blank" rel="noopener">lower back and chest</a> in profile. <a href="./body-roll-comparison.mp4" target="_blank" rel="noopener">Watch both 90° rolls side by side</a>.</p>
+<p><a href="./movement-review.html" target="_blank" rel="noopener">Compare all eight movements before and after the support changes</a> at matching phases and camera angles.</p>
+<p>The earlier <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. <a href="./rau-trails.png" target="_blank" rel="noopener">Compare the three trails</a> or <a href="./rau-comparison.mp4" target="_blank" rel="noopener">watch Rau before and after at 90°</a>. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the chest to the hips. Compare the <a href="./visual-study.pdf#page=11" target="_blank" rel="noopener">lower back and chest</a> in profile. <a href="./body-roll-comparison.mp4" target="_blank" rel="noopener">Watch both 90° rolls side by side</a>.</p>
 </dialog>`
 
 const canvas = $<HTMLCanvasElement>('#overlay')
@@ -152,14 +153,14 @@ function phaseStops() {
         name: 'Catch',
         seconds: 1.75,
         point: 1,
-        cue: 'The knees soften and the hips move back. The chest is still moving forward.',
+        cue: 'The legs lengthen as the hips retreat. The chest is still moving forward.',
       },
       { name: 'Curl', seconds: 2.85, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
       {
         name: 'Rise',
         seconds: 3.4,
         point: 0,
-        cue: 'The legs begin to straighten and the lower spine unfolds. The head comes up last.',
+        cue: 'The lower spine unfolds as the knees yield into the next scoop. The head comes up last.',
       },
     ]
   if (settings.figure !== 2 && settings.figure !== 3) return []
@@ -191,12 +192,14 @@ function play(on: boolean) {
   $('#play').innerHTML = on ? icon('M8 5v14 M16 5v14') : icon('M7 4l12 8-12 8Z')
   $('#play').setAttribute('aria-label', on ? 'Pause' : 'Play')
 }
-function moveToPose(from: typeof camera, to: typeof camera) {
+const tangentStep = () => tangentSeconds * Number(speed.value) / period
+function moveToPose(from: typeof camera, to: typeof camera, leaving?: ReturnType<typeof pose>) {
   if (!displayed || reducedMotion.matches) {
     change = undefined
     return
   }
-  change = { motion: transition(displayed, pose(t)), elapsed: 0, from, to }
+  const entering = playing ? pose(t - tangentStep()) : undefined
+  change = { motion: transition(displayed, pose(t), leaving, entering), elapsed: 0, from, to }
   Object.assign(camera, from)
 }
 function seek(time: number, index = -1, animate = false) {
@@ -282,6 +285,7 @@ function choose(study: Study, review = false) {
     (i < 2 && current.figure < 2)
   )
   if (current === study) return
+  const leaving = playing && displayed && !change ? pose(t + tangentStep()) : undefined
   const from = { ...camera }
   if (settings.figure >= 4) waveBends.set(settings.figure, settings.bend)
   if (i >= 4) {
@@ -321,7 +325,7 @@ function choose(study: Study, review = false) {
   }
   updateStops()
   refresh()
-  moveToPose(from, comparing && change ? change.to : { ...camera })
+  moveToPose(from, comparing && change ? change.to : { ...camera }, leaving)
 }
 movements.forEach((b, i) => (b.onclick = () => choose(studies[i]!)))
 for (const el of document.querySelectorAll<HTMLButtonElement>('.legend button')) {

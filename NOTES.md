@@ -2,6 +2,19 @@
 
 Study dated 23 December 2026 against [77a9d4e](https://github.com/stared/advent-of-slop-17-sport-simulation/tree/77a9d4e). The [illustrated study](studies/movement-study.html) has the matching poses and interactive traces. The [measurement script](studies/measure.mjs) samples the local model.
 
+## Follow-up after the support revision
+
+The field log and original numbers below describe the baseline. [Matched screenshots](public/movement-review.html) compare it with the revised model. The script runs against the checkout in which you invoke it. Use [the baseline script](https://github.com/stared/advent-of-slop-17-sport-simulation/blob/b7b3d4f/studies/measure.mjs) with that revision to reproduce the earlier measurements.
+
+- The new [support plan](src/support.ts) samples 64 poses, estimates pressure from the full skeleton, then uses a periodic approximation to distribute weight and move the trunk over the base. It uses the same mass assumptions as the audit below. Rechecking at 240 Hz tests the resulting paths under those assumptions. It provides no independent evidence of real foot forces.
+- **Rau 90°** now yields 2.26 cm while moving 12.94 cm forward by 0.46 s. The forward peaks remain hips 0.89 s, sternum 1.80 s, head 2.24 s. The pressure estimate stays forward during the return. The initial downward component is a choice for the book cue. The previously tested downward retreat was a different interpretation.
+- **Body roll** keeps the fitted spine timing. The stance and backward hip travel allow the chest to descend, with the pelvis coming forward last. A longer step combined with a narrow stance compressed the hip mesh at 90° and zero delay. The revised stance passes the mesh checks.
+- **Snake and Tree** now vary the timing of the leg extension, rib displacement and arm response. The largest difference between time-reflected paths of the sampled joints at 1.4 s delay is about 3.7 cm.
+- **Turns** keep the two distinct reference axes and directions. The trunk now compensates for both the moving arms and the stepping leg during the pivot. Reverse arm styling remains a modelling choice.
+- **Switching during playback** carries velocities through the pose blend. At the two-second Rau to Body roll example, the head speeds just outside and inside the blend are 0.819 and 0.778 m/s at entry, 0.368 and 0.367 m/s at exit. Foot placement in these connectors remains illustrative.
+- The support audit covers 38 settings. At ARM_REACH values 0, 0.83 and 1, all nominal gaps were zero. Scaling the lower-body masses to 130% yielded gaps of 0.28 and 0.29 mm in Tilt and Reverse Tilt at 55° and full reach. These are smaller than the uncertainty in the contact geometry.
+- Recheck with `node check-motion.mjs`, `node check-skin.mjs`, `node studies/measure.mjs`, `node check.mjs --review` and `pnpm build`.
+
 ## Where the claims come from
 
 - **Teaching cue.** The project author attributed the book analogy to Słoń in our conversation. I have no independent recording of that cue. My interpretation is to reach under a book on a low shelf, catch it with the front of the pelvis and draw it back.

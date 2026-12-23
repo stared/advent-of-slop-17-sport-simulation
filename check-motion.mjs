@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { dimensions, link, hipOffsets } from './src/rig.ts'
-import { transition } from './src/transition.ts'
+import { tangentSeconds, transition } from './src/transition.ts'
 import { guide } from './src/axis.ts'
 import { guides, lockLength, rootAngle, scalp, segments, simulateHair } from './src/hair-physics.ts'
 import { pose, measure, settings, period, ribs, ribFraction, sideDelay } from './src/model.ts'
@@ -182,8 +182,14 @@ assert(pose(1.85 / period).hips.z < pose(1.55 / period).hips.z)
 // Separate the bottom of the dip from the back of the sweep. Coincident
 // extrema bring the hip trail to a full stop and form a sharp cusp.
 const lowest = heights.indexOf(Math.min(...heights))
-const retreat = rau[lowest + 15].hips
-assert(retreat.y > rau[lowest].hips.y && retreat.z < rau[lowest].hips.z - 0.01)
+// The knee yield now overlaps the forward reach. The pelvis moves
+// through the bottom and starts rising before the forward reversal.
+const through = rau[(lowest + 15) % count].hips
+assert(lowest > 0 && lowest < peak('hips'))
+assert(startRau.hips.y - heights[lowest] > 0.015)
+assert(rau[lowest].hips.z - startRau.hips.z > 0.10)
+assert(through.y > heights[lowest] && through.z > rau[lowest].hips.z + 0.01)
+assert(rau[peak('sternum')].limbs[1].load > 0.65)
 // In the full fold the head drops below the hips, while the hips
 // themselves retain the shallow path checked above.
 assert(rau.some(p => p.head.y < p.hips.y))
@@ -318,37 +324,52 @@ for (const [figure, reverse] of variants) {
 // Sample every directed movement pair, including opposite headings,
 // airborne starts and targets, and a second selection before landing.
 for (let phase = 0; phase < 16; phase++) {
+  const tangents = new Map()
   const poses = variants.map(([figure, reverse]) => {
     Object.assign(settings, { figure, reverse })
-    return pose(phase / 16)
+    const t = phase / 16
+    const p = pose(t)
+    const dt = tangentSeconds / period
+    tangents.set(p, { ahead: pose(t + dt), behind: pose(t - dt) })
+    return p
   })
   for (const from of poses) for (const to of poses) {
     if (from === to) continue
-    const move = transition(from, to)
-    assert.equal(move.at(0), from)
-    assert.equal(move.at(1), to)
-    let last = from
-    for (let i = 1; i <= 36; i++) {
-      const p = move.at(i / 36)
-      near(p.limbs[0].load + p.limbs[1].load, 1)
-      assert(p.limbs[0].knee.distanceTo(p.limbs[1].knee) > 0.12)
-      assert(p.limbs[0].ankle.distanceTo(p.limbs[1].ankle) > 0.07)
-      for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), link)
-      for (const [j, l] of p.limbs.entries()) {
-        near(l.hip.distanceTo(l.knee), dimensions.thigh)
-        near(l.knee.distanceTo(l.ankle), dimensions.shin)
-        near(l.shoulder.distanceTo(l.elbow), dimensions.upperArm)
-        near(l.elbow.distanceTo(l.wrist), dimensions.forearm)
-        if (l.load > 1e-6) {
-          near(l.ball.y, dimensions.ballHeight)
-          if (last.limbs[j].load > 1e-6) near(l.ball.distanceTo(last.limbs[j].ball), 0)
-        }
-      }
-      last = p
+    const leaving = tangents.get(from).ahead
+    const entering = tangents.get(to).behind
+    const moving = transition(from, to, leaving, entering)
+    const dt = 0.0001, h = dt * 1000 / moving.duration
+    for (const [a,b,c] of [[from, leaving, moving.at(h)], [to, entering, moving.at(1-h)]]) {
+      const expected = b.head.clone().sub(a.head).divideScalar(tangentSeconds)
+      const actual = c.head.clone().sub(a.head).divideScalar(dt)
+      assert(expected.distanceTo(actual) < 0.04, 'Head velocity discontinuity')
     }
-    const interrupted = move.at(0.38)
-    const next = transition(interrupted, poses[4])
-    assert(next.at(0.001).head.distanceTo(interrupted.head) < 0.001)
+    for (const move of [transition(from, to), moving]) {
+      assert.equal(move.at(0), from)
+      assert.equal(move.at(1), to)
+      let last = from
+      for (let i = 1; i <= 36; i++) {
+        const p = move.at(i / 36)
+        near(p.limbs[0].load + p.limbs[1].load, 1)
+        assert(p.limbs[0].knee.distanceTo(p.limbs[1].knee) > 0.12)
+        assert(p.limbs[0].ankle.distanceTo(p.limbs[1].ankle) > 0.07)
+        for (let j = 1; j <= 16; j++) near(p.spine[j].distanceTo(p.spine[j - 1]), link)
+        for (const [j, l] of p.limbs.entries()) {
+          near(l.hip.distanceTo(l.knee), dimensions.thigh)
+          near(l.knee.distanceTo(l.ankle), dimensions.shin)
+          near(l.shoulder.distanceTo(l.elbow), dimensions.upperArm)
+          near(l.elbow.distanceTo(l.wrist), dimensions.forearm)
+          if (l.load > 1e-6) {
+            near(l.ball.y, dimensions.ballHeight)
+            if (last.limbs[j].load > 1e-6) near(l.ball.distanceTo(last.limbs[j].ball), 0)
+          }
+        }
+        last = p
+      }
+      const interrupted = move.at(0.38)
+      const next = transition(interrupted, poses[4])
+      assert(next.at(0.001).head.distanceTo(interrupted.head) < 0.001)
+    }
   }
 }
 console.log('Passed all movement pairs at 16 phases and interrupted transitions.')

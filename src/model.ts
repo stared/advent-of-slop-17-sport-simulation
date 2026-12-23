@@ -1,3 +1,4 @@
+import { supportPlan, type Transfer } from './support.ts'
 import { deepRoll } from './deep-roll.ts'
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
@@ -15,8 +16,7 @@ const neckLength = dimensions.head
 export const ribs = 9
 export const ribFraction = (ribs * link) / (spineLength + neckLength)
 
-// Use the same lateral path in both directions. Each landmark is driven by its
-// distance along the chain, so the delay applies to positions, not just angles.
+// Set the arrival time for each landmark from its distance along the chain.
 export function sideDelay(u: number) {
   return settings.delay * (settings.figure === 3 ? u : 1 - u)
 }
@@ -28,11 +28,13 @@ function lateralWave(phase: number) {
   const wave = (u: number) => Math.sin(phase - (tau * sideDelay(u)) / period)
   const hip = settings.shift * wave(0)
   const head = settings.shift * wave(1)
-  // Blend a straight line and a cubic with level ends. Limit the extra
-  // excursion of the ribs to 7 cm as the head and hips move out of phase.
+  // Blend a straight line and a cubic with level ends.
   const lean = (u: number) => hip + (head - hip) * (0.52 * u + 0.48 * u * u * (3 - 2 * u))
   const straight = settings.shift * Math.cos((Math.PI * settings.delay) / period)
-  const bow = 0.07 * Math.tanh((settings.shift - straight) / 0.07)
+  // Tree carries more of the pelvic excursion through the ribs. Snake
+  // lets the rib cage absorb the head lead before the weight arrives.
+  const capacity = settings.figure === 3 ? 0.076 : 0.059
+  const bow = capacity * Math.tanh((settings.shift - straight) / capacity)
   const offset = (straight + bow) * wave(ribFraction) - lean(ribFraction)
   const x = (height: number) => {
     const u = height / (spineLength + neckLength)
@@ -40,8 +42,15 @@ function lateralWave(phase: number) {
   }
   // Recover the vertical component by inclining each link without stretching it.
   const roll = (start: number, length: number) => rot(Z, -Math.asin((x(start + length) - x(start)) / length))
+  // The supporting knee extends into the side reach in Tree. In Snake
+  // the legs absorb the arriving weight later, under the returning ribs.
+  const arrival = phase - tau * sideDelay(0) / period
+  const weight = settings.shift / 0.18
+  const extension = Math.sin(arrival + (settings.figure === 3 ? 0.32 : -0.27))
+  const depth = 0.022 * Math.sin(2 * arrival + (settings.figure === 3 ? 0.55 : -0.55)) - 0.012
+  const level = 0.899 + weight * (0.042 * extension ** 2 - 0.026)
   return {
-    pivot: new V(hip, 0.882 + 0.026 * (hip / 0.18) ** 2, 0),
+    pivot: new V(hip, level, weight * depth),
     pelvis: roll(0, link), // sacrum and first link have one continuous tangent
     frame: (i: number) => roll((i - 1) * link, link),
     neck: roll(spineLength, neckLength),
@@ -69,8 +78,11 @@ function stationaryRau(t: number, size: number) {
     + s1 * Math.sin(phase) + s2 * Math.sin(2 * phase) + s3 * Math.sin(3 * phase)
   const stride = size ** 0.7
   const forward = stride * path(-0.010536, -0.013291, -0.021781, -0.006403, 0.122949, 0.019455, -0.001916)
-  const height = path(0.79042, -0.001574, -0.001633, 0.000814, 0.042742, -0.01602, 0.000252)
-  const hips = new V(0.35 * forward, 0.855 + stride * (height - 0.855), forward)
+  // Yield into the reach and rise under the returning ribs. Keep the
+  // lowest point distinct from the rear and forward extremes.
+  const yieldPhase = phase - 0.72
+  const height = 0.810 - 0.051 * Math.cos(yieldPhase) - 0.012 * Math.cos(2 * yieldPhase)
+  const hips = new V(0, 0.855 + stride * (height - 0.855), forward)
   const angles = rauStations.map(([bias, swing, delay], i) => {
     const a = phase - tau * delay / period
     const scoop = 0.016934 * Math.cos(2 * a) - 0.142693 * Math.sin(2 * a)
@@ -130,13 +142,17 @@ export function hipPeak() {
 function bodyRoll(phase: number, size: number) {
   const lag = tau * settings.delay / period
   const stride = Math.sqrt(size)
-  const forward = 0.155 * stride * Math.cos(phase - tau * hipPeak() / period)
+  const advance = Math.cos(phase - tau * hipPeak() / period)
+  const forward = 0.155 * stride * advance
   const lowPoint = Math.max(3.2, hipPeak() + 0.6)
   // Short delays put the deepest fold earlier. Straighten the legs
   // sooner to leave space between the abdomen and the thighs.
   const compression = (1 + Math.cos(phase - tau * lowPoint / period)) / 2
   const sink = 0.146 * stride * compression ** (1 + 1.5 * Math.max(0, 1 - settings.delay / 0.6))
-  const hips = new V(0, 0.855 - sink, forward)
+  // Make space for the descending trunk by sitting back into the hinge.
+  // Keep the pelvis travelling as the spine unrolls over the front leg.
+  const hinge = (1 - advance) / 2
+  const hips = new V(0, 0.864 - sink, forward - 0.036 * size ** 2 * hinge)
   // Phase separation times swing bounds the pitch change along the
   // chain. Cap it so a deeper hip hinge cannot overextend the chest.
   // Above 45°, crossfade the two complete cycles. The shallow wave
@@ -208,11 +224,21 @@ function waveScale(): number {
   return scale
 }
 
+const plans = new Map<string, (t: number) => Transfer>()
 export function pose(t: number) {
-  return poseAtScale(t, settings.figure >= 4 ? waveScale() : 1)
+  const size = settings.figure >= 4 ? waveScale() : 1
+  const key = [settings.figure, settings.reverse, settings.amplitude, settings.shift,
+    settings.bend, settings.delay, settings.reach].join('/')
+  let plan = plans.get(key)
+  if (!plan) {
+    plan = supportPlan(period, settings.figure < 2, settings.figure >= 4, u => poseAtScale(u, size))
+    if (plans.size >= 64) plans.clear()
+    plans.set(key, plan)
+  }
+  return poseAtScale(t, size, plan(t))
 }
 
-function poseAtScale(t: number, size: number) {
+function poseAtScale(t: number, size: number, transfer?: Transfer) {
   const { figure: f, amplitude, reach } = settings
   const a = (amplitude * Math.PI) / 180,
     phase = t * tau
@@ -222,19 +248,21 @@ function poseAtScale(t: number, size: number) {
   // the tilted head forward (+Z). Roasted starts by folding instead.
   const forward = f === 1 ? -1 : 1
   const direction = settings.reverse && f < 2 ? -forward : forward
-  const spinAt = (p: number) => direction * (p - 0.055 * Math.sin(4 * p))
+  const spinAt = (p: number) => direction * (p - 0.046 * Math.sin(4 * p))
   const spin = spinAt(phase)
   const twistAt = (p: number, i: number) =>
-    spinAt(p) - direction * (i / 16) * (0.21 + 0.07 * Math.cos(p * 4))
+    spinAt(p - (i / 16) * 0.21)
   const turn = f < 2
   const side = f === 2 || f === 3 ? lateralWave(phase) : null
   const rau = f === 4 ? stationaryRau(t, size) : null
   const step = turn ? turningStep(t, spin, a, f === 1, direction) : null
   const roll = f === 5 ? bodyRoll(phase, size) : null
   const pivot = step?.pivot ?? side?.pivot ?? rau?.pivot ?? roll!.pivot
-  // A small lead in floor pressure anticipates the pelvis in the rising wave.
-  const pressure = f === 3 ? settings.shift * Math.sin(phase + 0.24) : pivot.x
-  const feet = step?.feet ?? groundedFeet(rau?.forward ?? roll?.forward ?? pressure, f, roll?.stride ?? size)
+  const feet = step?.feet ?? groundedFeet(rau?.forward ?? roll?.forward ?? pivot.x, f, roll?.stride ?? size, transfer?.load)
+  if (transfer) {
+    pivot.x += transfer.x
+    pivot.z += transfer.z
+  }
   // Roasted passes through opposite side bends. In Tilt the low
   // shoulder stays low and the gaze stays on the turning side.
   const gaze = direction * (f === 0 ? 0.5 * Math.cos(spin) : 0.35)
@@ -266,8 +294,8 @@ function poseAtScale(t: number, size: number) {
     const wave = rau ? stationaryRau(time, size) : bodyRoll(time * tau, size)
     return 2 * Math.asin(wave.frame(shoulderLevel).x)
   }
-  const lead = rau || roll ? pitchAt(0.12) : 0
-  const lag = rau || roll ? pitchAt(0.28) : 0
+  const lead = rau || roll ? pitchAt(rau ? 0.16 : 0.10) : 0
+  const lag = rau || roll ? pitchAt(rau ? 0.32 : 0.24) : 0
   // In Roasted the arms trail the ribs. In Tilt the low arm reaches
   // into the sweep and the high arm counterbalances it.
   const armOffset = (seconds: number) =>
@@ -276,7 +304,9 @@ function poseAtScale(t: number, size: number) {
   const elbowOffset = turn ? rot(axis, armOffset(0.06 * timing)) : null
   const wristOffset = turn ? rot(axis, armOffset(0.13 * timing)) : null
   const arms = [-1, 1].map((s) => {
-    const follow = rau || roll ? Math.sin(lag) : Math.sin(phase - 0.9 + 0.12 * s * direction)
+    const follow = rau || roll ? Math.sin(lag) : side
+      ? Math.sin(phase - tau * sideDelay(ribFraction) / period - 0.32) * settings.shift / 0.18
+      : Math.sin(phase - 0.9 + 0.12 * s * direction)
     let arm: Quaternion, fore: Quaternion
     if (rau || roll) {
       const spread = 0.16 + reach * (0.78 - 0.24 * Math.sin(lead) + 0.15 * s)
@@ -291,11 +321,11 @@ function poseAtScale(t: number, size: number) {
       const lift = 0.5 + 0.5 * follow
       const spread = turn
         ? 0.26 + reach * (s * direction < 0 ? 1.16 + 0.5 * lift : 0.56 + 0.5 * (1 - lift))
-        : 0.16 + reach * 0.6
+        : 0.16 + reach * (0.6 + 0.19 * s * follow)
       // Open the two shoulders in opposite directions. As reach falls
       // to zero both elbows gather in front of the ribs.
       const sweep = f === 1 ? reach * (0.36 + s * direction * 0.57) : 0
-      const swing = turn ? -0.28 + sweep : -0.08
+      const swing = turn ? -0.28 + sweep : -0.13 - 0.15 * s * follow
       arm = chest
         .clone()
         .multiply(rot(Z, s * spread))
