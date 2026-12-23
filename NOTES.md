@@ -1,10 +1,29 @@
 # Brazilian Zouk movement notes
 
-23 December 2026 · [Current model 04fc3a7](https://github.com/stared/advent-of-slop-17-sport-simulation/tree/04fc3a7) · [Trails from three planes](studies/trail-audit.html) · [Matched poses](public/movement-review.html) · [Earlier study at 77a9d4e](studies/movement-study.html)
+23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png)
 
-## Rau · the unresolved scoop
+## Rau · forward and down, then back low
 
-The book cue attributed to Słoń calls for a low forward reach, a catch and a pull back. The cue comes from the project author. The videos below show related variations.
+Słoń’s book cue comes from the project author. For this stationary variation, follow the front of the pelvis through the catch. Compare [Zouk Life Iceland at 3:01](https://youtu.be/I8mTEbtQFps?t=181) and [Jane at 15:24](https://youtu.be/LDC2pP3eJts?t=924). Their timing and entry differ. The measurements below describe the simulation at 83% arm reach.
+
+| Max bend | Hip midpoint drop by 0.89 s | Front surface drop by 0.89 s | Midpoint lowest | Surface lowest |
+| --- | --- | --- | --- | --- |
+| 5° | 0.91 cm | 0.86 cm | 1.40 s | 1.57 s |
+| 45° | 5.74 cm | 5.51 cm | 1.41 s | 1.71 s |
+| 75° | 8.36 cm | 8.07 cm | 1.41 s | 1.74 s |
+| 90° | 9.56 cm | 9.25 cm | 1.41 s | 1.75 s |
+
+At 90°, the hips travel 19.2 cm forward from phase zero. By the time the knees start lifting the hips, the hips have already travelled 6.4 cm back. The sternum reaches forward at 1.78 s and the head at 2.22 s. The first revision let the returning hip trail cross the outgoing path. Extending the knee bend brought the return below the reach. The rear turn overlaps the end of the rise as the spine unfolds.
+
+## Turns and side waves
+
+At 36° the lowest head speed in Reverse Roasted is now about 4.9 cm/s through the support change. Follow the left shoulder against the room in [Julinha’s drill](https://youtu.be/woqKd7WHojg?t=104). For Tilt, compare the entry with [Mayara’s travelling exercise](https://youtu.be/4oKlVyjJjAM?t=43). At 5° the left shoulder stays lower through both turns. The low hand leads forward in Tilt and backward in Reverse Tilt, including with gathered elbows. At 0° the shoulders are level.
+
+Snake and Tree label the sacrum they track. Their arms use a consistent opening even after a turn with gathered hands. Body roll keeps its chest-first sequence.
+
+## Earlier audit · [04fc3a7](https://github.com/stared/advent-of-slop-17-sport-simulation/tree/04fc3a7) · [Trails from three planes](studies/trail-audit.html) · [Matched poses](public/movement-review.html) · [Earlier study at 77a9d4e](studies/movement-study.html)
+
+### Rau at 04fc3a7
 
 At 90°, the **front of the pelvis rises too early**. The app follows the midpoint between hip joints. Pelvic rotation and skin deformation give the front surface a different path.
 
@@ -31,7 +50,7 @@ These values come from running the archived models, starting at each version’s
 | [b7b3d4f](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/b7b3d4f) | The study identified the distinction between the two paths but only measured the hip midpoint. |
 | [04fc3a7](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/04fc3a7) | The model placed the low point at 0.46 s. A matching assertion [required continued forward travel during the rise](https://github.com/stared/advent-of-slop-17-sport-simulation/blob/04fc3a7/check-motion.mjs#L184-L195). That encoded the disputed timing as a condition for success. The assertion has been removed. |
 
-### Other findings
+### Other findings at 04fc3a7
 
 - **Reverse Roasted.** At default settings the world-space head path almost stops near 1.03 s. Minimum speed fell from about 3 cm/s before the support revision to 1.1 cm/s afterward. The sharp change of direction is a candidate for visual review. At that speed a large change in angle alone says little about acceleration.
 - **Tilt.** At 5° inclination and 83% reach the nominal low shoulder rises above the other by up to 6 mm for part of the cycle. This also occurred before the support revision. At 5° the direction of head motion relative to the floor disagrees with the intended sweep for about 34% of Tilt and 26% of Reverse Tilt. The sweep around the pelvis and travel of the pelvis combine. Neither conflict appeared at 36° in this sample.
@@ -56,7 +75,7 @@ Jane’s [stepping version · 7:21](https://www.youtube.com/watch?v=LDC2pP3eJts&
 
 ### Spine at 90°
 
-The minimum forward pitch travels from pelvis to lower back, upper chest and head at 0.61, 0.72, 0.86 and 1.07 s. Relative flexion peaks in the lumbar, thoracic and neck regions at 3.10, 3.42 and 3.65 s. The lower back can already be unfolding while the trunk still points forward.
+The minimum forward pitch travels from pelvis to lower back, upper chest and head at 0.53, 0.72, 0.86 and 1.07 s. Relative flexion peaks in the lumbar, thoracic and neck regions at 3.04, 3.42 and 3.64 s. The lower back can already be unfolding while the trunk still points forward.
 
 ## Body roll
 
@@ -113,9 +132,9 @@ At 36° the hip-to-shoulder line leans sideways about 21–24° in the room with
 
 ## Tilt and Reverse Tilt
 
-The lean rotates with the dancer. The low shoulder can change at very small inclinations, as described above.
+The lean rotates with the dancer. The low shoulder stays on the same side as the turn changes direction.
 
-At 36° the left shoulder stays 16.9–19.7 cm below the right in Tilt and 20.1–22.7 cm below in Reverse Tilt. The opposite turn changes the arm lead. Check the first step, then the whole orbit.
+At 36° the left shoulder stays 17.0–19.6 cm below the right in Tilt and 20.1–22.4 cm below in Reverse Tilt. The opposite turn changes the arm lead. Check the first step, then the whole orbit.
 
 ### Separate entry, turn and exit
 

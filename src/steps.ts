@@ -5,7 +5,7 @@ const Y = new V(0, 1, 0),
   X = new V(1, 0, 0)
 const tau = Math.PI * 2
 const yaw = (a: number) => new Quaternion().setFromAxisAngle(Y, a)
-// Zero velocity and acceleration at lift-off, landing and weight handover.
+// Zero velocity and acceleration at lift-off and landing.
 const smooth = (x: number) => x ** 3 * (10 - 15 * x + 6 * x * x)
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 
@@ -22,6 +22,8 @@ export function foot(s: number, ball: V, direction: number, rise: number, load: 
 export function turningStep(t: number, angle: number, tilt: number, travelling: boolean, direction: number) {
   // Four alternating transfers. The pelvis follows the support change and the
   // next foot collects underneath it before opening for the next placement.
+  // At shallow inclinations the travelling turn needs more room on the outside step.
+  const travel = travelling ? 0.070 * Math.exp(-3.5 * tilt) : 0
   const feet = [-1, 1].map((s) => {
     // Change the supporting leg and the landing direction together.
     // Time still advances through lift, placement and transfer.
@@ -30,27 +32,26 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
     const step = Math.floor(cycle + 0.5)
     const u = cycle - step
     const contactAngle = (step + offset) * Math.PI
-    const swing = clamp((Math.abs(u) - 0.36) / 0.28)
+    const swing = clamp((Math.abs(u) - 0.38) / 0.24)
     const progress = smooth(swing)
     const lift = Math.sin(Math.PI * progress)
     const where = direction * (contactAngle + Math.sign(u) * progress * Math.PI)
+    const width = 0.1 + 0.022 * Math.sin(tilt)
+    const forward = 0.012 + 0.017 * Math.sin(tilt)
     const ball = new V(
-      s * (0.139 - 0.067 * lift),
-      dimensions.ballHeight + 0.055 * lift,
-      0.052,
-    ).applyQuaternion(yaw(where))
+      (s * width + travel) * (1 - 2 * progress) + forward * Math.sign(u) * direction * lift,
+      dimensions.ballHeight + 0.036 * lift,
+      forward * (1 - 2 * progress) - Math.sign(u) * direction * s * 0.074 * lift,
+    ).applyQuaternion(yaw(direction * contactAngle))
     // Bring the foot around while unloaded. Stay on the ball during a pivot.
-    const facing = angle * 0.63 + where * 0.37 + s * 0.12
-    const load = smooth(clamp((0.36 - Math.abs(u)) / 0.22))
+    const facing = angle * 0.87 + where * 0.13 + s * 0.085
+    const load = 0.5 - 0.5 * Math.cos(Math.PI * clamp((0.38 - Math.abs(u)) / 0.26))
     return foot(s, ball, facing, 0.025 + 0.31 * (1 - load) + 0.15 * lift, load)
   })
-  // Smooth the support path over a longer interval than the actual transfer.
-  // The hips are already travelling while the free foot is still in the air.
-  const roll = 0.5 + direction * 0.5 * Math.cos(t * tau * 2)
-  const support = feet[0]!.ball.clone().lerp(feet[1]!.ball, roll)
-  const pivot = support.multiplyScalar(0.55)
+  // Anticipate the next placement as the free leg swings through.
+  const pivot = new V(direction * 0.052, 0, 0).applyQuaternion(yaw(-direction * t * tau))
   // Soften the knees enough to keep the higher hip within leg reach.
-  pivot.y = 0.92 + 0.013 * Math.cos(t * tau * 4) - 0.021 * Math.sin(tilt)
+  pivot.y = 0.91 + 0.010 * Math.cos(t * tau * 4) - 0.034 * Math.sin(tilt)
   pivot.add(new V(-0.15 * Math.sin(tilt), 0, 0).applyQuaternion(yaw(travelling ? angle : 0)))
   pivot.add(new V(0, 0, -0.058).applyQuaternion(yaw(angle)))
   return { feet, pivot }

@@ -63,25 +63,23 @@ function lateralWave(phase: number) {
 // attenuate the sharper part of the scoop as it reaches the ribs and head.
 // Each station gives its mean pitch (°), swing (°) and phase offset (s).
 const rauStations = [
-  [28.7486, 46.4705, 2.4008],
+  [28.7486, 43.5, 2.32],
   [38.9468, 52.3572, 2.5744],
   [43.6161, 52.6041, 2.7642],
   [44.3938, 56.5853, 3.0122],
 ] as const
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number, size: number) {
-  // Hip midpoint in metres. The forward sweep crests before the legs
-  // finish extending, so the turn of the trail stays rounded.
+  // Hip midpoint in metres. Use a shared clock for the reach, knee bend and pelvic pitch.
   const phase = tau * t
-  const path = (mean: number, c1: number, c2: number, c3: number, s1: number, s2: number, s3: number) =>
-    mean + c1 * Math.cos(phase) + c2 * Math.cos(2 * phase) + c3 * Math.cos(3 * phase)
-    + s1 * Math.sin(phase) + s2 * Math.sin(2 * phase) + s3 * Math.sin(3 * phase)
   const stride = size ** 0.7
-  const forward = stride * path(-0.010536, -0.013291, -0.021781, -0.006403, 0.122949, 0.019455, -0.001916)
-  // Yield into the reach and rise under the returning ribs. Keep the
-  // lowest point distinct from the rear and forward extremes.
-  const yieldPhase = phase - 0.72
-  const height = 0.810 - 0.051 * Math.cos(yieldPhase) - 0.012 * Math.cos(2 * yieldPhase)
+  const forward = stride * (-0.010536
+    - 0.013291 * Math.cos(phase) - 0.021781 * Math.cos(2 * phase) - 0.006403 * Math.cos(3 * phase)
+    + 0.122949 * Math.sin(phase) + 0.019455 * Math.sin(2 * phase) - 0.001916 * Math.sin(3 * phase))
+  // The knees yield through the forward turn. Start lengthening only
+  // once the pelvis is travelling back under the advancing ribs.
+  const height = 0.766 - 0.069 * Math.cos(phase - 2.24)
+    + 0.010 * Math.cos(2 * phase + 1.15) - 0.004 * Math.sin(3 * phase)
   const hips = new V(0, 0.855 + stride * (height - 0.855), forward)
   const angles = rauStations.map(([bias, swing, delay], i) => {
     const a = phase - tau * delay / period
@@ -239,7 +237,8 @@ export function pose(t: number) {
 }
 
 function poseAtScale(t: number, size: number, transfer?: Transfer) {
-  const { figure: f, amplitude, reach } = settings
+  const { figure: f, amplitude } = settings
+  const reach = f === 2 || f === 3 ? 0.83 : settings.reach
   const a = (amplitude * Math.PI) / 180,
     phase = t * tau
   // Keep the inclination on the same side. Reversing the yaw changes
@@ -248,7 +247,7 @@ function poseAtScale(t: number, size: number, transfer?: Transfer) {
   // the tilted head forward (+Z). Roasted starts by folding instead.
   const forward = f === 1 ? -1 : 1
   const direction = settings.reverse && f < 2 ? -forward : forward
-  const spinAt = (p: number) => direction * (p - 0.046 * Math.sin(4 * p))
+  const spinAt = (p: number) => direction * (p - 0.012 * Math.sin(4 * p))
   const spin = spinAt(phase)
   const twistAt = (p: number, i: number) =>
     spinAt(p - (i / 16) * 0.21)
@@ -265,13 +264,15 @@ function poseAtScale(t: number, size: number, transfer?: Transfer) {
   }
   // Roasted passes through opposite side bends. In Tilt the low
   // shoulder stays low and the gaze stays on the turning side.
-  const gaze = direction * (f === 0 ? 0.5 * Math.cos(spin) : 0.35)
-  const look = rot(X, 0.15 + 0.18 * Math.sin(direction * phase - 0.7)).multiply(rot(Y, gaze))
+  const gaze = direction * (f === 0 ? 0.52 * Math.cos(twistAt(phase, 12)) : 0.28 * Math.tanh(a / 0.12))
+  const neckBend = f === 1 ? 0.29 * Math.tanh(a / 0.078) / (1 + 3 * a * a) : 0
+  const look = rot(Z, -neckBend).multiply(rot(X, f === 0 ? -0.065 : -0.055)).multiply(rot(Y, gaze))
   function turnFrame(i: number) {
     // Let the pelvis carry part of the inclination, then distribute the
     // rest up to the chest. The axis stays fixed in the room for Roasted.
     const u = Math.min(1, i / 11)
-    const lean = rot(Z, -a * (0.2 + 0.8 * u))
+    const upper = f === 0 ? Math.max(0, i - 12) / 4 : 0
+    const lean = rot(Z, -a * (0.2 + 0.8 * u) - upper * 0.15 * Math.tanh(a / 0.42))
     const twist = rot(Y, twistAt(phase, i))
     const frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
     if (i > 12) frame.multiply(new Quaternion().slerp(look, (i - 12) / 5))
@@ -324,7 +325,7 @@ function poseAtScale(t: number, size: number, transfer?: Transfer) {
         : 0.16 + reach * (0.6 + 0.19 * s * follow)
       // Open the two shoulders in opposite directions. As reach falls
       // to zero both elbows gather in front of the ribs.
-      const sweep = f === 1 ? reach * (0.36 + s * direction * 0.57) : 0
+      const sweep = f === 1 ? 0.36 * reach + s * direction * (0.1 + 0.47 * reach) : 0
       const swing = turn ? -0.28 + sweep : -0.13 - 0.15 * s * follow
       arm = chest
         .clone()
@@ -354,7 +355,7 @@ function poseAtScale(t: number, size: number, transfer?: Transfer) {
     const girdle = chest
       .clone()
       .multiply(rot(Y, -s * armDirection.z * 0.22))
-      .multiply(rot(Z, s * Math.max(0, elevation - Math.PI / 4) * 0.32))
+      .multiply(rot(Z, s * Math.max(0, elevation - Math.PI / 4) * 0.32 * (turn ? Math.tanh(a / 0.27) : 1)))
     return { girdle, arm, fore, palm }
   })
   return assemblePose(pivot, frames, neck, feet, arms, axis, direction, f === 0)

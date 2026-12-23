@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion comparison · Physics of Zouk</title>
+<style>
+  :root {color-scheme:dark; background:#0d1426; color:#f2f2fa; font:16px/1.5 system-ui,sans-serif}
+  body {margin:24px auto; width:min(94%,820px)}
+  a {color:#b4cdfc}
+  h1 {font:italic 2.2rem Georgia,serif; margin:14px 0}
+  header,.controls,.labels {display:flex; gap:10px; align-items:center}
+  header {flex-wrap:wrap}
+  select,button {border:1px solid #495575; background:#17233c; border-radius:8px; padding:8px; font:inherit}
+  button {cursor:pointer; min-width:5em}
+  button:hover {border-color:#ffd174}
+  .labels {margin-top:22px; color:#d5ddf5; font-weight:600; text-align:center}
+  .labels div {flex:1}
+  video {display:block; width:100%; aspect-ratio:632/328}
+  input {min-width:0; flex:1; accent-color:#ffd174}
+  output {font-variant-numeric:tabular-nums; min-width:4.7em; text-align:right}
+  p {color:#c1cde0; margin:12px 0}
+  .key {display:flex; gap:6px 16px; flex-wrap:wrap; font-size:.9em}
+  #paths {display:grid; grid-template-columns:1fr 1fr}
+  svg {width:100%; background:#111c32}
+  svg + svg {border-left:1px solid #344565}
+  small {color:#a6b0ce}
+  @media(max-width:560px){:root {font-size:14px} h1 {font-size:1.75rem} header {gap:6px} select {max-width:100%;padding:6px}}
+</style>
+<a href="./?figure=rau">← Physics of Zouk</a>
+<h1>One cycle, side by side</h1>
+<header>
+  <select id="figure" aria-label="Movement">
+    <option>Rau</option><option>Roasted</option><option>Reverse Roasted</option>
+    <option>Tilt</option><option>Reverse Tilt</option><option>Snake</option><option>Tree</option>
+  </select>
+  <select id="angle" aria-label="Setting and view"></select>
+  <select id="speed" aria-label="Speed"><option>0.25×</option><option selected>0.5×</option><option>1×</option></select>
+</header>
+<div class="labels"><div>Before · 04fc3a7</div><div>After</div></div>
+<video muted playsinline loop aria-label="Matched views of the previous and revised dancer"></video>
+<div class="controls">
+  <button type="button" id="play">Play</button>
+  <input type="range" min="0" max="95" step="1" value="0" aria-label="Frame within four-second cycle">
+  <output>0.00 s</output>
+</div>
+<p class="key"><span style="color:#85e8ff">● Head</span><span style="color:#ff8baf" id="chest"></span><span style="color:#ffd174" id="hip"></span><span style="color:#65ffab" id="front">● Front of pelvis</span></p>
+<p id="guide"></p>
+<section>
+  <div id="paths"></div>
+  <small>Pelvis in profile · forward → · grid spacing 5 cm. The bright segment covers the first 0.9 seconds. Dots follow the frame above. <a href="./phases/rau.png">See six matched frames at 90°</a>.</small>
+</section>
+<p><small>Both sides use the same camera, scale and four-second clock at 24 frames per second. Arm reach is 83% unless specified.</small></p>
+<script type="module">
+const el = selector => document.querySelector(selector)
+const figure = el('#figure'), angle = el('#angle'), video = el('video'), slider = el('input')
+const guides = [
+  'Watch the knees yield. The hips travel forward and down, then draw back low as the sternum advances. Green follows six points on the front surface so you can see how the pelvis rolls.',
+  'Follow the left shoulder back into the fold. Watch how the feet exchange weight under the diagonal.',
+  'Follow the left shoulder forward as the chest opens. Compare the head as the weight changes feet near one second.',
+  'The left shoulder stays low and the arm reaches forward. At 5°, follow the head through each step.',
+  'The same shoulder stays low as the arm sweeps back. Compare the direction of the head with Tilt.',
+  'Head, ribs, sacrum. Both views follow a turn with arm reach set to zero. The revised arms follow the side wave independently of that setting.',
+  'Sacrum, ribs, head. Both views follow a turn with arm reach set to zero. The revised arms follow the side wave independently of that setting.'
+]
+let paths, dots, start = 0
+const phase = () => Math.min(95, Math.floor(video.currentTime * 24 + 0.0001))
+function draw() {
+  const frame = phase()
+  slider.value = frame
+  el('output').value = (frame / 24).toFixed(2) + ' s'
+  if (dots) dots.forEach((dot,j) => {
+    const [x,y] = paths[j >> 1][frame].slice(2*(j%2))
+    dot.setAttribute('cx',x)
+    dot.setAttribute('cy',y)
+  })
+}
+function plot() {
+  const rau = figure.selectedIndex === 0
+  el('section').hidden = !rau
+  dots = null
+  if (!rau) return
+  paths = samples[[90,45,5,75,90,90][angle.selectedIndex]]
+  el('#paths').innerHTML = paths.map(row => {
+    const curves = ['#ffd174','#65ffab'].map((stroke,j) => {
+      const points = row.map(v => v.slice(j*2,j*2+2).join(','))
+      return '<g stroke="'+stroke+'" fill="none"><polyline opacity=".45" points="'+[...points,points[0]].join(' ')+'"/><polyline stroke-width="1.8" points="'+points.slice(0,23).join(' ')+'"/><circle r="3" fill="'+stroke+'" stroke="#0d1426"/></g>'
+    })
+    return '<svg viewBox="0 0 210 120"><path stroke="#273552" d="M5 0v120 M30 0v120 M55 0v120 M80 0v120 M105 0v120 M130 0v120 M155 0v120 M180 0v120 M205 0v120 M0 10h210 M0 35h210 M0 60h210 M0 85h210 M0 110h210"/>'+curves.join('')+'</svg>'
+  }).join('')
+  dots = el('#paths').querySelectorAll('circle')
+}
+function load() {
+  video.pause()
+  const i = figure.selectedIndex
+  const key = i === 0 ? 'rau'+angle.selectedIndex : i >= 5 ? 'side'+(i-5) : 'turn'+((i-1)*6+angle.selectedIndex)
+  plot()
+  video.src = './phases/'+key+'.mp4'
+  video.playbackRate = parseFloat(el('#speed').value)
+  video.currentTime = start / 24
+}
+function choose() {
+  const i = figure.selectedIndex
+  const view = i < 3 ? 'Front' : 'Side'
+  const options = i === 0 ? ['90° · Side','45° · Side','5° · Side','75° · Side','90° · Oblique','90° · Front']
+    : i < 5 ? [...[36,5,55,20].map(deg => deg+'° · '+view),'36° · Top','36° · Oblique · 0% reach']
+    : ['1.4 s delay · Front']
+  angle.replaceChildren(...options.map(text => new Option(text)))
+  angle.disabled = options.length === 1
+  el('#guide').textContent = guides[i]
+  el('#chest').textContent = '● '+(i === 0 ? 'Sternum' : i < 5 ? 'Left shoulder' : 'Ribs')
+  el('#hip').textContent = i < 5 ? '● Hip midpoint' : '● Sacrum'
+  el('#front').hidden = i !== 0
+  load()
+}
+function tick() {
+  draw()
+  if (!video.paused) requestAnimationFrame(tick)
+}
+video.onplay = () => { el('#play').textContent = 'Pause'; tick() }
+video.onpause = () => { el('#play').textContent = 'Play' }
+video.onseeked = video.onloadeddata = draw
+video.onerror = () => { el('#guide').textContent = 'The comparison video could not load. Reload the page to try again.' }
+el('#play').onclick = () => video.paused ? video.play() : video.pause()
+el('#speed').onchange = e => video.playbackRate = parseFloat(e.target.value)
+slider.oninput = () => { video.pause(); video.currentTime = Number(slider.value)/24; draw() }
+figure.onchange = () => { start = phase(); choose() }
+angle.onchange = () => { start = phase(); load() }
+const samples = await fetch('./phases/pelvis.json').then(r=>r.json())
+choose()
+</script>
+</html>

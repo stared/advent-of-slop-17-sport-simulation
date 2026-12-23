@@ -174,7 +174,7 @@ export function draw(canvas: HTMLCanvasElement, p: Pose, t: number, paused: bool
   // Keep the present visible at a reversal, even if the projected tail
   // vanishes. A phase stop isolates its landmark from the other paths.
   const names = ['Head', settings.figure === 2 || settings.figure === 3 ? 'Ribs' : 'Chest',
-    settings.figure < 2 ? 'Wrist' : 'Hips', 'Wrist']
+    settings.figure < 2 ? 'Wrist' : settings.figure < 4 ? 'Sacrum' : 'Hips', 'Wrist']
   const labels: { x: number; y: number; width: number }[] = []
   for (const [j, v] of tracked.entries()) {
     if (focus !== undefined ? focus !== j : !visible.Trails) continue

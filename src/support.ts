@@ -19,11 +19,14 @@ function particles(p: Pose): [V, number][] {
 // Retain the low frequencies of the transfer. Given a horizontal error in
 // pressure, solve dx - h/g * dx'' = error for a periodic pelvis correction.
 // Faster changes need less displacement, and correction begins before landing.
-function series(values: number[], period: number, translate = false) {
+function series(values: number[], period: number, mode: 'load' | 'turn' | 'shift') {
+  const translate = mode !== 'load'
   const terms = Array.from({ length: translate ? 13 : 7 }, (_, k) => {
     const freq = k * tau
     const response = translate ? 0.8 + 0.083 * (freq / period) ** 2 : 1
-    const scale = (k ? 2 : 1) / (count * response)
+    // Keep rapid foot exchanges from jolting the torso four times per turn.
+    const smoothing = mode === 'turn' ? 1 + (k / 4) ** 4 : 1
+    const scale = (k ? 2 : 1) / (count * response * smoothing)
     let cos = 0, sin = 0
     values.forEach((v, j) => {
       cos += v * Math.cos(freq * j / count)
@@ -51,8 +54,8 @@ export function supportPlan(period: number, turn: boolean, stagger: boolean, sam
     x /= normal
     z /= normal
     if (turn) {
-      for (const l of p.limbs) {
-        const contact = new V(0, 0, -0.035).applyQuaternion(l.bearing).add(l.ball)
+      for (const [j, l] of p.limbs.entries()) {
+        const contact = new V(j ? -0.017 : 0.017, 0, -0.020).applyQuaternion(l.bearing).add(l.ball)
         x -= contact.x * l.load
         z -= contact.z * l.load
       }
@@ -65,9 +68,10 @@ export function supportPlan(period: number, turn: boolean, stagger: boolean, sam
     const load = Math.min(0.95, Math.max(0.05, 0.85 * forward + 0.15 * lateral))
     return { x: stagger ? 0.62 * (load - lateral) * (b.x - a.x) : 0, z: 0, load }
   })
-  const dx = series(errors.map(e => e.x), period, true)
-  const dz = series(errors.map(e => e.z), period, true)
-  const fraction = series(errors.map(e => e.load), period)
+  const mode = turn ? 'turn' : 'shift'
+  const dx = series(errors.map(e => e.x), period, mode)
+  const dz = series(errors.map(e => e.z), period, mode)
+  const fraction = series(errors.map(e => e.load), period, 'load')
   return (t: number): Transfer => ({
     x: dx(t), z: dz(t), load: turn ? undefined : Math.max(0, Math.min(1, fraction(t))),
   })

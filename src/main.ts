@@ -23,7 +23,7 @@ const waves = [
   },
   {
     figure: 4, name: 'Rau',
-    notes: 'Keep both feet in place. The hips scoop forward and down, then rise and draw back as the chest comes forward. The head follows last.',
+    notes: 'Keep both feet in place. Reach forward and down with the pelvis. Draw it back low as the chest comes through. The head follows last.',
   },
   {
     figure: 5, name: 'Body roll',
@@ -106,7 +106,8 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p><a href="./movement-review.html" target="_blank" rel="noopener">Compare all eight movements before and after the support changes</a> at matching phases and camera angles.</p>
+<p><a href="./scoop-review.html" target="_blank" rel="noopener">Follow the Rau scoop and compare both directions of Roasted and Tilt</a> at matching phases.</p>
+<p>Earlier studies · <a href="./movement-review.html" target="_blank" rel="noopener">Compare all eight movements before and after the support changes</a> at matching phases and camera angles.</p>
 <p>The earlier <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. <a href="./rau-trails.png" target="_blank" rel="noopener">Compare the three trails</a> or <a href="./rau-comparison.mp4" target="_blank" rel="noopener">watch Rau before and after at 90°</a>. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the chest to the hips. Compare the <a href="./visual-study.pdf#page=11" target="_blank" rel="noopener">lower back and chest</a> in profile. <a href="./body-roll-comparison.mp4" target="_blank" rel="noopener">Watch both 90° rolls side by side</a>.</p>
 </dialog>`
 
@@ -147,10 +148,16 @@ function phaseStops() {
         name: 'Drive',
         seconds: 0.55,
         point: 2,
-        cue: 'From bent knees, the pelvis rolls under and forward while the chest stays back.',
+        cue: 'Bend the knees as the pelvis rolls under, forward and down. The chest stays back.',
       },
       {
         name: 'Catch',
+        seconds: 0.9,
+        point: 2,
+        cue: 'The hips reach their furthest point forward. Stay low as they start to draw back.',
+      },
+      {
+        name: 'Ribs',
         seconds: 1.75,
         point: 1,
         cue: 'The legs lengthen as the hips retreat. The chest is still moving forward.',
@@ -160,11 +167,11 @@ function phaseStops() {
         name: 'Rise',
         seconds: 3.4,
         point: 0,
-        cue: 'The lower spine unfolds as the knees yield into the next scoop. The head comes up last.',
+        cue: 'The lower spine unfolds as the legs lengthen. The head comes up last.',
       },
     ]
   if (settings.figure !== 2 && settings.figure !== 3) return []
-  const stops = ['Head', 'Ribs', 'Hips'].map((name, point) => ({
+  const stops = ['Head', 'Ribs', 'Sacrum'].map((name, point) => ({
     name,
     point,
     seconds: period / 4 + sideDelay([1, ribFraction, 0][point]!),
@@ -176,7 +183,10 @@ let stops = phaseStops()
 let selected = -1
 function highlightStop(index: number) {
   selected = index
-  $('#notes').textContent = stops[index]?.cue || current!.notes
+  const upright = settings.figure < 2 && settings.amplitude === 0
+  $('#notes').textContent = upright
+    ? 'Both shoulders are level. Increase Inclination to see which shoulder leads the turn.'
+    : stops[index]?.cue || current!.notes
   $('#stops')
     .querySelectorAll('button')
     .forEach((el, i) => el.setAttribute('aria-pressed', String(index === i)))
@@ -309,6 +319,7 @@ function choose(study: Study, review = false) {
   layers.Trails = trailsPreference ?? (i >= 2 && !review)
   trailsButton.setAttribute('aria-pressed', String(layers.Trails))
   $('aside h2').textContent = study.name
+  $('#delayLabel').textContent = lateral ? 'Head–sacrum delay' : sliders.delay[0]
   $('#tutorial').hidden = i !== 4
   const show = lateral
     ? ['shift', 'delay']
@@ -319,6 +330,7 @@ function choose(study: Study, review = false) {
         : ['amplitude', 'reach']
   for (const id of parameters) $('#' + id).parentElement!.hidden = !show.includes(id)
   movements.forEach((b, j) => b.setAttribute('aria-pressed', String(studies[j] === study)))
+  if (i === 4 && !review) t = 0
   if (!comparing) {
     selected = -1
     if (!manualView) setView(i >= 4 ? 2 : lateral ? 1 : 0)
@@ -353,6 +365,7 @@ for (const id of parameters) {
     change = undefined
     updateSlider(id)
     if (id === 'delay') updateStops()
+    if (id === 'amplitude') highlightStop(-1)
     refresh()
   }
   updateSlider(id)
