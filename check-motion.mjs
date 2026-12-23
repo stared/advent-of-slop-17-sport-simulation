@@ -171,7 +171,11 @@ const count = heights.length
 const crests = heights.filter((y, i) => y > heights[(i + count - 1) % count] && y > heights[(i + 1) % count])
 assert.equal(crests.length, 1)
 assert(peak('hips') < peak('sternum') && peak('sternum') < peak('head'))
-assert(drive.hips.z - startRau.hips.z > 0.09)
+assert(drive.hips.z - startRau.hips.z > 0.135)
+// Reach the front of the scoop while the chest is still catching up.
+assert(peak('hips') / 60 < 0.95)
+assert(pose(0.9 / period).sternum.z - startRau.sternum.z < 0.055)
+assert(Math.min(...rau.map(p => 360 / Math.PI * Math.asin(p.frames[0].x))) < -20)
 assert(Math.abs(drive.sternum.z - startRau.sternum.z) < 0.025)
 assert(pose(1.85 / period).sternum.z > pose(1.55 / period).sternum.z)
 assert(pose(1.85 / period).hips.z < pose(1.55 / period).hips.z)
@@ -196,7 +200,18 @@ for (let bend = 5; bend <= 90; bend += 5) {
   const crest = values => values.indexOf(Math.max(...values))
   const forward = ['hips', 'sternum', 'head'].map(key => crest(loop.map(p => p[key].z)))
   assert(forward[0] < forward[1] && forward[1] < forward[2], 'Rau trail order at ' + bend)
-  const pitch = [0, 5, 13, 17].map(j => crest(loop.map(p => (p.frames[j] ?? p.neck).x)))
+  // The initial tuck used to reverse in the lumbar region before the
+  // pelvis. Test both lobes, since the later fold alone missed this.
+  const links = Array.from({ length: 18 }, (_, j) => loop.map(p => (p.frames[j] ?? p.neck).x))
+  for (const sign of [-1, 1]) {
+    const times = links.map(values => crest(values.map(x => sign * x)))
+    // Adjacent peaks can share a frame at 60 Hz.
+    assert(times.every((t, i) => !i || t >= times[i - 1]), 'Rau spine order at ' + bend)
+  }
+  const stations = [0, 5, 13, 17].map(j => links[j])
+  const tuck = stations.map(values => crest(values.map(x => -x)))
+  assert(tuck.every((t, i) => !i || t - tuck[i - 1] >= 5), 'Rau tuck order at ' + bend)
+  const pitch = stations.map(crest)
   assert(pitch.every((t, i) => !i || t - pitch[i - 1] >= 9), 'Rau wave spacing at ' + bend)
   for (const [key, limit] of [['head', 2], ['sternum', 1.45], ['hips', 0.8]]) {
     const steps = loop.map((p, i) => p[key].clone().sub(loop[(i + 1) % loop.length][key]))

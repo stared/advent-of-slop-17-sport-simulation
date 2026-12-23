@@ -50,27 +50,33 @@ function lateralWave(phase: number) {
 
 // In-place Rau. Keep the two forefeet fixed throughout. The stepping entry
 // in Jane's lesson at 7:12 adds travel that isn't part of this exercise.
-// Hip z and y (m), then pelvis, lumbar, upper chest and head pitch (°).
-// Each row holds the mean, then cosine and sine coefficients for harmonics
-// 1–3. The lower back starts unfolding while the head is still rounding.
-const rauWave = [
-  [-0.0121, -0.01, -0.01633, 0.00509, 0.1164, 0.00823, -0.00389],
-  [0.79158, -0.0023, 0.00243, -0.00103, 0.04302, -0.02063, -0.00038],
-  [25.542, -29.886, 6.686, -0.498, -31.373, 5.009, 0.764],
-  [42.098, -35.041, -3.414, 0.096, -37.862, 0.54, -0.377],
-  [45.157, -21.252, -1.9, -0.14, -48.157, -0.374, 0.251],
-  [43.319, 1.657, -0.191, -1.141, -55.327, -2.858, 0.904],
-]
+// One pelvic wave travels upward. Delay its arrival and progressively
+// attenuate the sharper part of the scoop as it reaches the ribs and head.
+// Each station gives its mean pitch (°), swing (°) and phase offset (s).
+const rauStations = [
+  [28.7486, 46.4705, 2.4008],
+  [38.9468, 52.3572, 2.5744],
+  [43.6161, 52.6041, 2.7642],
+  [44.3938, 56.5853, 3.0122],
+] as const
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number, size: number) {
+  // Hip midpoint in metres. The forward sweep crests before the legs
+  // finish extending, so the turn of the trail stays rounded.
   const phase = tau * t
-  const basis = [1, Math.cos(phase), Math.cos(2 * phase), Math.cos(3 * phase),
-    Math.sin(phase), Math.sin(2 * phase), Math.sin(3 * phase)]
-  const sample = (i: number) => rauWave[i]!.reduce((sum, c, j) => sum + c * basis[j]!, 0)
+  const path = (mean: number, c1: number, c2: number, c3: number, s1: number, s2: number, s3: number) =>
+    mean + c1 * Math.cos(phase) + c2 * Math.cos(2 * phase) + c3 * Math.cos(3 * phase)
+    + s1 * Math.sin(phase) + s2 * Math.sin(2 * phase) + s3 * Math.sin(3 * phase)
   const stride = size ** 0.7
-  const forward = stride * sample(0)
-  const hips = new V(0.35 * forward, 0.855 + stride * (sample(1) - 0.855), forward)
-  const angles = [sample(2), sample(3), sample(4), sample(5)]
+  const forward = stride * path(-0.010536, -0.013291, -0.021781, -0.006403, 0.122949, 0.019455, -0.001916)
+  const height = path(0.79042, -0.001574, -0.001633, 0.000814, 0.042742, -0.01602, 0.000252)
+  const hips = new V(0.35 * forward, 0.855 + stride * (height - 0.855), forward)
+  const angles = rauStations.map(([bias, swing, delay], i) => {
+    const a = phase - tau * delay / period
+    const scoop = 0.016934 * Math.cos(2 * a) - 0.142693 * Math.sin(2 * a)
+      + 0.016933 * Math.cos(3 * a) + 0.076905 * Math.sin(3 * a)
+    return bias + swing * (Math.cos(a) + Math.exp(-0.58998 * i) * scoop)
+  })
   const pitch = (deg: number) => rot(X, deg * size * Math.PI / 180)
   const rotation = pitch(angles[0]!)
   return {
