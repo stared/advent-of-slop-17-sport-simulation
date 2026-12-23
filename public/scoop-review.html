@@ -31,12 +31,12 @@
 <header>
   <select id="figure" aria-label="Movement">
     <option>Rau</option><option>Roasted</option><option>Reverse Roasted</option>
-    <option>Tilt</option><option>Reverse Tilt</option><option>Snake</option><option>Tree</option>
+    <option>Tilt</option><option>Reverse Tilt</option><option>Snake</option><option>Tree</option><option>Rau vs Body roll</option>
   </select>
   <select id="angle" aria-label="Setting and view"></select>
   <select id="speed" aria-label="Speed"><option>0.25×</option><option selected>0.5×</option><option>1×</option></select>
 </header>
-<div class="labels"><div>Before · 04fc3a7</div><div>After</div></div>
+<div class="labels"><div>Before · 8e24696</div><div>After</div></div>
 <video muted playsinline loop aria-label="Matched views of the previous and revised dancer"></video>
 <div class="controls">
   <button type="button" id="play">Play</button>
@@ -47,22 +47,23 @@
 <p id="guide"></p>
 <section>
   <div id="paths"></div>
-  <small>Pelvis in profile · forward → · grid spacing 5 cm. The bright segment covers the first 0.9 seconds. Dots follow the frame above. <a href="./phases/rau.png">See six matched frames at 90°</a>.</small>
+  <small>Pelvis in profile · forward → · grid spacing 5 cm. The dots follow the current frame. The bright trails show the preceding half second. <a href="./phases/rau.png">See Rau before and after at 90°</a>.</small>
 </section>
 <p><small>Both sides use the same camera, scale and four-second clock at 24 frames per second. Arm reach is 83% unless specified.</small></p>
 <script type="module">
 const el = selector => document.querySelector(selector)
 const figure = el('#figure'), angle = el('#angle'), video = el('video'), slider = el('input')
 const guides = [
-  'Watch the knees yield. The hips travel forward and down, then draw back low as the sternum advances. Green follows six points on the front surface so you can see how the pelvis rolls.',
+  'Follow the gold dot clockwise across the top, down at the front and back underneath. The knees bend as the hips round the front. Green follows six points on the front surface so you can see how the pelvis rolls.',
   'Follow the left shoulder back into the fold. Watch how the feet exchange weight under the diagonal.',
   'Follow the left shoulder forward as the chest opens. Compare the head as the weight changes feet near one second.',
   'The left shoulder stays low and the arm reaches forward. At 5°, follow the head through each step.',
   'The same shoulder stays low as the arm sweeps back. Compare the direction of the head with Tilt.',
   'Head, ribs, sacrum. Both views follow a turn with arm reach set to zero. The revised arms follow the side wave independently of that setting.',
-  'Sacrum, ribs, head. Both views follow a turn with arm reach set to zero. The revised arms follow the side wave independently of that setting.'
+  'Sacrum, ribs, head. Both views follow a turn with arm reach set to zero. The revised arms follow the side wave independently of that setting.',
+  'Both hip midpoints move clockwise here. In Rau the hips lead the chest. In Body roll the chest comes through first and the hips arrive later. Pelvic tilt changes the green path. At 90° it crosses itself in Body roll.'
 ]
-let paths, dots, start = 0
+let paths, dots, tails, start = 0
 const phase = () => Math.min(95, Math.floor(video.currentTime * 24 + 0.0001))
 function draw() {
   const frame = phase()
@@ -72,44 +73,58 @@ function draw() {
     const [x,y] = paths[j >> 1][frame].slice(2*(j%2))
     dot.setAttribute('cx',x)
     dot.setAttribute('cy',y)
+    const points = []
+    for (let k = frame - 12; k <= frame; k++) {
+      const pair = paths[j >> 1][(k + 96) % 96]
+      points.push(pair.slice(2*(j%2), 2*(j%2)+2).join(','))
+    }
+    tails[j].setAttribute('points', points.join(' '))
   })
 }
 function plot() {
-  const rau = figure.selectedIndex === 0
+  const rau = figure.selectedIndex === 0 || figure.selectedIndex === 7
   el('section').hidden = !rau
   dots = null
   if (!rau) return
-  paths = samples[[90,45,5,75,90,90][angle.selectedIndex]]
+  const rows = samples[[90,45,5,75,90,90][angle.selectedIndex]]
+  paths = figure.selectedIndex === 7 ? rows.slice(1) : rows.slice(0,2)
   el('#paths').innerHTML = paths.map(row => {
     const curves = ['#ffd174','#65ffab'].map((stroke,j) => {
       const points = row.map(v => v.slice(j*2,j*2+2).join(','))
-      return '<g stroke="'+stroke+'" fill="none"><polyline opacity=".45" points="'+[...points,points[0]].join(' ')+'"/><polyline stroke-width="1.8" points="'+points.slice(0,23).join(' ')+'"/><circle r="3" fill="'+stroke+'" stroke="#0d1426"/></g>'
+      return '<g stroke="'+stroke+'" fill="none"><polyline opacity=".68" points="'+[...points,points[0]].join(' ')+'"/><polyline class="tail" stroke-width="2.2"/><circle r="3" fill="'+stroke+'" stroke="#0d1426"/></g>'
     })
-    return '<svg viewBox="0 0 210 120"><path stroke="#273552" d="M5 0v120 M30 0v120 M55 0v120 M80 0v120 M105 0v120 M130 0v120 M155 0v120 M180 0v120 M205 0v120 M0 10h210 M0 35h210 M0 60h210 M0 85h210 M0 110h210"/>'+curves.join('')+'</svg>'
+    return '<svg viewBox="0 0 240 140"><path stroke="#273552" d="M0 0v140 M25 0v140 M50 0v140 M75 0v140 M100 0v140 M125 0v140 M150 0v140 M175 0v140 M200 0v140 M225 0v140 M0 20h240 M0 45h240 M0 70h240 M0 95h240 M0 120h240"/>'+curves.join('')+'</svg>'
   }).join('')
   dots = el('#paths').querySelectorAll('circle')
+  tails = el('#paths').querySelectorAll('.tail')
 }
 function load() {
   video.pause()
   const i = figure.selectedIndex
-  const key = i === 0 ? 'rau'+angle.selectedIndex : i >= 5 ? 'side'+(i-5) : 'turn'+((i-1)*6+angle.selectedIndex)
+  const key = i === 7 ? 'roll'+angle.selectedIndex : i === 0 ? 'rau'+angle.selectedIndex : i >= 5 ? 'side'+(i-5) : 'turn'+((i-1)*6+angle.selectedIndex)
   plot()
-  video.src = './phases/'+key+'.mp4'
+  video.src = './phases/'+key+'.mp4?v=oval'
   video.playbackRate = parseFloat(el('#speed').value)
   video.currentTime = start / 24
 }
 function choose() {
   const i = figure.selectedIndex
   const view = i < 3 ? 'Front' : 'Side'
-  const options = i === 0 ? ['90° · Side','45° · Side','5° · Side','75° · Side','90° · Oblique','90° · Front']
+  const waves = i === 0 || i === 7
+  const side = [90,45,5,75].map(deg => deg+'° · Side')
+  const labels = el('.labels').children
+  video.setAttribute('aria-label', i === 7 ? 'Rau and Body roll at matching times' : 'Matched views before and after')
+  labels[0].textContent = i === 7 ? 'Rau' : i === 0 ? 'Before · 8e24696' : 'Before · 04fc3a7'
+  labels[1].textContent = i === 7 ? 'Body roll · 1.4 s delay' : 'After'
+  const options = i === 7 ? side : i === 0 ? [...side,'90° · Oblique','90° · Front']
     : i < 5 ? [...[36,5,55,20].map(deg => deg+'° · '+view),'36° · Top','36° · Oblique · 0% reach']
     : ['1.4 s delay · Front']
   angle.replaceChildren(...options.map(text => new Option(text)))
   angle.disabled = options.length === 1
   el('#guide').textContent = guides[i]
-  el('#chest').textContent = '● '+(i === 0 ? 'Sternum' : i < 5 ? 'Left shoulder' : 'Ribs')
-  el('#hip').textContent = i < 5 ? '● Hip midpoint' : '● Sacrum'
-  el('#front').hidden = i !== 0
+  el('#chest').textContent = '● '+(waves ? 'Sternum' : i < 5 ? 'Left shoulder' : 'Ribs')
+  el('#hip').textContent = i < 5 || waves ? '● Hip midpoint' : '● Sacrum'
+  el('#front').hidden = !waves
   load()
 }
 function tick() {
@@ -125,7 +140,8 @@ el('#speed').onchange = e => video.playbackRate = parseFloat(e.target.value)
 slider.oninput = () => { video.pause(); video.currentTime = Number(slider.value)/24; draw() }
 figure.onchange = () => { start = phase(); choose() }
 angle.onchange = () => { start = phase(); load() }
-const samples = await fetch('./phases/pelvis.json').then(r=>r.json())
+const samples = await fetch('./phases/pelvis.json?v=oval').then(r=>r.json())
+if (location.hash === '#roll') figure.selectedIndex = 7
 choose()
 </script>
 </html>

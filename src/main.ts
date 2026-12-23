@@ -23,7 +23,7 @@ const waves = [
   },
   {
     figure: 4, name: 'Rau',
-    notes: 'Keep both feet in place. Reach forward and down with the pelvis. Draw it back low as the chest comes through. The head follows last.',
+    notes: 'Trace a clockwise oval in Side view. The hips glide forward, round down at the front and sweep back low. The chest and head follow.',
   },
   {
     figure: 5, name: 'Body roll',
@@ -146,21 +146,21 @@ function phaseStops() {
     return [
       {
         name: 'Drive',
-        seconds: 0.55,
+        seconds: 0.3,
         point: 2,
-        cue: 'Bend the knees as the pelvis rolls under, forward and down. The chest stays back.',
+        cue: 'The pelvis rolls under as the hips glide forward across the top of the oval.',
       },
       {
         name: 'Catch',
         seconds: 0.9,
         point: 2,
-        cue: 'The hips reach their furthest point forward. Stay low as they start to draw back.',
+        cue: 'At the front of the oval, the hips move straight down as the knees bend.',
       },
       {
         name: 'Ribs',
-        seconds: 1.75,
+        seconds: 1.5,
         point: 1,
-        cue: 'The legs lengthen as the hips retreat. The chest is still moving forward.',
+        cue: 'The hips sweep back along the lower arc while the ribs come forward.',
       },
       { name: 'Curl', seconds: 2.85, point: 0, cue: 'The back rounds and the chin comes toward the chest.' },
       {

@@ -1,19 +1,20 @@
 # Brazilian Zouk movement notes
 
-23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png)
+23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
-## Rau · forward and down, then back low
+## Rau · clockwise in Side view
 
-Słoń’s book cue comes from the project author. For this stationary variation, follow the front of the pelvis through the catch. Compare [Zouk Life Iceland at 3:01](https://youtu.be/I8mTEbtQFps?t=181) and [Jane at 15:24](https://youtu.be/LDC2pP3eJts?t=924). Their timing and entry differ. The measurements below describe the simulation at 83% arm reach.
+With the dancer facing right, follow the midpoint of the hips across the top, down at the front, back underneath and up at the rear. [8e24696](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/8e24696) made the forward reach and descent coincide over too much of the cycle. Its diagonal trail is on the left in the [comparison](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html). The revised horizontal and vertical motions are a quarter turn apart. Pelvic pitch and the wave up the spine share the same changing pace.
 
-| Max bend | Hip midpoint drop by 0.89 s | Front surface drop by 0.89 s | Midpoint lowest | Surface lowest |
-| --- | --- | --- | --- | --- |
-| 5° | 0.91 cm | 0.86 cm | 1.40 s | 1.57 s |
-| 45° | 5.74 cm | 5.51 cm | 1.41 s | 1.71 s |
-| 75° | 8.36 cm | 8.07 cm | 1.41 s | 1.74 s |
-| 90° | 9.56 cm | 9.25 cm | 1.41 s | 1.75 s |
+At 90° and 83% arm reach the hip midpoint traces an oval about 26 cm wide by 15 cm high. It starts at the top, reaches the front at 0.91 s, the bottom at 2.00 s and the back at 3.09 s. The front surface crests about half a centimetre higher at 0.18 s as the pelvis rolls under. Its forward limit is at 0.90 s and its low point at 2.08 s. The sternum and head reach forward at 1.61 and 2.06 s.
 
-At 90°, the hips travel 19.2 cm forward from phase zero. By the time the knees start lifting the hips, the hips have already travelled 6.4 cm back. The sternum reaches forward at 1.78 s and the head at 2.22 s. The first revision let the returning hip trail cross the outgoing path. Extending the knee bend brought the return below the reach. The rear turn overlaps the end of the rise as the spine unfolds.
+The book cue attributed to Słoń and the clockwise direction come from the project author. Compare [Zouk Life Iceland at 3:01](https://youtu.be/I8mTEbtQFps?t=181) and [Jane at 15:24](https://youtu.be/LDC2pP3eJts?t=924). Their timing and entry differ. The exact radii and timing are modelling choices.
+
+## Does the Body roll loop reverse?
+
+[Matched side views](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html#roll) show the hip midpoint in gold and a point on the moving surface in green. In these two versions the order of the wave reverses while the midpoint travels clockwise in both. At 90° the Body roll surface path crosses itself as the pelvis tilts.
+
+In [Tiago’s profile at 4:52](https://youtu.be/-D4-sIcQBJI?t=292), compare the hip heights near 294.5 s and 299 s, at similar horizontal positions. The tracked midpoint passes higher going forward and lower coming back. [Helen at 5:48](https://youtu.be/ngI728iCNIE?t=348) faces left and bends the knees late as the torso unfolds. The stepping and camera angle limit how precisely these clips can establish a path. Other variations may time the knee bend differently.
 
 ## Turns and side waves
 
@@ -75,7 +76,7 @@ Jane’s [stepping version · 7:21](https://www.youtube.com/watch?v=LDC2pP3eJts&
 
 ### Spine at 90°
 
-The minimum forward pitch travels from pelvis to lower back, upper chest and head at 0.53, 0.72, 0.86 and 1.07 s. Relative flexion peaks in the lumbar, thoracic and neck regions at 3.04, 3.42 and 3.64 s. The lower back can already be unfolding while the trunk still points forward.
+The minimum forward pitch travels from pelvis to lower back, upper chest and head at 0.40, 0.57, 0.70 and 0.90 s. Relative flexion peaks in the lumbar, thoracic and neck regions at 3.05, 3.41 and 3.62 s. The lower back can already be unfolding while the trunk still points forward.
 
 ## Body roll
 

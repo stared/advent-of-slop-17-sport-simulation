@@ -61,28 +61,26 @@ function lateralWave(phase: number) {
 // in Jane's lesson at 7:12 adds travel that isn't part of this exercise.
 // One pelvic wave travels upward. Delay its arrival and progressively
 // attenuate the sharper part of the scoop as it reaches the ribs and head.
-// Each station gives its mean pitch (°), swing (°) and phase offset (s).
+// Each station gives its mean pitch (°), swing (°) and phase offset (nominal seconds in a four-second cycle).
 const rauStations = [
-  [28.7486, 43.5, 2.32],
-  [38.9468, 52.3572, 2.5744],
-  [43.6161, 52.6041, 2.7642],
-  [44.3938, 56.5853, 3.0122],
+  [28.7486, 43.5, 2.24],
+  [38.9468, 52.3572, 2.4944],
+  [43.6161, 52.6041, 2.6842],
+  [44.3938, 56.5853, 2.9322],
 ] as const
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number, size: number) {
   // Hip midpoint in metres. Use a shared clock for the reach, knee bend and pelvic pitch.
   const phase = tau * t
   const stride = size ** 0.7
-  const forward = stride * (-0.010536
-    - 0.013291 * Math.cos(phase) - 0.021781 * Math.cos(2 * phase) - 0.006403 * Math.cos(3 * phase)
-    + 0.122949 * Math.sin(phase) + 0.019455 * Math.sin(2 * phase) - 0.001916 * Math.sin(3 * phase))
-  // The knees yield through the forward turn. Start lengthening only
-  // once the pelvis is travelling back under the advancing ribs.
-  const height = 0.766 - 0.069 * Math.cos(phase - 2.24)
-    + 0.010 * Math.cos(2 * phase + 1.15) - 0.004 * Math.sin(3 * phase)
+  // One clockwise orbit in side view. Travel across the top, then
+  // round the front into the low return under the advancing chest.
+  const orbit = phase + 0.14 * Math.sin(phase)
+  const forward = stride * (0.008 + 0.13 * Math.sin(orbit))
+  const height = 0.773 + 0.077 * Math.cos(orbit)
   const hips = new V(0, 0.855 + stride * (height - 0.855), forward)
   const angles = rauStations.map(([bias, swing, delay], i) => {
-    const a = phase - tau * delay / period
+    const a = orbit - tau * delay / period
     const scoop = 0.016934 * Math.cos(2 * a) - 0.142693 * Math.sin(2 * a)
       + 0.016933 * Math.cos(3 * a) + 0.076905 * Math.sin(3 * a)
     return bias + swing * (Math.cos(a) + Math.exp(-0.58998 * i) * scoop)
