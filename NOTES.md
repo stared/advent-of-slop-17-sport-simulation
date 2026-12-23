@@ -1,26 +1,48 @@
 # Brazilian Zouk movement notes
 
-Study dated 23 December 2026 against [77a9d4e](https://github.com/stared/advent-of-slop-17-sport-simulation/tree/77a9d4e). The [illustrated study](studies/movement-study.html) has the matching poses and interactive traces. The [measurement script](studies/measure.mjs) samples the local model.
+23 December 2026 · [Current model 04fc3a7](https://github.com/stared/advent-of-slop-17-sport-simulation/tree/04fc3a7) · [Trails from three planes](studies/trail-audit.html) · [Matched poses](public/movement-review.html) · [Earlier study at 77a9d4e](studies/movement-study.html)
 
-## Follow-up after the support revision
+## Rau · the unresolved scoop
 
-The field log and original numbers below describe the baseline. [Matched screenshots](public/movement-review.html) compare it with the revised model. The script runs against the checkout in which you invoke it. Use [the baseline script](https://github.com/stared/advent-of-slop-17-sport-simulation/blob/b7b3d4f/studies/measure.mjs) with that revision to reproduce the earlier measurements.
+The book cue attributed to Słoń calls for a low forward reach, a catch and a pull back. The cue comes from the project author. The videos below show related variations.
 
-- The new [support plan](src/support.ts) samples 64 poses, estimates pressure from the full skeleton, then uses a periodic approximation to distribute weight and move the trunk over the base. It uses the same mass assumptions as the audit below. Rechecking at 240 Hz tests the resulting paths under those assumptions. It provides no independent evidence of real foot forces.
-- **Rau 90°** now yields 2.26 cm while moving 12.94 cm forward by 0.46 s. The forward peaks remain hips 0.89 s, sternum 1.80 s, head 2.24 s. The pressure estimate stays forward during the return. The initial downward component is a choice for the book cue. The previously tested downward retreat was a different interpretation.
-- **Body roll** keeps the fitted spine timing. The stance and backward hip travel allow the chest to descend, with the pelvis coming forward last. A longer step combined with a narrow stance compressed the hip mesh at 90° and zero delay. The revised stance passes the mesh checks.
-- **Snake and Tree** now vary the timing of the leg extension, rib displacement and arm response. The largest difference between time-reflected paths of the sampled joints at 1.4 s delay is about 3.7 cm.
-- **Turns** keep the two distinct reference axes and directions. The trunk now compensates for both the moving arms and the stepping leg during the pivot. Reverse arm styling remains a modelling choice.
-- **Switching during playback** carries velocities through the pose blend. At the two-second Rau to Body roll example, the head speeds just outside and inside the blend are 0.819 and 0.778 m/s at entry, 0.368 and 0.367 m/s at exit. Foot placement in these connectors remains illustrative.
-- The support audit covers 38 settings. At ARM_REACH values 0, 0.83 and 1, all nominal gaps were zero. Scaling the lower-body masses to 130% yielded gaps of 0.28 and 0.29 mm in Tilt and Reverse Tilt at 55° and full reach. These are smaller than the uncertainty in the contact geometry.
-- Recheck with `node check-motion.mjs`, `node check-skin.mjs`, `node studies/measure.mjs`, `node check.mjs --review` and `pnpm build`.
+At 90°, the **front of the pelvis rises too early**. The app follows the midpoint between hip joints. Pelvic rotation and skin deformation give the front surface a different path.
 
-## Where the claims come from
+| Time | What happens |
+| --- | --- |
+| 0.29 s | The front surface starts rising. |
+| 0.46 s | The hip midpoint bottoms out 2.26 cm below and 12.94 cm ahead of its starting position. |
+| 0.55 s | The Drive button lands here. Both points are already rising. |
+| 0.89 s | The midpoint reaches its forward limit, 19 cm ahead and just 0.23 cm below its start. The front is 0.45 cm higher than at the start. |
+| 1.80 → 2.24 s | The sternum and then the head reach their forward limits while the pelvis retreats. |
 
-- **Teaching cue.** The project author attributed the book analogy to Słoń in our conversation. I have no independent recording of that cue. My interpretation is to reach under a book on a low shelf, catch it with the front of the pelvis and draw it back.
-- **Video observations.** Timestamped links identify the passages. Descriptions are my readings of the demonstrations unless explicitly identified as teaching or captions. The linked clips include related figures, variations and counterexamples. A teacher appearing several times counts as one teacher.
-- **Measurements.** Video times refer to the source recording. Model times refer to a repeating four-second loop. Pixel coordinates refer to the sampled frames. The model audit can be repeated locally. The source videos and raw tracking files are outside this repository.
-- **Working hypothesis.** Track what is still travelling when the leading region reverses. Then look back to the preparation in the feet, knees and pelvis. A smooth trail can hide a discontinuity in support or a head moving independently of the chest.
+The surface estimate averages six mesh vertices near the front midline. In the rest pose they are within 3.4 cm of the center line, within 2.5 cm of 88.8 cm height and forward of z = 6.5 cm. This is a proxy for the cue. The trail plots show the complete loop without fading.
+
+### Where the error entered
+
+These values come from running the archived models, starting at each version’s own phase zero. Early versions had different phase timing and depth controls. Differences in height below are relative to that version’s phase zero. Positive means up.
+
+| Revision | Observation |
+| --- | --- |
+| [ac1361f](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/ac1361f) | The first explicit stationary Rau already had a net rise of about 1 cm by the forward hip peak. The initial prototype before this had a nearly fixed hip midpoint. |
+| [730ac11](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/730ac11) | At the forward peak, the hip midpoint was 4.3 cm higher and the sampled front surface 5.6 cm higher. |
+| [979ae68](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/979ae68) | The wave revision retained a 4.3 cm rise in the midpoint by the peak. |
+| [49eb46e](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/49eb46e) | The stronger drive advanced the hips 19 cm by 0.89 s. The midpoint rose 3.9 cm and the surface rose 4.4 cm. |
+| [b7b3d4f](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/b7b3d4f) | The study identified the distinction between the two paths but only measured the hip midpoint. |
+| [04fc3a7](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/04fc3a7) | The model placed the low point at 0.46 s. A matching assertion [required continued forward travel during the rise](https://github.com/stared/advent-of-slop-17-sport-simulation/blob/04fc3a7/check-motion.mjs#L184-L195). That encoded the disputed timing as a condition for success. The assertion has been removed. |
+
+### Other findings
+
+- **Reverse Roasted.** At default settings the world-space head path almost stops near 1.03 s. Minimum speed fell from about 3 cm/s before the support revision to 1.1 cm/s afterward. The sharp change of direction is a candidate for visual review. At that speed a large change in angle alone says little about acceleration.
+- **Tilt.** At 5° inclination and 83% reach the nominal low shoulder rises above the other by up to 6 mm for part of the cycle. This also occurred before the support revision. At 5° the direction of head motion relative to the floor disagrees with the intended sweep for about 34% of Tilt and 26% of Reverse Tilt. The sweep around the pelvis and travel of the pelvis combine. Neither conflict appeared at 36° in this sample.
+- **Snake and Tree.** The app labels the sacrum “Hips” here. The hip midpoint reaches the right about 0.07 s later in Snake and 0.07 s earlier in Tree at default settings. The movement order survives that difference.
+- **Body roll.** No reversal of the sternum → lower spine → hips sequence appeared across 42 combinations of bend and delay at 83% reach. This describes forward position maxima and cannot establish the quality of the recovery.
+
+## Reading the sources
+
+The 66 timestamped passages span 47 videos, including repeated teachers, related figures and one interview. Observations come from sampled frames, short clips and captions. Video times use each recording’s clock. Model times use a four-second loop.
+
+A useful comparison is the moment the leading region reverses. Which parts are still travelling? Check when the supporting knee yields, whether the foot is moving, and how the ribs and head finish the action.
 
 ## Rau field log
 
@@ -30,51 +52,11 @@ The field log and original numbers below describe the baseline. [Matched screens
 | [Helen Avelar, 3:17–3:21](https://www.youtube.com/watch?v=ngI728iCNIE&t=197s) | (339,186) → (324,192) → (272,191) → (303,192) | Facing left. Small drop, then nearly level forward travel. This is a related hips-first wave. |
 | [Jane, 15:24–15:27](https://www.youtube.com/watch?v=LDC2pP3eJts&t=924s) | (515,406) → (545,352) between 924.92 and 925.52 s | Facing right. Already folded when this interval starts. The visible rise may belong to recovery. |
 
-**Open question.** Does the point indicated by the book cue descend while the hip midpoint rises? A point a distance d forward of the midpoint changes height by −d sin θ relative to it for forward pitch θ. Track both points and align repetitions by the start of knee yield. A hip midpoint trace alone cannot settle the question.
+Jane’s [stepping version · 7:21](https://www.youtube.com/watch?v=LDC2pP3eJts&t=441s) includes travel. In the Iceland and Helen passages the shoulders continue advancing after the hips reverse. Align the entry by knee yield before comparing hip height.
 
-## Rau and the handoff
+### Spine at 90°
 
-Follow a reversal. When the hips start coming back, which parts are still going forward? That interval reveals more about the movement than the deepest pose.
-
-### The book cue
-
-Reaching under an object, catching it and drawing it back gives the pelvis a task. Track the front of the pelvis separately from the hip joints. A tuck can raise the front edge even as the joints descend.
-
-### The handoff
-
-In the 90° Rau model the hips reach farthest forward at 0.89 s, the sternum at 1.80 s and the head at 2.24 s. Pause at 1.80 s. The pelvis is already retreating while the head still has almost half a second to travel.
-
-## Rau entry across demonstrations
-
-Reaching forward and down is a plausible intention. The visible path depends on where we start counting. Track the preparation, the low reach and the rise separately.
-
-### [Iceland · 3:01](https://www.youtube.com/watch?v=I8mTEbtQFps&t=181s)
-
-The hips settle back and down, move forward near the bottom, then rise while still advancing. Watch the shoulders catch up during the retreat.
-
-### [Helen · 3:17](https://www.youtube.com/watch?v=ngI728iCNIE&t=197s)
-
-A related hip-led wave starts slightly down and forward, then travels almost level. Her shoulders continue after her hips reverse.
-
-### [Jane · 15:24](https://www.youtube.com/watch?v=LDC2pP3eJts&t=924s)
-
-Starting folded, the hips move forward and up. Compare the earlier [stepping version · 7:21](https://www.youtube.com/watch?v=LDC2pP3eJts&t=441s) where the feet also travel.
-
-## Rau spinal articulation
-
-A torso can still point forward while the lower back is already unfolding. Compare the orientation of each region with the change in angle between adjacent regions.
-
-| Event | Model time | What to inspect |
-| --- | --- | --- |
-| Initial reach | 0–0.55 s | 15.2 cm forward and 1.8 cm up. Both knees initially bend a little more as the rear heel lifts. |
-| Tuck passes upward | 0.61 → 0.72 → 0.86 → 1.07 s | Minimum pitch moves from pelvis through lower back and upper chest to head. The hips reverse during this sequence. |
-| Highest pelvis | 1.30 s | Knees still bent about 49° and 39°. The slow Iceland example straightens more visibly. |
-| Lowest pelvis | 2.69 s | The deepest sink comes well after the forward reach. Start the loop here and the next reach reads differently. |
-| Rounding peaks | 3.10 → 3.42 → 3.65 s | Relative flexion reaches 28°, 21° and 22° in sequence. These are aggregate model angles. |
-
-The strongest test would keep the entry step and tempo fixed and compare two entire cycles. In one, sustain the low reach until the catch. In the other, begin straightening sooner. Check the retreat, trailing ribs, head and next entry in both. Flipping the vertical curve alone would change the knee and support demands.
-
-Frames 0, 5, 13 and 17 define the four orientations. Positive pitch points forward. Model angles are descriptive and give no clinical limits.
+The minimum forward pitch travels from pelvis to lower back, upper chest and head at 0.61, 0.72, 0.86 and 1.07 s. Relative flexion peaks in the lumbar, thoracic and neck regions at 3.10, 3.42 and 3.65 s. The lower back can already be unfolding while the trunk still points forward.
 
 ## Body roll
 
@@ -84,11 +66,9 @@ Compare 45° and 90° at 0.25, 0.75, 1.10, 1.65, 2.60 and 3.20 s. The legs suppo
 
 Head travel peaks near 295 s, shoulders around 295.4 s and hips near 297.2 s. The shoulders have begun withdrawing as the pelvis arrives. [Helen · 5:39](https://www.youtube.com/watch?v=5EQiQSiWQaw&t=339s) breaks the action into chest, upper abdomen, lower abdomen and hips.
 
-### The model uses two clocks
+### Orientation and travel
 
-Maximum forward pitch passes head → chest → lower back → pelvis at 0.25, 0.74, 1.10 and 1.65 s. The sternum travels farthest forward at 1.73 s or 1.93 s depending on depth. The hips arrive at 2.60 s in both.
-
-The head can travel forward because the chest carries it. Compare its angle relative to the chest before inferring an active neck movement.
+At 1.4 s delay, maximum forward pitch passes head → chest → lower back → pelvis at 0.25, 0.74, 1.10 and 1.65 s. The sternum travels farthest forward at about 1.75 s for 45° and 1.95 s for 90°. The hips arrive at 2.60 s in both. The chest can carry the head forward even as the neck starts to unfold.
 
 ## Lateral wave timing
 
@@ -115,21 +95,13 @@ The terms Snake and Tree here refer to the app. Helen also teaches a sagittal he
 
 At a 1.4 s delay, Snake reaches the side with the head at 1.00 s, ribs at 1.73 s and sacrum at 2.40 s. Tree reaches with the sacrum at 1.00 s, ribs at 1.67 s and head at 2.40 s.
 
-### Exact symmetry in the model
-
-Compare Snake at t with Tree at (2 + delay − t) modulo 4 s. Spine, hip midpoint, head, knees, ankles and balls of the feet coincide to floating-point precision at delays 0, 0.5, 1, 1.4 and 1.8 s.
-
-### What the glow suggests
-
-Tree offsets the indicated pressure by about 0.15 s. It can affect foot order in a transition. During the loop it leaves the knee paths unchanged. To test a different initiation, inspect the supporting leg before the hip departs.
-
-This comparison excludes the arms. The matched frames in the illustrated study show equal clock times. The numerical test pairs reflected times.
+Before the support revision, reversing time and shifting the phase aligned the spine and leg paths exactly. In 04fc3a7 the timing of leg extension, rib displacement and arm response differs. At 1.4 s delay, the largest difference across the sampled spine, head and leg points is about 3.7 cm.
 
 ## Roasted and Reverse Roasted
 
 Use the hips as the origin. As the dancer turns, the shoulders stay displaced toward roughly the same wall. The bend changes from side to front to the other side relative to the dancer.
 
-### Watch the pink shoulder
+### Shoulder motion
 
 At 36° the hip-to-shoulder line leans sideways about 21–24° in the room with about 1.5° of forward variation. The anatomical left shoulder trades height with the right. Follow it through the half turn.
 
@@ -141,11 +113,9 @@ At 36° the hip-to-shoulder line leans sideways about 21–24° in the room with
 
 ## Tilt and Reverse Tilt
 
-Now use the dancer as the reference. The same shoulder stays lower throughout. The lean rotates in the room. Follow the low arm relative to the chest as the turn starts.
+The lean rotates with the dancer. The low shoulder can change at very small inclinations, as described above.
 
-### A different invariant
-
-At 36° the left shoulder stays 16.9–19.6 cm below the right in Tilt and 20.1–22.7 cm below in Reverse Tilt. The opposite turn changes the arm lead. Check the first step, then the whole orbit.
+At 36° the left shoulder stays 16.9–19.7 cm below the right in Tilt and 20.1–22.7 cm below in Reverse Tilt. The opposite turn changes the arm lead. Check the first step, then the whole orbit.
 
 ### Separate entry, turn and exit
 
@@ -153,34 +123,11 @@ At 36° the left shoulder stays 16.9–19.6 cm below the right in Tilt and 20.1�
 
 [AmoZouk](https://amozouk.com/zouk-move-dictionary) distinguishes the travelling tilt. Evidence for a universal reverse arm sequence remains insufficient.
 
-## Support estimates
+## What the floor light estimates
 
-Peak distance in cm beyond a generous estimate of the support area. The first test treats the light as a load split. The second allows any split between grounded feet. Zero means this test found no gap.
+The [support plan](src/support.ts) samples 64 poses per loop. It estimates the pressure required by the moving body, then shifts the trunk over the base during turns or estimates load sharing between planted feet. Both the planner and the [measurement script](studies/measure.mjs) use the same assumed masses. Agreement cannot establish how a dancer actually loads the feet.
 
-| Figure · ° or s | Light split | Free split | Light · mass range | Free · mass range |
-| --- | --- | --- | --- | --- |
-| Rau 45 | 0.17 | 0.00 | 0.00–2.50 | 0.00–0.00 |
-| Rau 90 | 7.71 | 0.00 | 5.16–11.04 | 0.00–0.00 |
-| Body roll 45 | 0.00 | 0.00 | 0.00–0.00 | 0.00–0.00 |
-| Body roll 90 | 6.59 | 2.26 | 3.87–10.13 | 0.50–4.57 |
-| Snake 1.4 | 2.17 | 0.00 | 1.26–3.37 | 0.00–0.00 |
-| Tree 1.4 | 4.75 | 0.00 | 3.76–6.04 | 0.00–0.00 |
-| Roasted 36 | 2.57 | 2.57 | 2.57–3.10 | 2.57–3.10 |
-| Reverse Roasted 36 | 2.11 | 2.11 | 2.11–3.63 | 2.11–3.63 |
-| Tilt 36 | 2.11 | 2.11 | 1.98–2.49 | 1.98–2.49 |
-| Reverse Tilt 36 | 2.69 | 2.69 | 2.69–3.49 | 2.69–3.49 |
-
-### Rau · check the return
-
-At 2.24 s the light assigns about 37% to the front foot. The forward boundary alone requires roughly 61% in this scenario, or 53–71% across mass assumptions. A different transfer could close the gap.
-
-### Body roll · check the depth
-
-At 90° even the free split leaves a gap. Inspect the base, counterbalance and timing together. All four turns also warrant a support check, especially near single-foot contact.
-
-This simplified solo model estimates the required center of pressure. Assumed masses, foot geometry and unmodelled partner forces limit the inference. The numbers describe the simulation and cannot establish dancer safety.
-
-The two range columns vary added lower-body masses together from 70% to 130%. See Methods and limitations below.
+The [earlier study](studies/movement-study.html#p9) reports the old 7.71 cm support gap for Rau at 90°. In 04fc3a7 the model showed no gap under nominal masses for 38 settings at each of three arm reaches. With 30% more lower-body mass, Tilt and Reverse Tilt at 55° and full reach exceeded the assumed boundary by 0.28 and 0.29 mm. Both values are smaller than the uncertainty in foot contact geometry.
 
 ## Organic Flow and Xandy
 
@@ -189,7 +136,7 @@ The Polish interview with [Pati and Luke · 7:58](https://www.youtube.com/watch?
 | Reference | Watch | Interpretation |
 | --- | --- | --- |
 | [Xandy and Evelyn · 2:05](https://www.youtube.com/watch?v=ITRCYkFMqfk&t=125s) | Turn beneath joined hands | Flexion continues through the turn. The dancer changes facing before fully rising. |
-| [Xandy and Evelyn · 1:06](https://www.youtube.com/watch?v=PXIQ3G-QPvk&t=66s) | Crossing during descent | Foot placement prepares the reopening. Compare the supported descent at [5:04 · 5:04](https://www.youtube.com/watch?v=PXIQ3G-QPvk&t=304s). |
+| [Xandy and Evelyn · 1:06](https://www.youtube.com/watch?v=PXIQ3G-QPvk&t=66s) | Crossing during descent | Foot placement prepares the reopening. Compare the supported descent at [5:04](https://www.youtube.com/watch?v=PXIQ3G-QPvk&t=304s). |
 | [Xandy and Evelyn · 0:38](https://www.youtube.com/watch?v=mm_5FgRya5s&t=38s) | Knees bend as chest opens | The next change goes sideways before the upper body returns to neutral. |
 | [Pati and Luke · 2:35](https://www.youtube.com/watch?v=LyWCDFwKzdU&t=155s) | Rotation with contact | Heads travel beyond the feet. Partner support makes a solo balance inference unreliable. |
 | [Pati and Luke · 1:26](https://www.youtube.com/watch?v=evMX8AnHf40&t=86s) | Close camera | Compare [the wider passage · 2:44](https://www.youtube.com/watch?v=evMX8AnHf40&t=164s) where the steps reveal how far the base travels. |
@@ -197,7 +144,7 @@ The Polish interview with [Pati and Luke · 7:58](https://www.youtube.com/watch?
 | [Pati and Luke · 0:41](https://www.youtube.com/watch?v=k-hDyZ-WOzI&t=41s) | Lean into a new connection | The arm acquires a contact task while the torso is still travelling. |
 | [Pati solo · 0:29](https://www.youtube.com/watch?v=EmWO7DJh3TM&t=29s) | Edit in the phrase | Useful for shape. The cut breaks the timing evidence. |
 
-[Organic Flow](https://www.zoukisland.com/luke-pati-intensive) and the [Liberato Method](https://xandyliberato.com/page/liberato-method/) provide teaching context. The timing observations are my readings of the clips.
+[Organic Flow](https://www.zoukisland.com/luke-pati-intensive) and the [Liberato Method](https://xandyliberato.com/page/liberato-method/) provide teaching context.
 
 ## Steps and waves
 
@@ -239,7 +186,7 @@ Confidence is higher for the distinction between room and body axes than for a p
 
 ## Transitions and footwork
 
-At the two-second mark, switching from Rau 90° to Body roll 45° blends poses over 760 ms. Model head speed falls from 0.94 to 0.01 m/s on entry and jumps from 0.01 to 0.37 m/s on exit. The blend briefly brakes at both ends.
+Switching from Rau 90° to Body roll 45° at 2 s takes 760 ms. The previous blend almost stopped the head at each end. In 04fc3a7 the head speeds just outside and inside the blend are 0.819 and 0.778 m/s at entry, 0.368 and 0.367 m/s at exit. The connecting footsteps are illustrative.
 
 | Reference | Watch | Interpretation |
 | --- | --- | --- |
@@ -252,30 +199,20 @@ At the two-second mark, switching from Rau 90° to Body roll 45° blends poses o
 | [Aline and Michael · 0:26](https://www.youtube.com/watch?v=7Yfc4M0RX-s&t=26s) | Supported change | Relative position between partners shapes the available exit. |
 | [Kadu and Larissa · 1:12](https://www.youtube.com/watch?v=zkvjd7WE_fg&t=72s) | Crossing step | The chest changes plane during the cross. The next step is underway before the previous shape resolves. |
 
-For a dancing transition, match the supporting foot and incoming velocity, then assess the last half-cycle, crossing and first half-cycle together.
+## Measurement limits
 
-## Methods and limitations
+MediaPipe Pose estimates use roughly 15 samples per second. Each trace averages left and right landmarks for hips, shoulders or ears and takes a three-sample running median. Perspective, clothing and occlusion affect the estimates. The interview evidence comes from Polish captions. Raw video and tracking files are outside this repository.
 
-These notes link to 66 timestamps across 47 videos. I reviewed selected passages through sampled frames, short clips and captions. This count includes context and counterexamples, repeated teachers and one interview. It is not a count of complete lessons watched.
-
-### Video estimates
-
-MediaPipe Pose estimates at roughly 15 samples per second. Each trace averages left and right landmarks for hips, shoulders or ears and takes a three-sample running median. I checked frames against the tracks. Perspective, clothing and occlusion still matter. The interview evidence comes from Polish captions.
-
-### Model measurements
-
-The simulation prescribes poses in a four-second loop. The charts sample at 60 Hz. The numerical audit uses 240 Hz and a 480 Hz cross-check. The gold hip midpoint in the study is a proxy for pelvic position. Neither the pelvic floor nor muscle effort is visible in the measurements.
+The three-plane plots sample the model at 60 Hz and the pelvic surface at 100 Hz. The support measurements use 240 Hz.
 
 ### Support assumptions
 
 Using the app’s upper-body points, add 6 kg for the pelvis and 7, 3 and 1 kg per thigh, shin and foot respectively. Estimate the ground contact coordinate along z as Σm[(g + aᵧ)z − y aᶻ] / Σm(g + aᵧ), and similarly along x. This assumes level ground and no external assistance. See the [MIT notes on contact dynamics](https://underactuated.csail.mit.edu/humanoids.html).
 
-### Boundary test
+### Foot contact geometry
 
-Project onto 32 horizontal directions. Allow 21 cm behind and 10 cm ahead of the ball of each foot, with 6.5 cm half-width, even if the heel lifts. For free transfer use feet within 1 mm of the floor. A positive gap warrants inspection. This test omits friction, distributed segment inertia and measured forces.
+Project onto 32 horizontal directions. Allow 21 cm behind and 10 cm ahead of the ball of each foot, with 6.5 cm half-width, even if the heel lifts. For free transfer use feet within 1 mm of the floor. A positive gap warrants inspection. The estimate omits friction, distributed segment inertia and measured forces.
 
 ### Further reading and reproduction
 
 Compare [timing and excursion](https://pmc.ncbi.nlm.nih.gov/articles/PMC5639918/), [lateral bending](https://pubmed.ncbi.nlm.nih.gov/27630428/) and [pirouette preparation](https://pubmed.ncbi.nlm.nih.gov/25325768/). These studies provide mechanical context. For the app audit run `node studies/measure.mjs` from the repository root with TypeScript support. Set SAMPLE_RATE=480 to repeat at double resolution.
-
-First priority for a new Rau is the relationship between the low reach, knee extension and sustained front support during the return. Compare full cycles at several depths before choosing a variant. This study leaves the animation unchanged.
