@@ -69,6 +69,6 @@ The study checks visible proportions and motion. The body has no separate muscle
 
 GPT-6 in Codex wrote the TypeScript, rendered the movement studies and checked the results in Chrome using Playwright. Exact token usage was unavailable.
 
-Run `pnpm install`, then `pnpm dev`. Use `pnpm build` for the static site. Run `node check-motion.mjs` to check the kinematics and `node check-skin.mjs` to check for folds, thigh intersections and abrupt contour changes. With Chrome installed, `node check.mjs --review` checks the interface and pose links. Add `--preview` to update the 1200 × 630 sharing image. Run `node review.mjs` to regenerate the eight linked review sheets. Set `VITE_SITE_URL` to change the destination of its links.
+Run `pnpm install`, then `pnpm dev`. Use `pnpm build` for the static site. With Chrome installed, run `node screenshots.mjs` to capture 12 frames per movement under `/tmp`, or `node screenshots.mjs --preview` to update the 1200 × 630 sharing image. Run `node review.mjs` to regenerate the eight linked review sheets. Set `VITE_SITE_URL` to change the destination of its links.
 
 The site includes the exported body. To regenerate `src/body.bin` and `src/landmarks.ts`, run `uv run scripts/export-dancer.py`. The script downloads the pinned MPFB inputs and verifies them. Supply a directory of input files as the final argument to use local copies.
