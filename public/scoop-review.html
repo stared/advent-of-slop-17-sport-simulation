@@ -138,10 +138,18 @@ video.onerror = () => { el('#guide').textContent = 'The comparison video could n
 el('#play').onclick = () => video.paused ? video.play() : video.pause()
 el('#speed').onchange = e => video.playbackRate = parseFloat(e.target.value)
 slider.oninput = () => { video.pause(); video.currentTime = Number(slider.value)/24; draw() }
-figure.onchange = () => { start = phase(); choose() }
+figure.onchange = () => {
+  start = phase()
+  history.replaceState(null, '', location.pathname + location.search + (figure.selectedIndex === 7 ? '#roll' : ''))
+  choose()
+}
 angle.onchange = () => { start = phase(); load() }
 const samples = await fetch('./phases/pelvis.json?v=oval').then(r=>r.json())
-if (location.hash === '#roll') figure.selectedIndex = 7
-choose()
+function openComparison() {
+  figure.selectedIndex = location.hash === '#roll' ? 7 : 0
+  choose()
+}
+window.addEventListener('hashchange', openComparison)
+openComparison()
 </script>
 </html>
