@@ -2,6 +2,24 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## Rau · instructor coverage · 24 December 2026
+
+**Open question.** Do the hips make one loop, a crossing, or a nearly retraced arc in a stationary hips-first wave? The earlier recommendation based on three repetitions in one Jane recording is withdrawn. Those repetitions provide a single instructor observation. The trajectory of the hip midpoint in a video also differs from the rotation of the pelvis.
+
+**Selection.** Seek two complete, comparable cycles from each of at least five instructors. Separate different dancers, recordings, repetitions and teaching lineages. Look for an identifiable entry, hip reversal, continuing torso motion and return. A stable profile with visible support allows a side-view trace. In partnered movement, consider the follower’s support changes, changing facing, contact, camera motion and cuts. A missing foot, overlap or turn can make a loop indeterminate even when the fold is clear. Keep travelling examples as a separate group.
+
+**Screening log.** I screened 28 video sources with sampled two-person pose detection and visually reviewed candidate windows. I used the hip midpoint relative to the ankle midpoint and shoulder displacement relative to the hips to shortlist possible reversals. These are image coordinates. The ankle midpoint moves during a step and the tracker can switch dancers during overlap. I checked candidate frames at closer intervals and rejected ambiguous tracks. The search can miss small waves. The counts below are recordings screened, never votes for a trajectory.
+
+| Priority follower | Recordings | Example windows and limits |
+| --- | ---: | --- |
+| Evelyn with Xandy | 5 | [Brazuka 2:20](https://youtu.be/PXIQ3G-QPvk?t=140) changes facing under a joined hand. [5:02](https://youtu.be/PXIQ3G-QPvk?t=302) includes Xandy’s own deep bend. [Prague 3:14](https://youtu.be/xtaX-0TcWtc?t=194) has a turning exit. Also screened [training](https://youtu.be/ITRCYkFMqfk?t=122), [second workshop](https://youtu.be/mm_5FgRya5s?t=77) and [demo](https://youtu.be/D0-QeziD6yw?t=67). |
+| Pati with Luke, plus one with Słoń | 5 | In [Breathe Me 2:34](https://youtu.be/LyWCDFwKzdU?t=154) and [3:12](https://youtu.be/LyWCDFwKzdU?t=192), the follower rotates through the lean with contact. [Warsaw 0:20](https://youtu.be/k-hDyZ-WOzI?t=20) has changing support. Also screened [Brasil Camp](https://youtu.be/PKRRj7WBc80?t=124), [demo](https://youtu.be/evMX8AnHf40?t=98) and [Pati with Słoń](https://youtu.be/fLQTBhbfZwU?t=138). |
+| Ashe with Elias, including a social recording with partner changes | 6 | In [Elastic Heart 0:27](https://youtu.be/GrOr46x_TXo?t=27) the rear foot leaves the floor. [0:38](https://youtu.be/GrOr46x_TXo?t=38) is a supported backbend. [Nova Fest 0:36](https://youtu.be/uH3UmJ_YjP4?t=36) and [0:59](https://youtu.be/uH3UmJ_YjP4?t=59) change facing. Also screened [Arrival](https://youtu.be/BuVyjmfTHG8), [Do You Remember](https://youtu.be/gL0M5hXA_Gg?t=26), [Nevada City](https://youtu.be/d1VApItlCxI), [social](https://youtu.be/q64-Qw3K1nk?t=29). |
+
+The other 12 recordings included [Helen at 0:16](https://youtu.be/kWsqgU0zAV8?t=16) and [0:41](https://youtu.be/kWsqgU0zAV8?t=41), [Helen’s longer lesson](https://youtu.be/W4bO73lhixY?t=309), [Baila con Gabi at 0:06](https://youtu.be/M9Y-vp-RK6k?t=6) and [0:57](https://youtu.be/M9Y-vp-RK6k?t=57), [MyZouk at 0:07](https://youtu.be/SCTwNZCbuQc?t=7) and [0:16](https://youtu.be/SCTwNZCbuQc?t=16), [Andressa](https://youtu.be/scdCwI_gRos?t=213), [Alexis and Virginie](https://youtu.be/wiwuVvTv5eI?t=228), [GC](https://youtu.be/9PjVLc2JSgw?t=8), [Tina](https://youtu.be/tUXK5S3dXT0?t=10), [Bondy](https://youtu.be/8WRxTerS0D8?t=147), [Oesle and Sylvia](https://youtu.be/LiM2V8TLVko?t=126), [Tiago](https://youtu.be/Wmk-b0mFJEE?t=77) and [Jessica and Renato](https://youtu.be/1Dg5pJ2nH7g?t=45). The repeated passes in the short lessons illustrate why the step and the solo drill must be separated.
+
+**Result.** I could not verify two comparable stationary Rau cycles for any of the three priority followers in the inspected passages. The five-instructor minimum remains unmet. The archive does not establish school independence. Removing Jane leaves no demonstrated consensus for a tilted oval, a clockwise circle or a horizontal eight. No motion parameters were changed from this review.
+
 ## Rau · counterclockwise comparison · 24 December 2026
 
 [Matched poses](public/rau-directions.jpg) · [Synchronized playback](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html)
