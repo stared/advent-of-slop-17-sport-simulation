@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How a bend travels · Spine study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px;width:min(1140px,100%);background:#101827;color:#eff5ff;font:16px/1.5 system-ui,sans-serif}
+h1{font:normal clamp(30px,5vw,47px) Georgia,serif;margin:4px 0}
+h2{font-size:16px;margin:0 0 6px}
+p{margin:6px 0 16px;color:#c3cee0;max-width:83ch}
+small,label{color:#afc0d8;font-size:14px}
+nav,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:15px 0}
+button,select{font:inherit;border:1px solid #485874;padding:7px 12px;color:inherit;background:#182439;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{color:#102334;background:#85e3dc;border-color:#85e3dc}
+.bar button{width:85px}
+input{accent-color:#72ded8;min-width:80px}
+#time{flex:1}
+output{font-variant-numeric:tabular-nums;display:inline-block;width:52px}
+.grid{display:grid;grid-template-columns:1fr 1.65fr 1fr;gap:10px}
+article{min-width:0;background:#172337;border-radius:12px;padding:14px}
+svg{display:block;width:100%;height:auto}
+canvas{width:100%;display:block}
+.cyan{color:#74e0db}.gold{color:#ffb77c}
+#description{min-height:3em}
+#lagbar[hidden]{display:none}
+a{color:#92dce9}
+@media(max-width:820px){.grid{grid-template-columns:1fr 1fr}.grid article:nth-child(2){grid-column:span 2;grid-row:1}body{padding:12px}article{padding:10px}button{font-size:14px}small{font-size:12px}}
+</style>
+<small>SPINAL KINEMATICS &nbsp; / &nbsp; ONE PLANE</small>
+<h1>How a bend travels</h1>
+<p>Each joint changes its angle relative to the link below it. The lower end stays fixed. Follow the colour along the chain, then compare the two marked levels.</p>
+<nav aria-label="Pattern"></nav>
+<p id="description"></p>
+<div class="grid">
+<article><h2>Shape</h2><svg id="chain" viewBox="0 0 260 290"></svg><small>Dashed line shows neutral. Markers sit at ¼ and ¾ of the length.</small></article>
+<article><h2>Local bend over time</h2><small>Upper end</small><canvas width="840" height="420" aria-label="Local bend at each level over one cycle"></canvas><small>Lower end &nbsp; · &nbsp; Time runs to the right →</small><br><small><span class="cyan">● Positive bend</span> &nbsp; <span class="gold">● Negative bend</span></small></article>
+<article><h2>Two local angles</h2><svg id="loop" viewBox="0 0 260 290"></svg><small>Lower angle on the horizontal axis, upper angle on the vertical. The bright tail shows recent motion.</small></article>
+</div>
+<div class="bar"><button id="play">Play</button><input id="time" type="range" min="0" max="1000" value="0" aria-label="Cycle"><output id="pct"></output><label>Cycle <select id="duration"><option>4 s</option><option selected>8 s</option><option>16 s</option></select></label></div>
+<div class="bar" id="lagbar"><label for="lag">Delay across the full length</label><input id="lag" type="range" min="0" max="150" value="50"><output id="amount"></output><small>cycles</small></div>
+<p id="hint"></p>
+<details><summary>What the diagrams assume</summary>
+<p>This is an idealized chain of 25 equal links. Zero means no change from a straight reference. A real spine has a curved neutral shape and uneven mobility. Colour shows signed local rotation, independent of how fast the joint is moving. Brightness indicates magnitude. The diagrams describe motion only. They do not measure forces or muscle activity.</p>
+<p>The travelling patterns use a cosine whose phase varies with position. In the split and meeting patterns the delay depends smoothly on distance from the middle. The pulse is a localized bend that moves from one end to the other. The return reverses the path of a single pulse. The joint-angle diagram can miss movement between the two markers.</p>
+<p>Human motion studies document <a href="https://pubmed.ncbi.nlm.nih.gov/10908936/">timing differences between lumbar levels</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/28735768/">opposing local rotations in the neck</a>. The patterns here are mathematical examples.</p>
+</details>
+<script>
+const $=s=>document.querySelector(s), tau=2*Math.PI
+const modes=[
+ ['Upward','The lower end bends first. Follow a turquoise band up and to the right. The opposite bend follows half a cycle later.'],
+ ['Downward','The upper end bends first. The same shapes pass in reverse order. Compare the direction around the angle plot.'],
+ ['Together','Each level bends the same way at the same time. The chain forms a C and then its mirror. The angle plot retraces one line.'],
+ ['Opposed','Upper and lower regions bend opposite ways. The middle stays neutral. The S reverses in place, with no travelling crest.'],
+ ['Outward','The middle leads and the bend spreads toward both ends. The two markers move together even though the middle leads them.'],
+ ['Inward','Both ends lead and the bend converges on the middle. The markers alone cannot distinguish this pattern from outward travel.'],
+ ['Pulse','A single positive bend moves upward and leaves neutral joints behind it. The chain straightens between passes.'],
+ ['Return','A bend climbs, turns around and travels back down. Watch the two angles retrace their path as the order reverses.']
+]
+let mode=0,t=.06,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now()
+const lag=()=>Number($('#lag').value)/100
+function bend(s,u){
+ const wave=d=>Math.cos(tau*(u-d))
+ if(mode===0)return wave(lag()*s)
+ if(mode===1)return wave(lag()*(1-s))
+ if(mode===2)return wave(0)
+ if(mode===3)return wave(0)*Math.cos(Math.PI*s)
+ const r=(Math.hypot(s-.5,.04)-.04)/(Math.hypot(.5,.04)-.04)
+ if(mode===4||mode===5)return wave(.45*(mode===4?r:1-r))
+ const centre=mode===6?2*(u-Math.floor(u))-.5:.5-.55*Math.cos(tau*u)
+ return Math.exp(-.5*((s-centre)/.115)**2)
+}
+function colour(q){
+ const base=[41,54,76],target=q>0?[116,224,219]:[255,183,124]
+ return 'rgb('+base.map((v,i)=>Math.round(v+(target[i]-v)*Math.abs(q))).join(',')+')'
+}
+const pt=(u)=>[130+105*bend(.25,u),143-105*bend(.75,u)]
+const path=(a,c,w)=>'<polyline points="'+a.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'
+const ctx=$('canvas').getContext('2d')
+let map
+function prepare(){
+ $('#description').textContent=modes[mode][1]
+ $('#lagbar').hidden=mode>1
+ $('#amount').value=lag().toFixed(2)
+ $('#hint').textContent=mode<2?'Try a delay of 0, 0.50 and 1.00 cycles. At 1.00 the ends agree again, yet a full wave fits between them.':'Read the whole map. A vertical band indicates simultaneous bending. A sloping band shows a bend travelling from level to level.'
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
+ for(let i=0;i<420;i++)for(let j=0;j<105;j++){
+  ctx.fillStyle=colour(bend(1-j/104,i/420));ctx.fillRect(2*i,4*j,2,4)
+ }
+ map=ctx.getImageData(0,0,840,420)
+ draw()
+}
+function draw(){
+ $('#time').value=t*1000
+ $('#pct').value=Math.round(100*t)+'%'
+ let x=130,y=268,a=0
+ let chain='<path d="M130 268V28" stroke="#8594ac" stroke-dasharray="3 5"/>'
+ for(let i=0;i<25;i++){
+  const q=bend(i/24,t)
+  a+=q*.044
+  const X=x+9.6*Math.sin(a),Y=y-9.6*Math.cos(a)
+  chain+=path([[x,y],[X,Y]],colour(q),8)+ '<circle cx="'+x+'" cy="'+y+'" r="'+(i===6||i===18?5:1.55)+'" fill="#eff5ff"/>'
+  x=X;y=Y
+ }
+ $('#chain').innerHTML=chain
+ const trail=Array.from({length:42},(_,i)=>pt(t-.11+i*.11/41))
+ const [px,py]=pt(t)
+ $('#loop').innerHTML='<path d="M12 143H248 M130 25V261" stroke="#64758e"/><g fill="#ccd6e2" font-size="13"><text x="135" y="18">Upper +</text><text x="192" y="163">Lower +</text></g>'+path(Array.from({length:401},(_,i)=>pt(i/400)),'#8297b6',2)+path(trail,'#74e0db',4)+'<circle cx="'+px+'" cy="'+py+'" r="5" fill="#fff"/>'
+ ctx.putImageData(map,0,0)
+ ctx.fillStyle='#ffffff55'
+ for(const y of [105,315])ctx.fillRect(0,y,840,2)
+ ctx.fillStyle='white';ctx.fillRect(t*836,0,4,420)
+}
+function run(on){playing=on;$('#play').textContent=on?'Pause':'Play'}
+modes.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{mode=i;prepare()};$('nav').append(b)})
+$('#lag').oninput=prepare
+$('#play').onclick=()=>run(!playing)
+$('#time').oninput=e=>{run(false);t=e.target.value/1000;draw()}
+function tick(now){
+ if(playing){t=(t+(now-last)/1000/parseFloat($('#duration').value))%1;draw()}
+ last=now;requestAnimationFrame(tick)
+}
+prepare();run(playing);requestAnimationFrame(tick)
+</script>
+</html>

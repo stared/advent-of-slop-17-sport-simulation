@@ -1,5 +1,4 @@
 import { supportPlan, type Transfer } from './support.ts'
-import { deepRoll } from './deep-roll.ts'
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
 import { dimensions, hands, hipOffsets, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
@@ -8,40 +7,63 @@ const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
   Z = new V(0, 0, 1)
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
-export const settings = { figure: 0, reverse: false, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, bend: 90 }
+export const settings = { figure: 0, eight: false, reverse: false, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, bend: 90 }
 export const period = 4
 export const trailSpan = 3 / 4 // leave the next quarter of the cycle clear
 export const trailFade = 1.5
 const neckLength = dimensions.head
 export const ribs = 9
-export const ribFraction = (ribs * link) / (spineLength + neckLength)
+const ribFraction = (ribs * link) / (spineLength + neckLength)
 
 // Set the arrival time for each landmark from its distance along the chain.
 export function sideDelay(u: number) {
   return settings.delay * (settings.figure === 3 ? u : 1 - u)
 }
 
-function lateralWave(phase: number) {
-  // The head and sacrum set the lean. Bow the trunk through a third
-  // landmark at the ribs, keeping its peak at the selected time. A full
-  // sinusoid at every level forces the pelvis to tip by 45° at high delay.
+function lateralAngles(phase: number) {
   const wave = (u: number) => Math.sin(phase - (tau * sideDelay(u)) / period)
   const hip = settings.shift * wave(0)
   const head = settings.shift * wave(1)
-  // Blend a straight line and a cubic with level ends.
-  const lean = (u: number) => hip + (head - hip) * (0.52 * u + 0.48 * u * u * (3 - 2 * u))
-  const straight = settings.shift * Math.cos((Math.PI * settings.delay) / period)
-  // Tree carries more of the pelvic excursion through the ribs. Snake
-  // lets the rib cage absorb the head lead before the weight arrives.
+  const straight = settings.shift * Math.cos(Math.PI * settings.delay / period)
   const capacity = settings.figure === 3 ? 0.076 : 0.059
   const bow = capacity * Math.tanh((settings.shift - straight) / capacity)
-  const offset = (straight + bow) * wave(ribFraction) - lean(ribFraction)
-  const x = (height: number) => {
-    const u = height / (spineLength + neckLength)
-    return lean(u) + (Math.sin(Math.PI * u) * offset) / Math.sin(Math.PI * ribFraction)
+  // A circular arc with sagitta b and chord L turns through about 8b/L.
+  // Distribute that turn as a travelling wave, keeping the sacrum tangent.
+  const turn = 8 * bow / (spineLength + neckLength)
+  const angles = [0, 0]
+  let vertical = link, lateral = 0
+  for (let i = 2; i <= 17; i++) {
+    const angle = angles[i - 1]! + turn / 16 * wave((i - 1.5) / 16)
+    angles.push(angle)
+    const length = i === 17 ? neckLength : link
+    vertical += length * Math.cos(angle)
+    lateral += length * Math.sin(angle)
   }
-  // Recover the vertical component by inclining each link without stretching it.
-  const roll = (start: number, length: number) => rot(Z, -Math.asin((x(start + length) - x(start)) / length))
+  // Rotate the chain as a whole to satisfy the two horizontal endpoints.
+  const tilt = -Math.asin((head - hip) / Math.hypot(vertical, lateral)) - Math.atan2(lateral, vertical)
+  const frame = (i: number) => rot(Z, tilt + angles[i]!)
+  return { hip, frame, angles, tilt }
+}
+
+// The rib peak depends on the integrated chain, especially at long delays.
+// Locate it in the same coordinate that the Front view displays.
+export function ribPeak() {
+  const right = (t: number) => {
+    const { hip, angles, tilt } = lateralAngles(t * tau / period)
+    let x = hip
+    for (let i = 1; i <= ribs; i++) x -= link * Math.sin(tilt + angles[i]!)
+    return x
+  }
+  let t = period / 4 + sideDelay(ribFraction)
+  for (let step = period / 16; step > 0.0001; step /= 2) {
+    if (right(t - step) > right(t)) t -= step
+    else if (right(t + step) > right(t)) t += step
+  }
+  return t
+}
+
+function lateralWave(phase: number) {
+  const { hip, frame } = lateralAngles(phase)
   // The supporting knee extends into the side reach in Tree. In Snake
   // the legs absorb the arriving weight later, under the returning ribs.
   const arrival = phase - tau * sideDelay(0) / period
@@ -51,79 +73,60 @@ function lateralWave(phase: number) {
   const level = 0.899 + weight * (0.042 * extension ** 2 - 0.026)
   return {
     pivot: new V(hip, level, weight * depth),
-    pelvis: roll(0, link), // sacrum and first link have one continuous tangent
-    frame: (i: number) => roll((i - 1) * link, link),
-    neck: roll(spineLength, neckLength),
+    pelvis: frame(0), frame, neck: frame(17),
   }
+}
+
+// A travelling cosine in pitch gives a travelling sine in local bend.
+// Use a positive envelope so the ribs bend less without changing timing.
+const joints = Array.from({ length: 17 }, (_, i) => {
+  const u = (i + 0.5) / 17
+  return { u, mobility: 1 + 0.63 * Math.cos(tau * u) }
+})
+function bendPerSwing(lag: number) {
+  // Symmetry cancels the odd component about the middle. Scale the even
+  // component so the head receives the same swing as the pelvis.
+  const projection = joints.reduce((sum, { u, mobility }) =>
+    sum + mobility * Math.cos(lag * (u - 0.5)), 0)
+  return 2 * Math.sin(lag / 2) / projection
+}
+
+function travellingPitch(phase: number, lag: number, swing: number, bias: number, curve: number) {
+  const amplitude = swing * bendPerSwing(lag)
+  const angles = [bias + swing * Math.cos(phase)]
+  for (const { u, mobility } of joints) {
+    // Bias flexion toward the lower back and leave the neck near neutral.
+    const mean = curve * (1 + Math.cos(Math.PI * u)) / joints.length
+    const bend = amplitude * Math.sin(phase - lag * u)
+    angles.push(angles.at(-1)! + mobility * (mean + bend))
+  }
+  return (i: number) => rot(X, angles[i]!)
 }
 
 // In-place Rau. Keep the two forefeet fixed throughout. The stepping entry
 // in Jane's lesson at 7:12 adds travel that isn't part of this exercise.
-// One pelvic wave travels upward. Delay its arrival and progressively
-// attenuate the sharper part of the scoop as it reaches the ribs and head.
-// Each station gives its mean pitch (°), swing (°) and phase offset (nominal seconds in a four-second cycle).
-const rauStations = [
-  [28.7486, 43.5, 2.24],
-  [38.9468, 52.3572, 2.4944],
-  [43.6161, 52.6041, 2.6842],
-  [44.3938, 56.5853, 2.9322],
-] as const
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function stationaryRau(t: number, size: number) {
   // Hip midpoint in metres. Use a shared clock for the reach, knee bend and pelvic pitch.
   const phase = tau * t
   const stride = size ** 0.7
-  // One clockwise orbit in side view. Travel across the top, then
-  // round the front into the low return under the advancing chest.
+  // The comparison doubles vertical frequency. Both paths round down
+  // at the front. Only the oval returns low all the way to the rear.
   const orbit = phase + 0.14 * Math.sin(phase)
   const forward = stride * (0.008 + 0.13 * Math.sin(orbit))
-  const height = 0.773 + 0.077 * Math.cos(orbit)
+  const height = 0.773 + 0.077 * (settings.eight ? Math.sin(2 * orbit) : Math.cos(orbit))
   const hips = new V(0, 0.855 + stride * (height - 0.855), forward)
-  const angles = rauStations.map(([bias, swing, delay], i) => {
-    const a = orbit - tau * delay / period
-    const scoop = 0.016934 * Math.cos(2 * a) - 0.142693 * Math.sin(2 * a)
-      + 0.016933 * Math.cos(3 * a) + 0.076905 * Math.sin(3 * a)
-    return bias + swing * (Math.cos(a) + Math.exp(-0.58998 * i) * scoop)
-  })
-  const pitch = (deg: number) => rot(X, deg * size * Math.PI / 180)
-  const rotation = pitch(angles[0]!)
+  const degree = size * Math.PI / 180
+  const frame = travellingPitch(phase - tau * 2.24 / period, tau * 0.75 / period, 53 * degree, 30 * degree, 13 * degree)
+  const pelvis = frame(0)
   return {
-    pivot: hips.sub(hipCentre.clone().applyQuaternion(rotation)),
-    pelvis: rotation,
-    forward,
-    frame: (i: number) => {
-      // Spread each region’s pitch over the same links as Body roll.
-      const u = i <= 5 ? (i - 0.45) / 4.55 : i <= 13 ? 1 + (i - 5) / 8 : 2 + (i - 13) / 4
-      const j = Math.floor(u)
-      return pitch(angles[j]! + (angles[j + 1]! - angles[j]!) * (u - j))
-    },
-    neck: pitch(angles[3]!),
+    pivot: hips.sub(hipCentre.clone().applyQuaternion(pelvis)),
+    pelvis, forward, frame, neck: frame(17),
   }
 }
 
-// Approximate the regions of the displayed spine with frames 0–5
-// (lumbar), 5–13 (thoracic) and 13–17 (neck and head). Let the rib
-// cage move more as a unit and keep the first lumbar joint quiet.
 export function rollPeak(i: number) {
-  const lumbar = Math.max(0, Math.min(1, (i - 0.45) / 4.55))
-  const thoracic = Math.max(0, Math.min(1, (i - 5) / 8))
-  const neck = Math.max(0, (i - 13) / 4)
-  const u = 0.39 * lumbar + 0.26 * thoracic + 0.35 * neck
-  return 0.25 + settings.delay * (1 - u)
-}
-
-// Evaluate one cycle of the fitted full-depth roll. Each joint has its
-// own four harmonics, so both pitch and speed match at the loop boundary.
-function deepPitch(phase: number) {
-  const profiles = deepRoll[Math.round(settings.delay * 10)]!
-  const cos = [1, 2, 3, 4].map(n => Math.cos(n * phase))
-  const sin = [1, 2, 3, 4].map(n => Math.sin(n * phase))
-  return (i: number) => {
-    const row = profiles[i]!
-    let degrees = row[8]!
-    for (let j = 0; j < 4; j++) degrees += row[j]! * cos[j]! + row[j + 4]! * sin[j]!
-    return (degrees - 90) * Math.PI / 180
-  }
+  return 0.25 + settings.delay * (1 - i / 17)
 }
 
 // Even with simultaneous spine tilts, leave time for the weight transfer.
@@ -138,25 +141,21 @@ export function hipPeak() {
 function bodyRoll(phase: number, size: number) {
   const lag = tau * settings.delay / period
   const stride = Math.sqrt(size)
-  const advance = Math.cos(phase - tau * hipPeak() / period)
+  const orbit = phase - tau * hipPeak() / period
+  const advance = Math.cos(orbit)
   const forward = 0.155 * stride * advance
-  const lowPoint = Math.max(3.2, hipPeak() + 0.6)
-  // Short delays put the deepest fold earlier. Straighten the legs
-  // sooner to leave space between the abdomen and the thighs.
-  const compression = (1 + Math.cos(phase - tau * lowPoint / period)) / 2
-  const sink = 0.146 * stride * compression ** (1 + 1.5 * Math.max(0, 1 - settings.delay / 0.6))
+  // At the front, both paths descend. One or two vertical cycles
+  // per horizontal cycle give the oval and the crossing respectively.
+  const depth = (1 + Math.sin((settings.eight ? 2 : 1) * orbit)) / 2
+  const sink = 0.146 * stride * depth
   // Make space for the descending trunk by sitting back into the hinge.
   // Keep the pelvis travelling as the spine unrolls over the front leg.
   const hinge = (1 - advance) / 2
   const hips = new V(0, 0.864 - sink, forward - 0.036 * size ** 2 * hinge)
-  // Phase separation times swing bounds the pitch change along the
-  // chain. Cap it so a deeper hip hinge cannot overextend the chest.
-  // Above 45°, crossfade the two complete cycles. The shallow wave
-  // retains its own scale while the hip excursion follows the slider.
-  const blend = Math.max(0, (settings.bend - 45) / 45)
-  const deep = blend ? deepPitch(phase) : null
-  const amplitude = 0.99 * (size * 45 / Math.max(45, settings.bend)) ** 0.7
-  const swing = Math.min(amplitude, 1.17 / Math.max(1, lag))
+  // Limit total local bend amplitude. At zero lag the chain hinges
+  // as a unit and the bound has no effect.
+  const amplitude = 0.99 * size ** 0.7
+  const swing = Math.min(amplitude, 1.14 / Math.max(1, joints.length * bendPerSwing(lag)))
   const spread = lag * swing
   // Recover the remaining depth at the hips. This common rotation
   // vanishes with zero velocity and acceleration at both wave peaks.
@@ -164,15 +163,8 @@ function bodyRoll(phase: number, size: number) {
   const edge = Math.cos(lag / 2)
   const recovery = Math.max(0, (edge - Math.cos(x)) / (1 + edge))
   const lift = (amplitude - swing) * 1.36 * recovery ** 2.1
-  const frame = (i: number) => {
-    // Bias the excursion toward flexion. At full spread the lower
-    // back moves about +33°/−18° and the chest about +21°/−13°.
-    const curve = 0.115 * Math.min(i - 5, 0) / 5 + 0.06 * Math.max(0, Math.min(1, (i - 5) / 8))
-    const wave = phase - tau * rollPeak(i) / period
-    const shallow = curve * spread - lift + swing * (Math.cos(wave) - 1)
-    const pitch = deep ? shallow + blend * (deep(i) - shallow) : shallow
-    return rot(X, 1.72 * size + pitch)
-  }
+  const frame = travellingPitch(phase - tau * rollPeak(0) / period, -lag, swing,
+    1.72 * size - swing - lift - 0.11 * spread, 0.16 * spread)
   const pelvis = frame(0)
   return {
     pivot: hips.sub(hipCentre.clone().applyQuaternion(pelvis)),
@@ -223,7 +215,7 @@ function waveScale(): number {
 const plans = new Map<string, (t: number) => Transfer>()
 export function pose(t: number) {
   const size = settings.figure >= 4 ? waveScale() : 1
-  const key = [settings.figure, settings.reverse, settings.amplitude, settings.shift,
+  const key = [settings.figure, settings.eight, settings.reverse, settings.amplitude, settings.shift,
     settings.bend, settings.delay, settings.reach].join('/')
   let plan = plans.get(key)
   if (!plan) {

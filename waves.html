@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hip paths · Physics of Zouk</title>
+  <style>
+    body { margin: auto; max-width: 900px; padding: 16px; background: #0c1425; color: #eaf3ff; font: 15px/1.5 "Manrope Variable", sans-serif; font-variant-numeric: tabular-nums }
+    main { max-width: min(100%, 112vh); margin: auto }
+    header, footer, label, nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+    header, footer { justify-content: space-between }
+    h1 { font: 32px Georgia; margin: 0 }
+    h2 { font-size: 15px; font-weight: 600; margin: 10px 0 0 }
+    a { color: #9cdeff }
+    p, footer { color: #b7c8e3; margin: 12px 0 }
+    section { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px }
+    article { text-align: center; background: #111f37; border-radius: 14px; min-width: 0 }
+    canvas { width: 100%; display: block; aspect-ratio: 1 }
+    svg { display: block; width: 62%; margin: -2% auto 2% }
+    path { fill: none; stroke: #dea655; stroke-width: 2 }
+    circle { fill: #fff3af; stroke: #102037; stroke-width: 1.5 }
+    button, select { font: inherit; padding: 6px 12px; color: inherit; border-radius: 10px; background: #203352; border: 1px solid #405779; cursor: pointer }
+    button[aria-pressed=true] { color: #0c1425; background: #99e4ed }
+    input { accent-color: #99e4ed; min-width: 0; cursor: pointer }
+    #time { flex: 1; width: 50px }
+    #toggle { width: 76px }
+    #clock { width: 50px }
+    @media(max-width: 550px) { body { padding: 12px; font-size: 13px } nav { gap: 6px } svg { width: 90% } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Hip paths</h1>
+    <nav aria-label="Figure"><button id="rau">Rau</button><button id="roll">Body roll</button></nav>
+    <label>Max bend <input id="bend" type="range" min="5" max="90" value="90"><output id="angle"></output></label>
+  </header>
+  <p>Same spine wave and forward travel. Watch the knees as the hips rise once on the oval and twice on the eight.</p>
+  <section>
+    <article><h2>Oval</h2><canvas></canvas><svg viewBox="-110 -58 220 116"><path/><circle r="5"/></svg></article>
+    <article><h2>Horizontal eight</h2><canvas></canvas><svg viewBox="-110 -58 220 116"><path/><circle r="5"/></svg></article>
+  </section>
+  <nav aria-label="Playback">
+    <button id="toggle"></button>
+    <input id="time" type="range" min="0" max="4" step="0.01" value="0" aria-label="Seconds">
+    <output id="clock"></output>
+    <select aria-label="Speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+  </nav>
+  <p>Side view · Forward is right. The gold traces follow the midpoint between the hip joints at the same scale.</p>
+  <footer><a href="./">Physics of Zouk</a><a href="./wave-poses.jpg">Before and after</a><a href="./wave-timing.png">Bend timing</a></footer>
+</main>
+<script type="module" src="./src/compare.ts"></script>
+</body>
+</html>

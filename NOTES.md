@@ -2,6 +2,132 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## Constant timing per joint · 24 December 2026
+
+[Compare the two paths](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html) · [Matched poses](public/wave-poses.jpg) · [Measured phase](public/wave-timing.png)
+
+I sampled 400 poses per loop at 4904821 and again after the change with `node studies/sample-modes.mjs`. Of 556 settings, 48 were turns, 26 had zero delay and 482 had a travelling wave. For each of 17 adjacent frame pairs I projected the signed relative angle onto sine and cosine at one cycle per four seconds. I unwrapped the phase differences and measured the largest time deviation from the line joining the first and last moving joints. Snake and Tree keep the sacrum tangent to link 1.
+
+| Figure | Earlier maximum deviation | Revised |
+| --- | ---: | ---: |
+| Snake 15 cm | 59 ms | < 0.01 ms |
+| Tree 15 cm | 89 ms | < 0.01 ms |
+| Rau 90° | 301 ms | < 0.01 ms |
+| Body roll 45° | 128 ms | < 0.01 ms |
+| Body roll 90° | 315 ms | < 0.01 ms |
+
+The revised bound holds across the 482 travelling cases to numerical precision by construction. It describes phase per rig joint. Physical spacing varies and absolute landmark trajectories depend on the whole chain. The comparisons below this section describe earlier versions.
+
+The lateral figures integrate a sine in local curvature then rotate the chain to meet the head and sacrum targets. In the forward waves, local amplitude follows 1 + 0.63 cos(2πu). This keeps the rib region quieter while phase advances uniformly. At the ends, the summed angular increments match two cosines with equal swing. Rau delays head pitch by 0.75 s. Body roll leads with the head by the selected delay. A shared hip hinge supplies extra depth.
+
+**Hip path experiment.** Both front arcs descend in Side view, facing right. The eight doubles vertical frequency with the same commanded vertical range. The standing leg can limit actual height. At 90° and 1.4 s delay, the smallest angle between the front thigh (hip socket to knee) and lower trunk (hip midpoint to spine point 6) was 48° on the oval and 65° on the eight in Rau, 69° and 46° respectively in Body roll. The eight adds a second knee bend during the return. The oval keeps one continuous low sweep. These are geometric comparisons on the rig. The video estimates linked below do not settle which path a particular instructor uses.
+
+## Spinal modes · 24 December 2026
+
+[Six original C/S maps](studies/six-modes.png) · [One-plane examples](studies/spinal-waves.html) · [Pattern overview](studies/spinal-waves.png)
+
+The six maps show the original two-shape approximation. The following comparison uses the [simulation at 4904821](https://github.com/stared/advent-of-slop-17-sport-simulation/blob/4904821/src/model.ts). All numbers describe prescribed motion. No dancer recordings enter these estimates.
+
+### Travelling curvature from first principles
+
+[Timing by level](studies/phase-map.png) · [Calculations](studies/travel.py). Run `node studies/sample-modes.mjs | uv run --with numpy python studies/travel.py`.
+
+Use arc length s from 0 to 1 and cycle time u from 0 to 1. Start with signed curvature B cos(2π(u − qs)). Positive q sends the crest upward. Integrating curvature gives orientation. Integrating the unit tangent gives position while preserving length. The lower tangent is fixed in the analytical examples. The measurement of local rotation is independent of overall tilt in the plane.
+
+**Geometry.** The top tangent oscillates with amplitude B sin(πq)/(πq). With one whole wave on the spine it stays parallel to the base throughout. The end still moves. At B = 45° and q = 1, the transverse excursion spans 24.8% of chain length. At B = 90° and q = ¼, the third harmonic in transverse displacement reaches 4.34% of the fundamental amplitude even though the input curvature contains only the fundamental. These are geometric examples, with 272 intervals and 400 times per cycle. B is integrated curvature amplitude, independent of the app’s Max bend setting.
+
+**Direction.** Adding harmonics of the same travelling coordinate, F(u − qs), preserves the common velocity of every crest. Adding a different spatial frequency at the same temporal frequency is a different mechanism. For the complex spatial amplitude exp(ix) + a exp(2ix), the phase derivative has numerator 1 + 3a cos(x) + 2a². For positive a it can turn negative only for ½ < a < 1. At a = 0.6 this occurs over about 9.6% of a wavelength. A positive amplitude envelope alone cannot cause a reversal of the underlying local phase.
+
+**Model comparison.** Remove each rotation’s mean. Project the fundamental onto 257 prescribed waves with signed phase spans from −1 to +1 in 1/128-cycle increments. Optimize only constant gain and time origin at each span. Scores give percentages of total varying local rotation captured. The following defaults use 1.4 s where delay is adjustable.
+
+| Figure | All 17, equal index | Inner 15 | Length-weighted estimate |
+| --- | ---: | ---: | ---: |
+| Snake | 87.46 | 99.06 | 98.95 |
+| Tree | 88.98 | 99.51 | 99.48 |
+| Rau 90° | 79.57 | 78.78 | 79.77 |
+| Body roll 45° | 82.55 | 81.58 | 82.38 |
+| Body roll 90° | 79.16 | 78.71 | 78.97 |
+| Roasted 36° | 88.15 | 92.26 | 82.94 |
+
+The physical-length estimate places orientations at span centres, omits the unknown basal interval and divides angle by distance. The rig uses 16 spans of 3.71 cm followed by 10.15 cm. The final span includes the head. This convention tests sensitivity to endpoint geometry. It cannot convert the rig into measured anatomy. Roasted’s best full-index wave improves on synchronous bending by just 0.30 percentage points. Tilt has negligible time-varying lateral bend.
+
+**Where timing changes.** At the stated settings the two largest adjacent timing changes account for 17% of absolute phase travel in Snake, 19% in Tree, 19% in Body roll at 45°, 34% at 90° and 100% in Rau. At 90° Body roll, phase steps across the two regional boundaries run opposite to the overall direction by 26 and 32 ms. These are measured fundamental phase differences. The [deep fit](scripts/fit-body-roll.py) includes additional temporal harmonics, so peak order must be examined separately. The plot uses a straight reference with the same endpoint delay, separate from the fitted phase spans in the table.
+
+**Alternative mechanism.** Give the same travelling bend a smooth amplitude profile 1 + h cos(2πs), which lets the middle bend less. Compare uniform phase speed with phase proportional to accumulated amplitude. Sweep h = 0 to 0.75 by 0.15. At h = 0.45 the uniform-speed version captures 89.58% in Rau even though its measured delay occurs in only two jumps. For Body roll, transferring the 45° phase span to 13 other depths at fixed delay gives 92.43% on average versus 82.44% without the envelope. These are descriptive comparisons against the authored rig. They establish neither an anatomical stiffness profile nor which higher modes a dancer needs.
+
+Human [undulatory swimming research](https://www.mdpi.com/1660-4601/19/7/3998) measures projected relative angles at several trunk levels. [Undulatory locomotion research](https://pmc.ncbi.nlm.nih.gov/articles/PMC3690875/) discusses how motion of the reference frame affects observed phase. These sources motivate the measurement choices. The values above come from calculations and the simulator.
+
+### Fixed harmonics and the source of apparent detail
+
+[Fixed-mode analysis](studies/harmonics.py) uses the same 556 cycles. Run `node studies/sample-modes.mjs | uv run --with numpy --with scipy python studies/harmonics.py`. Each joint's mean is removed before projecting along the 17 samples onto a discrete cosine basis, cos(kπ(j + ½)/17), and separately onto temporal sine and cosine pairs over one cycle. The spine is an open chain. A spatial cosine series avoids joining its two ends. Equal index spacing is a rig convention, not anatomical distance. Mode 0 is uniform bending, mode 1 has one sign change. The cutoff at k=4 is a diagnostic choice. None of these shapes is established as a mechanical eigenmode.
+
+| Figure | Spatial k ≥ 4 | Temporal harmonics ≥ 2 |
+| --- | ---: | ---: |
+| Snake | 10.15% | 0.06% |
+| Tree | 8.99% | 0.07% |
+| Rau 90° | 6.40% | 2.17% |
+| Body roll 45° | 7.76% | 0.00% |
+| Body roll 90° | 2.62% | 6.66% |
+| Roasted 36° | 7.25% | 0.23% |
+
+Percentages use total time-centred squared local rotation. The columns overlap. Tilt's sideways bend is nearly constant.
+
+**Rau.** The four pitch stations at indices 0, 5, 13 and 17 in [stationaryRau](src/model.ts) create three groups of 5, 8 and 4 local bends. Within each group, every angle change is a fixed multiple of the same waveform. The first joint has reduced amplitude. The 16 neighbouring phase differences at the fundamental are zero except at the two boundaries, which carry 488 and 113 ms. This accounts for the uneven regional timing below. Those boundaries also carry 84.6% of the sum of squared differences between neighbouring local bends across the cycle.
+
+**Controls.** A synthetic bend containing only modes 0 and 1 gained 4.76% of its reconstructed variance in modes 2 and higher when its integrated pitch was sampled at four stations and linearly interpolated. Keeping the same four Rau pitch histories and using a natural cubic spline on joint index reduced k ≥ 4 from 6.40% to 0.021%, yet reversed some upper phase steps by up to 31 ms. Smoothness alone fails to select the intended propagation. Both controls are offline comparisons.
+
+**Other sources.** Removing the first and last samples and recomputing the cosine basis brings k ≥ 4 to 0.27% in Snake and 0.29% in Tree. The first link shares the pelvic tangent and the last spans a different length. This sensitivity check also changes the sampled interval. At 90° Body roll, the fitted temporal harmonics and the spatial distribution change independently. A repeatable component may come from the fitting procedure. Identify its effect on timing and articulation before deciding to keep it.
+
+### What two shapes explain
+
+Each row measures the percentage of variation in time-centred local rotations. C/S uses a uniform bend and a cosine with opposite signs at the two ends. Per-cycle principal components give the strongest possible linear approximation for that particular cycle. The last column learns two shapes from all active cycles of that figure at other amplitudes, leaving out every delay at the stated amplitude.
+
+| Figure and setting | C/S | Best one | Best two | Two learned at other amplitudes |
+| --- | ---: | ---: | ---: | ---: |
+| Snake · 15 cm | 81.93 | 58.71 | 99.97 | 99.96 |
+| Tree · 15 cm | 82.80 | 52.93 | 99.96 | 99.95 |
+| Rau · 90° | 85.00 | 80.57 | 99.88 | 99.88 |
+| Body roll · 45° | 86.35 | 63.86 | 100.00 | 97.61 |
+| Body roll · 90° | 88.71 | 59.74 | 95.99 | 93.24 |
+| Roasted · 36° | 92.10 | 99.48 | 99.93 | — |
+
+The default delay is 1.4 seconds where applicable. Tilt's sideways bend changes by only 0.0013° RMS per joint at 36°. Its average shape carries the signal. Normalizing this tiny variation would inflate the importance of a negligible component. For turns the measurement covers the local sideways component only.
+
+### What survives a change of basis
+
+- **Snake and Tree** share almost the same two-dimensional space. Training on Snake alone and projecting Tree captures 99.98% on average. The reverse gives 99.99%. Their order differs. The first pair missed substantial fundamental motion, especially near the ends.
+- **Rau and Body roll** share some structure. Training on Rau captures 94.98% of Body roll on average, while training on Body roll captures 97.47% of Rau. The best fixed pair across held-out bend levels for both weights the middle region at 0.4 and the upper at 0.8 relative to the lower. It captures 96.95% and 95.93% respectively. These weights describe the rig's distribution of local angles.
+- **Roasted** is close to a single oscillating shape at its default inclination. Across inclinations the best fixed pair splits after link 11, exactly where the model stops increasing inclination up the trunk. This result reflects construction of the rig.
+- **Rau** rescales the same underlying rotation profiles at every bend. Its stable percentages across amplitudes follow directly from the formula. Its three regions interpolate four prescribed pitches, so three spatial components suffice to numerical precision.
+
+### Direction and residuals
+
+At the four-second fundamental, sum the signed local rotations over links 1–5, 6–13 and 14–17. Take the phase of each regional signal relative to the lower region and report the shortest signed time difference. A negative lag leads the lower region. These are phase differences of local bend, distinct from peaks of displacement or the delay slider.
+
+| Figure | Middle vs lower | Upper vs lower |
+| --- | ---: | ---: |
+| Snake | −0.71 s | −1.45 s |
+| Tree | +0.68 s | +1.37 s |
+| Rau | +0.49 s | +0.60 s |
+| Body roll 45° | −0.46 s | −0.88 s |
+| Body roll 90° | −0.54 s | −0.88 s |
+
+Independently shifting each joint in time preserved median two-mode fits above 99.9% in 100 scrambled cycles each of Snake and Tree. Any mixture of pure sinusoids at one frequency lies in at most two spatial dimensions. This makes phase order a separate question. Dropping the outermost joints preserved the direction in all four waves. The previous inference that a smaller S share alone means less articulation was too strong.
+
+At 90° Body roll, the best two shapes leave 4.01% of the variation. The residual has cosine similarity 0.999 with the 85° residual and 0.96 at either neighbouring delay. Its second and third harmonics account for about 90% of residual power. The [deep fit](scripts/fit-body-roll.py) introduces higher harmonics above 45°. With the base orientation fixed, summing the errors along the chain gives a peak inclination error of 6.38° near link 14 at 1.11 s. Four modes reduce the peak to 1.06°. For the same two-mode reconstruction the peaks are 0.24° in Snake, 0.28° in Tree and 1.91° in Rau. Even small residuals contain repeatable structure. Whether that detail is desirable requires a visual or movement reference.
+
+### Reproduction
+
+Run from the repository root with Node's TypeScript support and Python with NumPy. The scripts report measurements without pass/fail criteria.
+
+```sh
+node studies/sample-modes.mjs | uv run --with numpy==2.5.5 python studies/modes.py
+```
+
+[Sampling grid](studies/sample-modes.mjs) · [Analysis](studies/modes.py). The grid covers 556 full cycles of 400 frames each. Relative rotations come from adjacent frames along the spine, including the terminal neck rotation. Use local X for forward waves and Z for side waves and turns. Remove each joint's cycle mean, retain equal joint weights, and normalize each active cycle to unit total variance for comparisons across settings. The 0.01° RMS cutoff leaves 506 cycles for normalized comparisons. The rest are Tilt and zero-delay cases with negligible changes.
+
+The 140 distinct fixed two-dimensional subspaces include trigonometric pairs at different wavelengths, constant plus linear, powers, smooth transitions, discrete splits, paired Gaussian profiles and regionally weighted pairs. Orthogonalize each pair and deduplicate by projection matrix. Evaluate squared projection lengths through the covariance matrix. Within each training fold, select the fixed pair with the highest mean explained variance, and separately learn principal components. Hold out entire amplitudes or entire delays. No random frame splits. Subsampling at 50, 100, 200 and 400 frames per cycle gave the same two-mode residual percentages to four decimal places in the four reported wave cases.
+
 ## Rau · clockwise in Side view
 
 With the dancer facing right, follow the midpoint of the hips across the top, down at the front, back underneath and up at the rear. [8e24696](https://github.com/stared/advent-of-slop-17-sport-simulation/commit/8e24696) made the forward reach and descent coincide over too much of the cycle. Its diagonal trail is on the left in the [comparison](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html). The revised horizontal and vertical motions are a quarter turn apart. Pelvic pitch and the wave up the spine share the same changing pace.

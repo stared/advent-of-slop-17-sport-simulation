@@ -2,7 +2,7 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
-import { measure, period, pose, settings, ribFraction, hipPeak, rollPeak, sideDelay } from './model'
+import { measure, period, pose, settings, ribPeak, hipPeak, rollPeak, sideDelay } from './model'
 import { ease, tangentSeconds, transition } from './transition'
 import { camera, draw, layers, trace, prepare } from './render'
 
@@ -106,7 +106,8 @@ $('#app').innerHTML = `
 <p><a href="https://youtu.be/ITRCYkFMqfk">Evelyn &amp; Xandy</a> and Pati &amp; Luke’s <a href="https://youtu.be/TkGseQXCOOw">Organic Flow</a> and <a href="https://youtu.be/LyWCDFwKzdU">Breathe Me</a> inspired the full-body movement. The name “Tree” comes from Pati &amp; Luke.</p>
 <p>See <a href="https://youtu.be/woqKd7WHojg?t=104">Julinha on gaze</a>, <a href="https://youtu.be/4oKlVyjJjAM?t=43">Mayara Gazzi’s Tilt drill</a>, <a href="https://youtu.be/NX30io-5lx8?t=60">Helen Avelar’s solo turn</a> and <a href="https://youtu.be/pENXh2wFeGk">Salka and Phillip’s partnered turn</a>. The dancer is adapted from <a href="https://github.com/makehumancommunity/mpfb2">MakeHuman</a> geometry.</p>
 <p>Compare <a href="https://youtu.be/LDC2pP3eJts?t=440">Jane’s stationary exercise</a> and <a href="https://youtu.be/I8mTEbtQFps?t=177">Zouk Life Iceland’s solo Rau</a> with <a href="https://youtu.be/WsOm8szGPEU?t=3">Elástico with travelling steps</a>. Watch the feet to separate the step from the wave.</p>
-<p><a href="./scoop-review.html" target="_blank" rel="noopener">Follow the Rau scoop and compare both directions of Roasted and Tilt</a> at matching phases.</p>
+<p><a href="./waves.html" target="_blank" rel="noopener">Compare the oval and figure eight in Rau and Body roll</a> at the same time and bend.</p>
+<p>Earlier study · <a href="./scoop-review.html" target="_blank" rel="noopener">Follow the Rau scoop and compare both directions of Roasted and Tilt</a> at matching phases.</p>
 <p>Earlier studies · <a href="./movement-review.html" target="_blank" rel="noopener">Compare all eight movements before and after the support changes</a> at matching phases and camera angles.</p>
 <p>The earlier <a href="./visual-study.pdf#page=7" target="_blank" rel="noopener">Rau hip paths</a> compare two video estimates with the simulation. The exact shape varies with the dancer, stance and viewing angle. <a href="./rau-trails.png" target="_blank" rel="noopener">Compare the three trails</a> or <a href="./rau-comparison.mp4" target="_blank" rel="noopener">watch Rau before and after at 90°</a>. Follow the <a href="./visual-study.pdf#page=10" target="_blank" rel="noopener">Body roll sequence</a> from the chest to the hips. Compare the <a href="./visual-study.pdf#page=11" target="_blank" rel="noopener">lower back and chest</a> in profile. <a href="./body-roll-comparison.mp4" target="_blank" rel="noopener">Watch both 90° rolls side by side</a>.</p>
 </dialog>`
@@ -174,7 +175,7 @@ function phaseStops() {
   const stops = ['Head', 'Ribs', 'Sacrum'].map((name, point) => ({
     name,
     point,
-    seconds: period / 4 + sideDelay([1, ribFraction, 0][point]!),
+    seconds: point === 1 ? ribPeak() : period / 4 + sideDelay(point === 0 ? 1 : 0),
     cue: '',
   }))
   return settings.figure === 2 ? stops : stops.reverse()
@@ -364,7 +365,7 @@ for (const id of parameters) {
     if (change && !manualView) Object.assign(camera, change.to)
     change = undefined
     updateSlider(id)
-    if (id === 'delay') updateStops()
+    if (id === 'delay' || id === 'shift') updateStops()
     if (id === 'amplitude') highlightStop(-1)
     refresh()
   }
