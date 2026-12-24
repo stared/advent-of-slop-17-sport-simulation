@@ -63,3 +63,5 @@ organization. They submit the address of the page and of the repository on the d
 ## Movement review
 
 After every change, always watch the full movement cycle at default, intermediate and extreme settings, assess whether the whole-body movement is correct and natural, and show labeled before-and-after screenshots from matching angles and phases to make the changes clear.
+
+Start every movement analysis before editing by projecting the existing motion onto basic sine and cosine modes, separating root travel, pelvic rotation and local spinal bends, then repeat after changes and check how they combine in the whole-body trajectories.

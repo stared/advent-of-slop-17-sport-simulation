@@ -8,6 +8,14 @@
 
 In the new comparison the hips travel forward low, rise at the front and return high. Only the vertical component of the prescribed hip oval changes sign around its centre. Forward travel, pelvic pitch and the ascending spine wave keep their timing. The legs and support respond to the new height. Over 400 samples of the 90° loop, both hip midpoints reached the front at 0.91 s. The centred vertical velocities there were −11.79 cm/s clockwise and +11.80 cm/s counterclockwise. This is a direction experiment. The main Rau still uses the clockwise oval.
 
+### Which mode changes?
+
+Run `node studies/rau-directions.mjs` for the [projection calculations](studies/rau-directions.mjs). I compared all three paths over 14 bend settings, 400 frames each. For each of 17 signed local bends, subtract its mean and take the dot products with sine and cosine at one cycle per loop. Scan 257 signed spatial spans between −1 and +1 cycles per chain, fitting a common gain and time origin.
+
+- **Local bends.** Every scan peaks at +3/16 of a cycle along the chain, an ascending wave. A constant-amplitude wave explains 83.44% of the varying angle energy. Adding the rig’s prescribed 1 + 0.63 cos(2πs) amplitude envelope explains 100% by construction. The head pitch lags pelvic pitch by 0.75 s. These results verify the implementation only.
+- **Root translation.** In Side view with forward to the right, height leads forward displacement by about 90° for clockwise and lags by about 90° for counterclockwise. Both are dominated by the first temporal harmonic (over 99% of height variance). The eight puts 96.1–96.3% into the second harmonic. Pelvic pitch lags forward displacement by 111.6° throughout.
+- **Coupling.** At 90° the fundamental of hip height leads hip-relative sternum height by 48° clockwise and lags it by 132° counterclockwise. Their sum gives world sternum amplitudes of 32.9 and 23.3 cm respectively. Full vertical ranges including harmonics are 64.7 and 48.4 cm at the sternum, 82.5 and 71.3 cm at the head. Forward peaks remain at 0.91, 1.76 and 2.18 s for hips, sternum and head. At 45° the sternum ranges are 27.4 and 17.8 cm. The turned oval isolates one phase relation while holding spinal timing fixed. A dancer could also retime pelvic pitch or change the amplitude envelope.
+
 ## Constant timing per joint · 24 December 2026
 
 [Compare the two paths](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html) · [Matched poses](public/wave-poses.jpg) · [Measured phase](public/wave-timing.png)
