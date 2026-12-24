@@ -2,6 +2,12 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## Rau · counterclockwise comparison · 24 December 2026
+
+[Matched poses](public/rau-directions.jpg) · [Synchronized playback](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html)
+
+In the new comparison the hips travel forward low, rise at the front and return high. Only the vertical component of the prescribed hip oval changes sign around its centre. Forward travel, pelvic pitch and the ascending spine wave keep their timing. The legs and support respond to the new height. Over 400 samples of the 90° loop, both hip midpoints reached the front at 0.91 s. The centred vertical velocities there were −11.79 cm/s clockwise and +11.80 cm/s counterclockwise. This is a direction experiment. The main Rau still uses the clockwise oval.
+
 ## Constant timing per joint · 24 December 2026
 
 [Compare the two paths](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html) · [Matched poses](public/wave-poses.jpg) · [Measured phase](public/wave-timing.png)

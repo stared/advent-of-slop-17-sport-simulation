@@ -1,7 +1,7 @@
 import '@fontsource-variable/manrope'
 import { Vector3 } from 'three'
 import { makeDancer } from './dancer'
-import { period, pose, settings } from './model'
+import { period, pose, settings, type HipPath } from './model'
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const bend = $<HTMLInputElement>('#bend')
@@ -12,17 +12,20 @@ const right = new Vector3(0, 0, 1)
 const up = new Vector3(0, 1, 0)
 const centre = new Vector3(0, 0.92, 0.14)
 const layers = { Body: true, Spine: true, Axis: false, Trails: false, 'Pelvic tilt': false }
-const panels = Array.from(document.querySelectorAll('article'), (article, i) => ({
-  eight: i === 1,
-  canvas: article.querySelector('canvas')!,
-  path: article.querySelector('path')!,
-  dot: article.querySelector('circle')!,
-}))
+const panels = (['clockwise', 'counterclockwise', 'eight'] as const satisfies readonly HipPath[]).map(hipPath => {
+  const article = $('#' + hipPath)
+  return {
+    hipPath, article,
+    canvas: article.querySelector('canvas')!,
+    path: article.querySelector('path')!,
+    dot: article.querySelector('circle')!,
+  }
+})
 let seconds = 0
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
 let dirty = true
 
-// Both panels use the same metre-to-pixel scale and origin.
+// All panels use the same metre-to-pixel scale and origin.
 const xy = (hips: Vector3) => [hips.z * 540, (0.8 - hips.y) * 540] as const
 function update(figure: number) {
   settings.figure = figure
@@ -30,8 +33,13 @@ function update(figure: number) {
   $('#angle').textContent = bend.value + '°'
   $('#rau').setAttribute('aria-pressed', String(figure === 4))
   $('#roll').setAttribute('aria-pressed', String(figure === 5))
+  $('#cue').textContent = figure === 4
+    ? 'At the front, the clockwise hips descend and the counterclockwise hips rise. The spine wave stays the same.'
+    : 'Watch the knees as the hips rise once on the oval and twice on the eight.'
   for (const panel of panels) {
-    settings.eight = panel.eight
+    panel.article.hidden = figure !== 4 && panel.hipPath === 'counterclockwise'
+    if (panel.article.hidden) continue
+    settings.hipPath = panel.hipPath
     const points = Array.from({ length: 160 }, (_, i) => xy(pose(i / 160).hips))
     panel.path.setAttribute('d', 'M' + points.join('L') + 'Z')
   }
@@ -62,8 +70,9 @@ async function start() {
     if (dirty || playing) {
       time.value = String(seconds)
       $('#clock').textContent = seconds.toFixed(2) + ' s'
-      panels.forEach(({ canvas, dot, eight }, i) => {
-        settings.eight = eight
+      panels.forEach(({ canvas, dot, article, hipPath }, i) => {
+        if (article.hidden) return
+        settings.hipPath = hipPath
         const p = pose(seconds / period)
         const [x, y] = xy(p.hips)
         dot.setAttribute('cx', String(x))

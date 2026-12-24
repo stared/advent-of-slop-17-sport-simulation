@@ -7,7 +7,8 @@ const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
   Z = new V(0, 0, 1)
 const rot = (axis: V, a: number) => new Quaternion().setFromAxisAngle(axis, a)
-export const settings = { figure: 0, eight: false, reverse: false, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, bend: 90 }
+export type HipPath = 'clockwise' | 'counterclockwise' | 'eight'
+export const settings = { figure: 0, hipPath: 'clockwise' as HipPath, reverse: false, amplitude: 36, reach: 0.83, shift: 0.15, delay: 1.4, bend: 90 }
 export const period = 4
 export const trailSpan = 3 / 4 // leave the next quarter of the cycle clear
 export const trailFade = 1.5
@@ -110,11 +111,14 @@ function stationaryRau(t: number, size: number) {
   // Hip midpoint in metres. Use a shared clock for the reach, knee bend and pelvic pitch.
   const phase = tau * t
   const stride = size ** 0.7
-  // The comparison doubles vertical frequency. Both paths round down
-  // at the front. Only the oval returns low all the way to the rear.
+  // Keep the reach and spine on the same clock. Reflect only the oval's
+  // height to rise at the front, or double the frequency for the eight.
   const orbit = phase + 0.14 * Math.sin(phase)
   const forward = stride * (0.008 + 0.13 * Math.sin(orbit))
-  const height = 0.773 + 0.077 * (settings.eight ? Math.sin(2 * orbit) : Math.cos(orbit))
+  const vertical = settings.hipPath === 'eight'
+    ? Math.sin(2 * orbit)
+    : (settings.hipPath === 'counterclockwise' ? -1 : 1) * Math.cos(orbit)
+  const height = 0.773 + 0.077 * vertical
   const hips = new V(0, 0.855 + stride * (height - 0.855), forward)
   const degree = size * Math.PI / 180
   const frame = travellingPitch(phase - tau * 2.24 / period, tau * 0.75 / period, 53 * degree, 30 * degree, 13 * degree)
@@ -146,7 +150,7 @@ function bodyRoll(phase: number, size: number) {
   const forward = 0.155 * stride * advance
   // At the front, both paths descend. One or two vertical cycles
   // per horizontal cycle give the oval and the crossing respectively.
-  const depth = (1 + Math.sin((settings.eight ? 2 : 1) * orbit)) / 2
+  const depth = (1 + Math.sin((settings.hipPath === 'eight' ? 2 : 1) * orbit)) / 2
   const sink = 0.146 * stride * depth
   // Make space for the descending trunk by sitting back into the hinge.
   // Keep the pelvis travelling as the spine unrolls over the front leg.
@@ -215,7 +219,7 @@ function waveScale(): number {
 const plans = new Map<string, (t: number) => Transfer>()
 export function pose(t: number) {
   const size = settings.figure >= 4 ? waveScale() : 1
-  const key = [settings.figure, settings.eight, settings.reverse, settings.amplitude, settings.shift,
+  const key = [settings.figure, settings.hipPath, settings.reverse, settings.amplitude, settings.shift,
     settings.bend, settings.delay, settings.reach].join('/')
   let plan = plans.get(key)
   if (!plan) {
