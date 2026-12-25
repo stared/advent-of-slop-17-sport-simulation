@@ -24,6 +24,11 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
   // next foot collects underneath it before opening for the next placement.
   // At shallow inclinations the travelling turn needs more room on the outside step.
   const travel = travelling ? 0.070 * Math.exp(-3.5 * tilt) : 0
+  // Each leg alternates a free swing with a planted turn. Two transfers
+  // and one swing fill a half cycle, keeping the loads complementary.
+  const width = 0.1 + 0.022 * Math.sin(tilt)
+  const flight = 0.34
+  const release = (1 - flight) / 2
   const feet = [-1, 1].map((s) => {
     // Change the supporting leg and the landing direction together.
     // Time still advances through lift, placement and transfer.
@@ -32,26 +37,29 @@ export function turningStep(t: number, angle: number, tilt: number, travelling: 
     const step = Math.floor(cycle + 0.5)
     const u = cycle - step
     const contactAngle = (step + offset) * Math.PI
-    const swing = clamp((Math.abs(u) - 0.38) / 0.24)
+    const swing = clamp((Math.abs(u) - release) / flight)
     const progress = smooth(swing)
     const lift = Math.sin(Math.PI * progress)
     const where = direction * (contactAngle + Math.sign(u) * progress * Math.PI)
-    const width = 0.1 + 0.022 * Math.sin(tilt)
     const forward = 0.012 + 0.017 * Math.sin(tilt)
     const ball = new V(
       (s * width + travel) * (1 - 2 * progress) + forward * Math.sign(u) * direction * lift,
-      dimensions.ballHeight + 0.036 * lift,
+      dimensions.ballHeight + 0.028 * lift,
       forward * (1 - 2 * progress) - Math.sign(u) * direction * s * 0.074 * lift,
     ).applyQuaternion(yaw(direction * contactAngle))
     // Bring the foot around while unloaded. Stay on the ball during a pivot.
     const facing = angle * 0.87 + where * 0.13 + s * 0.085
-    const load = 0.5 - 0.5 * Math.cos(Math.PI * clamp((0.38 - Math.abs(u)) / 0.26))
-    return foot(s, ball, facing, 0.025 + 0.31 * (1 - load) + 0.15 * lift, load)
+    const load = 0.5 - 0.5 * Math.cos(Math.PI * clamp((release - Math.abs(u)) / (0.5 - flight)))
+    // Roll through the forefoot before lift-off and after landing.
+    const peel = 0.5 - 0.5 * Math.cos(tau * u)
+    return foot(s, ball, facing, 0.025 + 0.31 * peel + 0.10 * lift, load)
   })
-  // Anticipate the next placement as the free leg swings through.
-  const pivot = new V(direction * 0.052, 0, 0).applyQuaternion(yaw(-direction * t * tau))
+  // At each quarter turn the loaded side changes sign. Its lateral
+  // offset therefore traces the opposite orbit. Carry the fundamental
+  // here and let the pressure solver account for the actual contacts.
+  const pivot = new V(direction * width * 0.46, 0, 0).applyQuaternion(yaw(-direction * t * tau))
   // Soften the knees enough to keep the higher hip within leg reach.
-  pivot.y = 0.91 + 0.010 * Math.cos(t * tau * 4) - 0.034 * Math.sin(tilt)
+  pivot.y = 0.902 + 0.008 * Math.cos(t * tau * 4) - 0.034 * Math.sin(tilt)
   pivot.add(new V(-0.15 * Math.sin(tilt), 0, 0).applyQuaternion(yaw(travelling ? angle : 0)))
   pivot.add(new V(0, 0, -0.058).applyQuaternion(yaw(angle)))
   return { feet, pivot }
@@ -90,8 +98,11 @@ export function leg(hip: V, foot: ReturnType<typeof groundedFeet>[number], pelvi
   const along = ankle.clone().sub(hip)
   const length = along.length()
   const direction = along.normalize()
+  // The kneecap follows the horizontal facing of the hip and foot.
+  // Flexing the trunk must not turn the knee out at a deep hinge.
+  const across = X.clone().applyQuaternion(pelvis)
   const bend = new V(s * 0.17, 0, 1)
-    .applyQuaternion(pelvis)
+    .applyQuaternion(yaw(Math.atan2(-across.z, across.x)))
     .lerp(new V(0, 0, 1).applyQuaternion(foot.frame), 0.42)
     .projectOnPlane(direction)
     .normalize()

@@ -2,13 +2,37 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## Refining the six figures · 25 December 2026
+
+[90° trails](studies/wave-orbits.jpg) · [Rau and Body roll](studies/waves-cycles.jpg) · [Snake and Tree](studies/lateral-cycles.jpg) · [Roasted both ways](studies/roasted-cycles.jpg) · [Tilt both ways](studies/tilt-cycles.jpg)
+
+The footage below suggested timing questions. The following choices describe the animation. In particular, two comparable stationary Rau sources leave the general hip path open. I kept the requested clockwise oval and explored how much the legs could yield while preserving it.
+
+I compared the rig at `7629746` with the revised rig at 400 equally spaced phases per cycle. For each of eight variants at three settings I projected hip midpoint travel, pelvic rotation after removing steady yaw, and the 17 relative spinal rotations separately onto sine and cosine pairs. I then inspected the full paths and matched renders every third of a second. Reach was 83%, 50% and 100% in successive rows wherever applicable. The orbit plot uses 1.4 s delay for Body roll. The deep roll in the screenshot sheet uses 1.8 s.
+
+| Measurement in the rig | Before | After |
+| --- | ---: | ---: |
+| Rau 90° · most backward trunk angle | −12.7° | −24.4° |
+| Rau 90° · rear knee travel opposite the hips | 7.0 cm | 5.0 cm |
+| Body roll 45°, 1.4 s · knee phase after hips | 37° | 20° |
+| Body roll 90°, 1.8 s · most backward trunk angle | +3.1° | −29.8° |
+| Body roll 90°, 1.8 s · pelvic pitch power in first harmonic | 88.2% | 100% |
+| Roasted 36° · peak right ankle acceleration | 14.4 m/s² | 6.7 m/s² |
+
+Angles use the hip to shoulder midpoint line. Knee phase here compares the forward motion of the knee midpoint and hip midpoint in **room coordinates**. The video analysis below subtracts the ankles. The two measurements differ when the heel lifts. See [leg contributions](studies/leg-drivers.mjs), [direction projections](studies/rau-directions.mjs) and [side coordinates](studies/pose_model.mjs).
+
+- Rau keeps the 0.75 s upward wave. The larger forward reach and smaller drop reduce the amount of knee motion spent opposing the pelvis. Some opposition remains through the catch.
+- Body roll superposes a hinge on a descending wave. The delay slider describes the travelling component. With 1.4 s of wave delay and 90° bend, the combined head and pelvic tilt crests are about 0.66 s apart. The phase buttons follow those combined crests. An inclined oval softens the tight head turn on the return. The shoulders and head still trace a small crossing near the back.
+- Snake and Tree retain their spinal timing. A single weight transfer controls both depth and leg extension, with push-off earlier in Tree and absorption later in Snake.
+- Both turns give the free foot longer to travel. Driving the pelvis directly from instantaneous foot pressure introduced a jolt. The final version follows the fundamental of the alternating support positions and uses the existing pressure calculation for the residual. Roasted keeps its room-fixed lean. In Tilt the advancing hand anticipates the shoulder and the other trails. Reversing the turn exchanges their roles.
+
 ## What leads the wave? · 25 December 2026
 
 [Compare the traces locally](studies/pose-study.html) · [Matched tilt](studies/tilt-comparison.png) · [Partner examples](studies/partner-comparison.png) · [Follower coverage](studies/coverage.svg) · [Passage index](studies/passages.tsv)
 
 **The strongest distinction is timing.** In [Tiago’s standing roll](https://youtu.be/-D4-sIcQBJI?t=98) the shoulders peaked 51–60° of a cycle before the hips. In [his ascending drill](https://youtu.be/-D4-sIcQBJI?t=646) they peaked 94–103° later. Both sets show less vertical than horizontal travel at the hips. The direction of a wave through the body does not determine the shape of the hip trail.
 
-**Rau remains open.** I verified repeated in-place solo demonstrations in two teaching sources, [Jane](https://youtu.be/LDC2pP3eJts?t=923) and [Zouk Life Iceland](https://youtu.be/Q7ObSk70mw0?t=186). Their drills differ, and neither gives a stable, general answer for the loop. I did not reach five instructors with two comparable stationary Rau cycles each. I kept the simulation unchanged.
+**Rau remains open.** I verified repeated in-place solo demonstrations in two teaching sources, [Jane](https://youtu.be/LDC2pP3eJts?t=923) and [Zouk Life Iceland](https://youtu.be/Q7ObSk70mw0?t=186). Their drills differ, and neither gives a stable, general answer for the loop. I did not reach five instructors with two comparable stationary Rau cycles each. The measurements in this section use the pre-revision simulation.
 
 ### A matched comparison
 

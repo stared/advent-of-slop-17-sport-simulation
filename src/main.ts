@@ -42,7 +42,7 @@ const sliders = {
   shift: ['Side shift', 18, 15, ' cm', 100],
   bend: ['Max bend', 90, 90, '°', 1],
   reach: ['Arm reach', 100, 83, '%', 100],
-  delay: ['Head–hip delay', 18, 14, ' s', 10],
+  delay: ['Spinal wave delay', 18, 14, ' s', 10],
 } as const
 const parameters = Object.keys(sliders) as (keyof typeof sliders)[]
 const views = ['3D', 'Front', 'Side', 'Top', 'Back', 'Orbit']
@@ -93,7 +93,7 @@ $('#app').innerHTML = `
 <p>Drag to orbit and scroll to zoom. Space pauses playback. The arrow keys step through the motion. Under Snake and Tree, the three buttons pause when each point reaches the right in Front view. Set the delay to zero to see them arrive together.</p>
 <p>Choose another movement or a named phase to see the dancer change pose. The connecting steps are illustrative. Trails and axes return when the new pose settles. Choose a camera view or drag to keep your viewpoint across movements.</p>
 <p>Pause Roasted and select Reverse Roasted, or compare Tilt with Reverse Tilt. Both directions start leaning to the dancer’s left. In Tilt the head travels forward and the low arm reaches into the turn. Reverse Tilt takes that side backward. In Roasted the low shoulder goes back first and the hands follow the ribs. Reverse Roasted opens the chest first. The gold arrow follows the turn. Positive torque still uses the upward end of the axis.</p>
-<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Head–hip delay sets the time between the head and pelvis reaching their maximum forward tilt. At zero they tilt together. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
+<p>In Rau and Body roll, Max bend measures the greatest forward angle from vertical along the line from hips to shoulders. In Side view, 90° puts the shoulders level with the hips. In Body roll, Spinal wave delay sets how long the bend takes to travel from the neck to the pelvis. The whole torso also hinges at the hips. At zero delay it moves as one. Rau follows a fixed hips-first sequence. Switch to Front to see how Arm reach opens the elbows. The free arms follow the ribs with a short delay.</p>
 <p>Blue lights form 24 vertebrae and the sacrum. Hide Body and turn on Trails to compare ten spine positions.</p>
 <p>In turns, the short gold line above the dancer shows the direction of the axis. The arrow turns with the chest. Hide Body to see the full axis against the spine. In waves, switch on Pelvic tilt to see a short gold arc rock with the pelvis.</p>
 <p>Each white tip marks the current position. The pink lights fade over three quarters of a cycle, leaving the next quarter clear. Rotate the view to see how they dim through the body. Pause for names or pick a phase to isolate one point.</p>
@@ -365,7 +365,7 @@ for (const id of parameters) {
     if (change && !manualView) Object.assign(camera, change.to)
     change = undefined
     updateSlider(id)
-    if (id === 'delay' || id === 'shift') updateStops()
+    if (id === 'delay' || id === 'shift' || settings.figure === 5) updateStops()
     if (id === 'amplitude') highlightStop(-1)
     refresh()
   }
