@@ -32,9 +32,9 @@ function lateralAngles(phase: number) {
   // A circular arc with sagitta b and chord L turns through about 8b/L.
   // Distribute that turn as a travelling wave, keeping the sacrum tangent.
   const turn = 8 * bow / (spineLength + neckLength)
-  const angles = [0, 0]
-  for (let i = 2; i <= 17; i++) {
-    angles.push(angles[i - 1]! + turn / 16 * wave((i - 1.5) / 16))
+  const angles = [0]
+  for (const { u, side } of mobility) {
+    angles.push(angles.at(-1)! + turn * side * wave(u))
   }
   let vertical = neckLength * Math.cos(angles[17]!)
   let lateral = neckLength * Math.sin(angles[17]!)
@@ -82,22 +82,29 @@ function lateralWave(phase: number) {
   }
 }
 
-// Flexion and extension excursions of each motion interval relative to
-// the bind posture. The lumbar region opens progressively above L5,
-// the rib cage shares a smaller bend, and the neck finishes the wave.
-const mobility = [
-  [5, 3], [6, 3], [8, 3], [9, 3], [9, 3],
-  ...Array.from({ length: 8 }, () => [2.4, 2.4]),
-  ...Array.from({ length: 4 }, () => [6, 6]),
-].map(([flex, extend], j) => ({
-  u: (j + 0.5) / 17,
-  mean: (flex! - extend!) / 2,
-  range: (flex! + extend!) / 2,
-}))
+// Share curvature between the regions of the spine. The cosine
+// tapers join the lumbar, rib and neck regions without a hinge at
+// either boundary. Totals refer to rotations from the standing bind.
+export const mobility = Array.from({ length: 17 }, (_, i) => {
+  const level = i + 0.5
+  const taper = (at: number, width: number) =>
+    (1 + Math.cos(Math.PI * Math.min(1, Math.max(0, (level - at) / width)))) / 2
+  const lumbar = taper(2, 6)
+  const neck = 1 - taper(11, 4)
+  const ribs = 1 - lumbar - neck
+  return {
+    u: level / 17,
+    // Side bending is shared by the lumbar spine and neck. The ribs
+    // are less mobile. These weights sum to one over the 17 intervals.
+    side: (1 + 0.21 * Math.cos(tau * level / 17)) / 17,
+    flex: (8.8 + 5.2 * Math.sin(Math.PI * level / 9)) * lumbar + 3.0 * ribs + 4.5 * neck,
+    extend: 3 * lumbar + 2.4 * ribs + 6 * neck,
+  }
+})
 
-// Separate a travelling field of relative joint rotations from the
-// inclination of the whole torso. A common rotation cannot change the
-// bend at any joint. Both terms have exactly one temporal harmonic.
+// A common rotation cannot change the local bend. Superpose a fold
+// mode synchronized with trunk inclination and a travelling wave.
+// Both use the same temporal fundamental, even at maximum depth.
 function sagittal(phase: number, size: number, ascending: boolean) {
   const delay = ascending ? 0.75 : settings.delay
   const span = tau * delay / period
@@ -108,15 +115,20 @@ function sagittal(phase: number, size: number, ascending: boolean) {
   // When the roll delay reaches zero, the spine moves as a single unit.
   const demand = size * (ascending ? 2.12 : 2.45 * Math.sin(span / 2))
   const magnitude = demand / (1 + demand ** 4) ** 0.25
+  const peak = ascending ? 2.53 : waveTime(8.5)
+  const inclination = Math.cos(phase - tau * peak / period)
+  // A larger excursion recruits more simultaneous flexion.
+  const fold = 0.32 * size
   const angles = [0]
   let total = 0
-  for (const { u, mean, range } of mobility) {
-    const bend = mean + range * Math.cos(wave + (ascending ? -span : span) * u)
+  for (const { u, flex, extend } of mobility) {
+    const travel = Math.cos(wave + (ascending ? -span : span) * u)
+    const drive = (1 - fold) * travel + fold * inclination
+    const bend = ((flex - extend) + (flex + extend) * drive) / 2
     angles.push(angles.at(-1)! + magnitude * bend)
     if (angles.length <= shoulderLevel + 1) total += angles.at(-1)!
   }
-  const peak = ascending ? 2.53 : waveTime(8.5)
-  const tilt = size * (34 + 59 * Math.cos(phase - tau * peak / period))
+  const tilt = size * (34 + 59 * inclination)
   const hinge = tilt - total / shoulderLevel
   return (i: number) => rot(X, (hinge + angles[i]!) * Math.PI / 180)
 }
@@ -260,8 +272,11 @@ function poseAtScale(t: number, size: number, transfer?: Transfer) {
   function turnFrame(i: number) {
     // Let the pelvis carry part of the inclination, then distribute the
     // rest up to the chest. The axis stays fixed in the room for Roasted.
-    const u = Math.min(1, i / 11)
-    const upper = f === 0 ? Math.max(0, i - 12) / 4 : 0
+    const height = Math.min(1, i / shoulderLevel)
+    // Integrate a cosine curvature profile, easing into the shoulder girdle.
+    const u = height + Math.sin(Math.PI * height) / Math.PI * 0.62
+    const neckLevel = Math.max(0, i - 12) / 4
+    const upper = f === 0 ? neckLevel * neckLevel : 0
     const lean = rot(Z, -a * (0.2 + 0.8 * u) - upper * 0.15 * Math.tanh(a / 0.42))
     const twist = rot(Y, twistAt(phase, i))
     const frame = f === 0 ? lean.multiply(twist) : twist.multiply(lean)
