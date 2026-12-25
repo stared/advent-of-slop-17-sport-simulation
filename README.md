@@ -1,5 +1,9 @@
 # Physics of Zouk
 
+By [Piotr Migdał](https://p.migdal.pl/) · [Source on GitHub](https://github.com/stared/advent-of-slop-17-sport-simulation)
+
+Pati & Luke’s [Organic Flow](https://organicflow.pl/en/about) influenced how I modeled the connection between weight transfer and movement through the spine.
+
 A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Drag to orbit, scroll to zoom, press Space to pause and use the arrow keys to advance by 0.05 seconds. Open **Inertia & torque** to inspect a moment on either curve.
 
 Switch movements or select a named phase to see the dancer step into the next pose. The loop clock holds during the transition and resumes if it was playing. Selecting Rau starts the scoop at zero seconds. Manual camera angles and zoom carry over. The default camera glides to the view for each figure. Frame stepping, graph scrubbing and reduced-motion mode stay immediate.
