@@ -2,6 +2,106 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## What leads the wave? · 25 December 2026
+
+[Compare the traces locally](studies/pose-study.html) · [Matched tilt](studies/tilt-comparison.png) · [Partner examples](studies/partner-comparison.png) · [Follower coverage](studies/coverage.svg) · [Passage index](studies/passages.tsv)
+
+**The strongest distinction is timing.** In [Tiago’s standing roll](https://youtu.be/-D4-sIcQBJI?t=98) the shoulders peaked 51–60° of a cycle before the hips. In [his ascending drill](https://youtu.be/-D4-sIcQBJI?t=646) they peaked 94–103° later. Both sets show less vertical than horizontal travel at the hips. The direction of a wave through the body does not determine the shape of the hip trail.
+
+**Rau remains open.** I verified repeated in-place solo demonstrations in two teaching sources, [Jane](https://youtu.be/LDC2pP3eJts?t=923) and [Zouk Life Iceland](https://youtu.be/Q7ObSk70mw0?t=186). Their drills differ, and neither gives a stable, general answer for the loop. I did not reach five instructors with two comparable stationary Rau cycles each. I kept the simulation unchanged.
+
+### A matched comparison
+
+In the [Iceland repeat at 3:23](https://youtu.be/Q7ObSk70mw0?t=202), the line from hips to shoulders covers almost exactly the same range as the rig at 65°. Its **placement** differs. The dancer takes more of the range behind vertical. The knees also follow the hips sooner. This is one comparison, useful for generating a hypothesis.
+
+| Measure | Iceland 202.9–208.8 s | Model 65° oval | Model 65° eight |
+| --- | ---: | ---: | ---: |
+| Trunk angle, 5th to 95th percentile | −23° to +50° | −8° to +65° | −8° to +65° |
+| Shoulder delay from hips | +125° | +120° | +120° |
+| Knee delay from hips | +29° | +46° | 0° |
+| Horizontal hip excursion in torso lengths | 0.49 | 0.38 | 0.38 |
+| Vertical hip excursion in torso lengths | 0.37 | 0.24 | 0.24 |
+
+Trunk angle is a geometric angle. Delays are phases of the fundamental horizontal oscillation relative to the ankle midpoint, with 360° per passage. Excursions use the same percentile limits. The model's “max bend” control and measured trunk tilt are different quantities.
+
+The faster Iceland demonstration has two height pulses. Their second harmonic amplitude is 11.8% of torso length against 7.5% for the first. In the slower demonstration the comparison is 6.8% against 13.8%. In the faster one the fitted path has two crossings in camera coordinates, one relative to the ankle midpoint. Only four of eight fits retain the latter crossing when one eighth of the passage is withheld. The measured positions near its two fitted phases differ by 0.11 torso lengths. All eight fits retain the model eight's crossing. A second harmonic can also express unequal time spent sinking and recovering.
+
+Jane's closing drill at 923.7–930 s has three repetitions with height and forward travel nearly in phase, within 12°. The fitted crossing count relative to the ankles varies from two to one to zero. Her torso folds as her hips move back. Shoulder and hip displacement approach opposition, where phase wraps and the sign alone cannot identify initiation. Removing either Jane or Iceland leaves only one repeated solo source.
+
+The [other Iceland recording](https://youtu.be/I8mTEbtQFps?t=180) has a slow solo example beside a partner. The [Flap lesson](https://youtu.be/iDUiriiFln4?t=43) has two supported passes facing opposite ways at 43.45 and 76.98 s. The hip endpoints miss by 0.52 and 0.39 torso lengths relative to the ankles. Forcing closure creates apparent loops. [Letícia's class](https://youtu.be/x94j1LqE_r4?t=197), [MyZouk](https://youtu.be/SCTwNZCbuQc?t=7) and [Helen's travelling lesson](https://youtu.be/W4bO73lhixY?t=308) show step, fold and recovery with a changing base. In [Helen's continuous ascending waves](https://youtu.be/ngI728iCNIE?t=400), the shoulders lag by 95–111°. These ascending drills provide comparisons for propagation. They do not increase the count of stationary Rau teachers.
+
+### Body roll
+
+One teacher per class in the main comparison, 17 passages from six recordings. Each row has equal weight in the between-class median. Timing refers to the first harmonic, so a held pose can shift it. A negative phase near −180° is especially sensitive to the choice of start and end.
+
+| Teacher | Starts in seconds | Shoulder phase vs hips | Execution |
+| --- | --- | --- | --- |
+| [Mayara](https://youtu.be/9F_ooGc-Nm0?t=31) | 31.4, 36.2 | −26°, −57° | Small wave, faster repeat |
+| [Tiago](https://youtu.be/-D4-sIcQBJI?t=98) | 98.7, 102.6, 106.3 | −51°, −60°, −58° | Standing, staggered feet |
+| [Helen](https://youtu.be/ngI728iCNIE?t=348) | 348.1, 357.2 | −66°, −59° | Deep forward fold and recovery |
+| [Allan](https://youtu.be/NsIV_5bS0o8?t=44) | 44.6, 50, 54.1, 57.4 | −51°, −43°, −52°, −56° | Camera moves, final pass sensitive to reference |
+| [Hugo's class](https://youtu.be/YQXVj8R-6RQ?t=86) | 86.5, 218.7, 271 | −165°, −152°, −176° | Pronounced hinge, first pass has a hold |
+| [Layssa](https://youtu.be/ATdNz7Oio7U?t=128) | 128.4, 131.2, 133.9 | −112°, −115°, −110° | Small shoulder excursion with pronounced knee action |
+
+The median of the six within-class shoulder phases is −60°. Leaving out each class in turn gives −62° to −58°. The knee median is +16° with a range of +15° to +17° across omissions. The clockwise model gives −105° and +34° at 90°. Layssa's shoulder timing is closer to the model than to the group median. A pooled average would obscure the contrast between her knee timing and Allan's. The footage gives no single target delay.
+
+Predicting unseen blocks of hip height with a once-per-cycle sinusoid beat a twice-per-cycle sinusoid by median error in five of six classes. The exception was Helen, by 0.13% of torso length. The median advantage across classes was 2.35% of torso length and remained positive after every class omission. This comparison tests frequencies. An inclined line, a narrow loop and a circle can all have one height cycle.
+
+Denis, Arthur and the second dancer in Hugo's class are shown separately in the viewer. They share lessons with the main demonstrators. [Espaço Latino](https://youtu.be/9beM1kubEC4?t=378) adds three wall-assisted examples with a lifted foot. I could verify shared classes and repeated channels. Earlier training ties between schools remain unknown.
+
+### The three priority followers
+
+Both detectors ran over **all 106,260 frames of 16 recordings** in the priority set listed below under 24 December. I visually checked candidate passages and compared 20 selected windows, five each for Evelyn and Pati and ten for Ashe. I never obtained continuous anatomical spine tracks. The 16 recordings include a social dance with partner changes and a Pati recording with Słoń.
+
+For a separate identity check I examined crops near 10%, 50% and 90% of candidate tracklets in three films. I retained 83 likely follower tracklets, excluded simultaneous duplicates and ran the silhouette detector again centred on each dancer. These are conservative selections with possible identity errors between samples. Counts use the entire recording, including introductions and camera cuts.
+
+| Follower | Selected tracklets | Tracked frames / film | Usable outline, full frame → crop | Visible event |
+| --- | ---: | ---: | ---: | --- |
+| [Evelyn with Xandy](https://youtu.be/mm_5FgRya5s?t=43) | 33 | 2,288 / 5,317 | 641 → 828 | Rises from support into a turn. In [open work](https://youtu.be/PXIQ3G-QPvk?t=157) her outline is clearer, but she pivots. |
+| [Pati with Luke](https://youtu.be/LyWCDFwKzdU?t=219) | 40 | 2,748 / 8,623 | 538 → 1,041 | The supported arch and return are clear. Feet leave the frame. The 4:14 acknowledgment was excluded. |
+| [Ashe with Elias](https://youtu.be/GrOr46x_TXo?t=27) | 10 | 1,106 / 2,097 | 310 → 606 | Rear foot lifts in the approach. In the [social](https://youtu.be/q64-Qw3K1nk?t=31) a fold spans a partner switch and a tracking gap. |
+
+A short track of one dancer can show the timing of a lean even when its hip path depends on the camera. None of the three supplied two confirmed stationary repetitions per figure in the reviewed passages. The [coverage strips](studies/coverage.svg) show exactly where the data run out.
+
+### What the measurements can resolve
+
+- **Footage.** [52 recordings](studies/coverage.tsv) total 4 h 18 min 15 s, 437,872 decoded frames. I processed every frame and visually reviewed selected sequences. The [78 measured windows](studies/passages.tsv) come from 24 recordings. They include partial events and controls. The 394,810 overlapping candidate windows are search results, never independent repetitions. Coverage counts refer to any person until identity is checked. In [one distant demo](https://youtu.be/D0-QeziD6yw) only 16 of 6,387 frames passed the paired outline filter.
+- **Shape.** Match shoulder and hip centres between YOLO11s-pose and MediaPipe within 0.21 projected torso lengths. At 19 levels sample both silhouette edges perpendicular to the hip-to-shoulder line. Fit offset, slope, sin(πs) and sin(2πs) simultaneously to each edge when at least 16 levels survive with coverage near both ends. The average captures a change of midline, the difference captures changes in width. These are image samples, **zero directly measured vertebrae**.
+- **Independent check.** Track up to 45 image patches at nine torso levels between adjacent frames. Subtract the translation, rotation and uniform scale predicted by the endpoints. Reject failed forward/backward matches. Compare the first temporal harmonic of residual motion with the contour estimate using [both spatial modes](studies/shape.tsv). At 202.9 s in Iceland the first mode agrees within 4° between crops and 13° between outline and optical flow. At 185.1 s in Pati's recording the second mode flips almost 180° with cropping. I would discard that apparent local reversal. Image motion can include clothing, arms and contact.
+- **Reference and closure.** Use camera, ankle midpoint and each ankle separately. A visible ankle can be swinging. Preserve gaps and inspect the original footage for changes of support. Compare equal-size first and second harmonic height fits by holding out eight successive blocks in turn. For the [crossing analysis](studies/crossings.tsv), solve for distinct phases giving the same point on the two-harmonic curve. Require at least 10% cycle separation and an absolute sine of the intersection angle above 0.3. Check endpoint mismatch and the observed separation near the fitted crossing.
+- **Rig.** Across 14 bend settings, sample 400 poses per loop. Project 17 local bends onto 257 signed wave spans. The best spans are +0.1875 for Rau and −0.3516 for Body roll with 1.4 s delay. The model's own amplitude envelope explains the local oscillation by construction. The comparison with video uses the shoulder midpoint, which differs from the surface sternum marker and the local bend angles.
+- **Knees.** At 90° in Rau the hips peak at 0.91 s and knees at 1.25 and 1.47 s. During intervals when hips and rear knee move oppositely, dropping and rising contributes 9.02 cm along the knee's direction, fore–aft hip motion opposes it by 3.03 cm and the remaining inputs add about 0.98 cm. Net opposing travel is 6.97 cm for the oval and 14.92 cm for the eight. The second harmonic of that knee rises from 0.91% to 46.57% of horizontal variance. [The decomposition](studies/leg-drivers.mjs) averages all 120 orders of replacing five solver inputs. It explains the constraint solver. A dancer can vary support and pelvic timing.
+
+<details>
+<summary>Reproduce the measurements</summary>
+
+Open `studies/pose-study.html` beside `passages.js` in a browser. The stored traces work offline. Source links open the corresponding public video at the slider time. Each recording in `coverage.tsv` is identified by its YouTube ID. The three crops per candidate used for visual identity review are independent of the every-frame crops used for measurement.
+
+Reprocessing requires local video-only files in the original editions, named by ID, MediaPipe's full Pose Landmarker task and YOLO11s-pose weights. The local filenames for scdCwI_gRos and vKTs2hLGM5g had an extra `extra-` prefix. Frame rates, crops and detector versions can change the track IDs. Recheck them against the footage before reusing the index. The analysis used Python 3.13 with OpenCV, NumPy and SciPy, plus separate environments for MediaPipe and Ultralytics. The project already uses Node for model sampling.
+
+```sh
+node studies/rau-directions.mjs
+node studies/rau-directions.mjs --roll
+node studies/leg-drivers.mjs
+python studies/pose_sections.py "$POSE_TASK" "$DIR" "$VIDEO"/*.mp4
+python studies/pose_people.py "$YOLO_WEIGHTS" "$DIR/people" "$VIDEO"/*.mp4
+python studies/pose_tracks.py "$DIR"
+python studies/pose_waves.py "$DIR"
+python studies/pose_flow.py "$DIR" "$VIDEO"
+python studies/pose_crops.py "$DIR" "$VIDEO" "$POSE_TASK" studies/passages.tsv
+python studies/pose_coverage.py "$DIR" --labels > "$DIR/labels.tsv"
+python studies/pose_crops.py "$DIR" "$VIDEO" "$POSE_TASK" "$DIR/labels.tsv"
+python studies/pose_coverage.py "$DIR" studies/coverage.svg
+node studies/pose_model.mjs > "$DIR/model.json"
+python studies/pose_passages.py "$DIR" studies/passages.tsv "$DIR/pass.json"
+python studies/pose_export.py "$DIR/pass.json" studies/passages.js > studies/coverage.tsv
+python studies/pose_shape.py "$DIR/pass.json" > studies/shape.tsv
+python studies/pose_crossings.py "$DIR/pass.json" > studies/crossings.tsv
+python studies/pose_summary.py "$DIR/pass.json"
+```
+
+</details>
+
 ## Rau · instructor coverage · 24 December 2026
 
 **Open question.** Do the hips make one loop, a crossing, or a nearly retraced arc in a stationary hips-first wave? The earlier recommendation based on three repetitions in one Jane recording is withdrawn. Those repetitions provide a single instructor observation. The trajectory of the hip midpoint in a video also differs from the rotation of the pelvis.

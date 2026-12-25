@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the wave travels · Side-view study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:30px 24px 60px;max-width:1260px;background:#f7f6f1;color:#152f3c;font:16px/1.45 system-ui,sans-serif}
+header,nav,.line,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{border-bottom:1px solid #adbbb9;padding-bottom:12px;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
+h1,h2,p{margin:0}h1{font:normal clamp(32px,5vw,56px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:24px 0 10px}
+h2{font-size:14px;font-weight:650;margin:15px 0 4px}
+p{max-width:85ch}nav{margin:18px 0;gap:6px}
+button,select{font:inherit;font-size:14px;color:inherit;background:white;border:1px solid #bcc9c5;border-radius:6px;padding:8px;cursor:pointer}
+button:hover,button.on{background:#163743;color:white}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:white;border:1px solid #cfd7d1;border-radius:12px;padding:16px;min-width:0}
+article select{width:100%;font-size:17px;font-weight:600;background:#f6f8f6}
+.legend,small,.line,article p,footer{font-size:14px;color:#49616a}
+.legend{margin:12px 0;gap:18px}
+.legend span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:var(--c)}
+.line{margin:8px 0}article p{min-height:42px}
+a{color:#00675e}svg{display:block;width:100%;font:13px system-ui;overflow:visible}
+path,polyline{stroke-linecap:round;stroke-linejoin:round;fill:none}
+text{fill:#4d626b}output{font-variant-numeric:tabular-nums}
+input{flex:1;accent-color:#14766c;min-width:90px}
+.controls{margin:14px 0;display:flex;align-items:center;gap:10px;font-size:14px}
+.small{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+footer{padding-top:18px;display:grid;gap:8px}
+strong{font-weight:650}
+@media(max-width:770px){main{grid-template-columns:1fr}body{padding:16px 10px}article{padding:12px}.controls{flex-wrap:wrap}.legend{gap:9px}.small{gap:8px}}
+</style>
+<header><span>Brazilian Zouk · Movement notebook</span><span>25 December 2026</span></header>
+<h1>How the wave travels</h1>
+<p id="intro"></p>
+<nav id="presets"></nav>
+<div class="controls"><label for="ref">Measure from</label><select id="ref"><option value="1">Both ankles</option><option value="0">Camera</option><option value="2">Left ankle</option><option value="3">Right ankle</option></select>
+<label for="time">Passage</label><input id="time" type="range" min="0" max="1000" value="430"><output id="pct"></output></div>
+<div class="legend"></div>
+<main><article></article><article></article></main>
+<footer>
+<p><strong>Reading the plots.</strong> The top curves show horizontal motion, each centred on its own mean. In profile, forward is right. During turns the axis stays screen-right. The hip trail uses equal horizontal and vertical scales. Its dots progress from light to dark. Gaps indicate missing or low-confidence landmarks.</p>
+<p><strong>What the recordings show.</strong> Hip, knee and shoulder points are paired midpoints. The head marker is the nose in footage and the head centre in the rig. The torso panel compares the first sine component of the two outer edges after removing offset and tilt. Agreement supports a change of outline. Clothing, arm position and rotation can also change the outline. The curves cannot locate vertebrae.</p>
+<p><strong>Timing.</strong> The bars give the amplitude of hip height at one and two cycles as a percentage of median torso length. A positive shoulder delay means that the first harmonic peaks later than the hips. Timing wraps at half a cycle. On open passages the estimate depends on where the passage starts and ends. An ankle can move, and either detector can lose the dancer. Use the original video links to check the context.</p>
+</footer>
+<script src="./passages.js"></script>
+<script>
+const $=s=>document.querySelector(s)
+const panels=[...document.querySelectorAll('article')]
+const colors=['#91713c','#ce4f31','#00766e','#6051aa']
+const legend=['Knees','Hips','Shoulders','Head']
+$('.legend').innerHTML=legend.map((name,i)=>'<span style="--c:'+colors[i]+'">'+name+'</span>').join('')
+const cases=[
+ ['Same dancer',102.6,650.8,'Tiago changes which end leads. Compare the order of the coloured peaks and the small vertical range of the hips.'],
+ ['Two teachers',404.2,650.8,'Helen and Tiago both send the wave upward. Their hips reach the front at different points in the rise and fall.'],
+ ['Rau breakdown',186.7,202.9,'One dancer slows down and then repeats the movement. Change the reference to see how much of the crossing survives.'],
+ ['Model paths','Rau 90° · clockwise','Rau 90° · eight','Changing the vertical frequency of the hips changes the knees, even with identical spine timing.'],
+ ['Travelling',7.1,16.1,'The same pair changes facing. Both passes include a step, so the ankle midpoint moves.'],
+ ['Partner work',43.1,27.2,'Evelyn recovers through a turn. Ashe steps into an arch. Check what happens when the feet change position.'],
+ ['Similar tilt',202.9,'Rau 65° · clockwise','The central 90% of trunk tilt spans about 73° in each passage. The recording includes more backward lean. Compare the knees and the two changes in hip height.'],
+ ['Pati',219.6,118.4,'The close view loses the feet. Use the camera reference to follow the arch, then compare the turning exit.']
+]
+const num=x=>Number.isFinite(x)
+const fixed=(x,n=1)=>Number(x).toFixed(n)
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+const label=r=>r.name+' '+r.note
+const svg=(w,h,body)=>'<svg viewBox="0 0 '+w+' '+h+'">'+body+'</svg>'
+const line=(x,y,X,Y,c='#d9e2df')=>'<path stroke="'+c+'" d="M'+x+' '+y+' L'+X+' '+Y+'"/>'
+const txt=(x,y,s,anchor='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+s+'</text>'
+const dot=(x,y,c,r=3,opacity=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+opacity+'"/>'
+function chart(rows,colors,w,h,fps,phase,range){
+ let out='',cursor=phase*w,mid=h/2
+ for(let i=0;i<5;i++)out+=line(i*w/4,0,i*w/4,h)
+ out+=line(0,mid,w,mid,'#8ba09f')
+ const scale=(mid-8)/range
+ for(let j=0;j<colors.length;j++){
+  const path=[]
+  let prev=-1
+  for(const [t,...values] of rows){
+   const v=values[j]
+   if(!num(v))continue
+   path.push((t-prev>1.55/fps?'M':'L')+fixed(t*w)+' '+fixed(mid-scale*v))
+   prev=t
+   if(Math.abs(t-phase)<.51/fps)out+=dot(t*w,mid-scale*v,colors[j],4)
+  }
+  out+='<path stroke="'+colors[j]+'" stroke-width="2.1" d="'+path.join(' ')+'"/>'
+ }
+ return svg(w,h,out+line(cursor,0,cursor,h,'#233d4a'))
+}
+function prepare(r,ref){
+ const span=r.end-r.start
+ const j=[0,1,11,13][ref]
+ const rows=r.series.map(a=>{
+  const x=j?a[j]:0,y=j?a[j+1]:0
+  return [(a[0]-r.start)/span,...[3,5,7,9].map(k=>num(a[k])&&num(x)?a[k]-x:null),num(a[6])&&num(y)?a[6]-y:null]
+ })
+ const center=rows[0].map((_,j)=>mean(rows.map(a=>a[j]).filter(num)))
+ const xy=rows.map(([t,k,x,s,n,y])=>[t,...[k,x,s,n,y].map((v,i)=>num(v)?v-center[i+1]:null)])
+ return {r,span,xy}
+}
+function draw(panel,{r,span,xy},phase,ref,range,box){
+ const dst=panel.querySelector('section')
+ const fps=r.fps*span
+ const q=r.refs[ref],time=r.start+span*phase
+ const isModel=r.group==='Model'
+ const title=isModel?r.note:r.note+'. '+(r.facing?'Forward points right in the plot.':'Screen-right axis.')
+ const link=isModel?'Simulation':'<a target="_blank" rel="noopener" href="https://youtu.be/'+r.video+'?t='+Math.floor(time)+'">Source ↗</a>'
+ let html='<div class="line"><span>'+link+' · '+r.n+' frames</span><output>'+fixed(time,2)+' s</output></div><p>'+title+'</p>'
+ const valid=xy.filter(a=>num(a[2])&&num(a[5]))
+ if(!valid.length){dst.innerHTML=html+'<h2>Reference unavailable</h2>Choose the camera to see the visible landmarks.';return}
+ html+='<h2>Horizontal displacement · ±'+fixed(range,2)+' torso lengths</h2>'+chart(xy,colors,500,164,fps,phase,range)
+ html+='<div class="line"><span>'+fixed(r.start)+' s</span><span>'+fixed(r.end)+' s</span></div>'
+ let trail=line(5,101,237,101)+line(121,3,121,199)
+ const scale=93/box
+ for(const [t,k,x,s,n,y] of valid)trail+=dot(121+x*scale,101-y*scale,colors[1],1.9,.18+.82*t)
+ const near=valid.find(a=>Math.abs(a[0]-phase)<.51/fps)
+ if(near)trail+=dot(121+near[2]*scale,101-near[5]*scale,'#123f4a',4.5)
+ trail+=txt(5,14,'up ↑')+txt(237,192,r.facing?'front →':'right →','end')
+ let bars=''
+ if(['Partner','Travel'].includes(r.group)||r.name==='Flap · follower'){
+   bars=txt(2,50,'Open passage')+txt(2,80,'No closed loop assumed')+txt(2,110,'Check support and facing')
+ }else if(q){
+  for(const [i,v] of q.amp.entries()){
+   const y=43+i*67
+   bars+=txt(2,y-9,(i+1)+'× height · '+fixed(100*v)+'%')
+   bars+='<rect x="2" y="'+y+'" width="'+Math.min(224,v*750)+'" height="13" fill="'+['#00766e','#91713c'][i]+'"/>'
+  }
+  bars+=txt(2,151,'Relative to the hips')+txt(2,173,'Shoulders  '+(q.lag>0?'+':'')+fixed(q.lag,0)+'°')+txt(2,194,'Knees  '+(q.knee>0?'+':'')+fixed(q.knee,0)+'°')
+ }else bars=txt(4,86,'Too many missing frames')
+ html+='<div class="small"><div><h2>Hip path</h2>'+svg(242,202,trail)+'</div><div><h2>Timing and amplitude</h2>'+svg(242,202,bars)+'</div></div>'
+ if(!isModel){
+  const k=15
+  const edges=r.series.map(a=>[(a[0]-r.start)/span,...[a[k],a[k+1]].map(v=>num(v)?v*(r.facing||1):null)])
+  const avg=[1,2].map(j=>mean(edges.map(a=>a[j]).filter(num)))
+  for(const a of edges)for(let j=1;j<=2;j++)if(num(a[j]))a[j]-=avg[j-1]
+  html+='<h2>Torso outline · '+(r.isolated>r.sections?'crop':'full frame')+' · '+Math.max(r.isolated,r.sections)+' of '+r.n+' frames</h2>'
+  const extent=Math.max(.15,...edges.flatMap(a=>a.slice(1).map(Math.abs)))
+  html+=chart(edges,['#27746f','#8654a2'],500,90,fps,phase,extent)
+  html+='<small>Teal and violet show opposite edges, each centred. Vertical scale ±'+fixed(extent,2)+' torso lengths.</small>'
+ }
+ dst.innerHTML=html
+}
+function drawAll(){
+ const phase=+$('#time').value/1000,ref=+$('#ref').value
+ $('#pct').value=fixed(phase*100,0)+'%'
+ const data=panels.map(p=>prepare(passages[p.querySelector('select').selectedIndex],ref))
+ const all=data.flatMap(d=>d.xy)
+ const range=Math.max(.2,...all.flatMap(a=>a.slice(1,5).map(Math.abs)))
+ const box=Math.max(.2,...all.flatMap(a=>[Math.abs(a[2]),Math.abs(a[5])]))
+ data.forEach((d,i)=>draw(panels[i],d,phase,ref,range,box))
+}
+function choose(i){
+ const item=cases[i]
+ $('#intro').textContent=item[3]
+ $('#ref').value=item[0]==='Pati'?'0':'1'
+ panels.forEach((p,j)=>{const target=item[j+1];p.querySelector('select').selectedIndex=passages.findIndex(r=>r.start===target||label(r)===target)})
+ document.querySelectorAll('nav button').forEach((el,k)=>el.classList.toggle('on',i===k))
+ drawAll()
+}
+panels.forEach((p,j)=>{
+ p.innerHTML='<select aria-label="Passage '+(j+1)+'"></select><section></section>'
+ const list=p.querySelector('select')
+ passages.forEach(r=>list.add(new Option(r.group==='Model'?label(r):r.group+' · '+r.name+' · '+r.start+' s')))
+ list.onchange=()=>{
+  $('#intro').textContent='Compare measured landmarks over the selected passages. The time slider aligns fractions of each passage.'
+  document.querySelectorAll('nav button').forEach(el=>el.classList.remove('on'))
+  drawAll()
+ }
+})
+cases.forEach((item,i)=>{const b=document.createElement('button');b.textContent=item[0];b.onclick=()=>choose(i);$('#presets').append(b)})
+$('#ref').onchange=drawAll
+$('#time').oninput=drawAll
+choose(0)
+</script>
+</html>

@@ -1,0 +1,362 @@
+name	start	reference	hits	stable	endGap	verticalRMS	miss	phases
+Evelyn	43.1	camera	1	5	0.283	0.043	0.014	0.108,0.331
+Evelyn	43.1	mid	0	0	0.496	0.047	-	-
+Evelyn	43.1	left	1	8	0.265	0.049	0.079	0.578,0.934
+Evelyn	43.1	right	0	0	0.738	0.054	-	-
+Evelyn	157.7	camera	0	0	0.678	0.024	-	-
+Evelyn	157.7	mid	1	6	0.1	0.032	0.037	0.375,0.928
+Evelyn	157.7	left	0	0	0.109	0.056	-	-
+Evelyn	157.7	right	1	6	0.111	0.052	0.204	0.317,0.818
+Evelyn	160.2	camera	2	0	1.1	0.021	-	0.006,0.684,0.398,0.574
+Evelyn	160.2	mid	1	7	0.227	0.032	0.081	0.012,0.556
+Evelyn	160.2	left	0	0	0.188	0.043	-	-
+Evelyn	160.2	right	1	7	0.452	0.05	0.063	0.133,0.658
+Pati	185.1	camera	0	0	1.148	0.071	-	-
+Pati	185.1	mid	1	3	0.413	0.092	0.208	0.383,0.97
+Pati	185.1	left	0	0	0.867	0.098	-	-
+Pati	185.1	right	0	0	1.167	0.096	-	-
+Pati	203.0	camera	0	0	0.506	0.03	-	-
+Pati	203.0	mid	1	3	0.14	0.052	0.075	0.563,0.864
+Pati	203.0	left	1	6	0.29	0.064	0.211	0.059,0.524
+Pati	203.0	right	0	0	0.113	0.052	-	-
+Ashe	27.2	camera	0	0	0.452	0.044	-	-
+Ashe	27.2	mid	0	0	0.061	0.03	-	-
+Ashe	27.2	left	0	0	0.375	0.04	-	-
+Ashe	27.2	right	1	7	0.496	0.038	0.329	0.123,0.78
+Ashe	13.1	camera	0	0	0.781	0.033	-	-
+Ashe	13.1	mid	0	0	0.385	0.035	-	-
+Ashe	13.1	left	1	2	0.291	0.064	0.336	0.223,0.763
+Ashe	13.1	right	0	0	0.722	0.042	-	-
+Ashe	138.6	camera	2	0	0.035	0.039	-	0.648,0.954,0.199,0.556
+Ashe	138.6	mid	1	7	0.715	0.1	0.357	0.56,0.985
+Ashe	138.6	left	0	0	0.628	0.099	-	-
+Ashe	138.6	right	1	6	0.834	0.107	0.345	0.014,0.562
+Ashe	9.1	camera	0	0	0.15	0.056	-	-
+Iceland · solo	180.8	camera	2	0	0.045	0.036	-	0.065,0.786,0.3,0.686
+Iceland · solo	180.8	mid	2	0	0.04	0.042	-	0.323,0.717,0.062,0.84
+Iceland · solo	180.8	left	3	0	0.052	0.046	-	0.328,0.765,0.042,0.378,0.106,0.727
+Iceland · solo	180.8	right	0	0	0.028	0.045	-	-
+MyZouk	7.1	camera	2	0	0.305	0.031	-	0.345,0.853,0.569,0.99
+MyZouk	7.1	mid	3	0	0.105	0.036	-	0.265,0.778,0.366,0.841,0.11,0.543
+MyZouk	7.1	left	3	0	0.106	0.038	-	0.188,0.852,0.467,0.909,0.118,0.507
+MyZouk	7.1	right	0	0	0.244	0.054	-	-
+MyZouk	16.1	camera	1	6	0.116	0.032	0.016	0.165,0.66
+MyZouk	16.1	mid	1	2	0.112	0.039	0.071	0.544,0.847
+MyZouk	16.1	left	3	0	0.094	0.039	-	0.306,0.816,0.369,0.959,0.12,0.731
+MyZouk	16.1	right	0	0	0.196	0.044	-	-
+Tina	8.2	camera	0	0	0.164	0.037	-	-
+Tina	8.2	mid	0	0	0.218	0.037	-	-
+Tina	8.2	left	1	5	0.302	0.043	0.104	0.581,0.955
+Tina	8.2	right	0	0	0.139	0.043	-	-
+Helen	15.1	camera	1	4	0.478	0.05	0.042	0.5,0.91
+Helen	15.1	mid	0	0	0.281	0.076	-	-
+Helen	15.1	left	0	0	0.32	0.079	-	-
+Helen	15.1	right	1	7	0.691	0.132	0.098	0.549,0.811
+Helen	30.1	camera	0	0	0.57	0.038	-	-
+Helen	30.1	mid	1	7	0.07	0.055	0.129	0.351,0.846
+Helen	30.1	left	1	1	0.264	0.074	0.055	0.065,0.729
+Helen	30.1	right	0	0	0.195	0.056	-	-
+Mayara	31.4	camera	0	0	0.073	0.015	-	-
+Mayara	31.4	mid	0	0	0.075	0.012	-	-
+Mayara	31.4	left	0	0	0.081	0.013	-	-
+Mayara	31.4	right	0	0	0.072	0.016	-	-
+Mayara	36.2	camera	0	0	0.158	0.013	-	-
+Mayara	36.2	mid	0	0	0.21	0.017	-	-
+Mayara	36.2	left	0	0	0.213	0.017	-	-
+Mayara	36.2	right	0	0	0.208	0.018	-	-
+Denis	28.9	camera	0	0	0.007	0.014	-	-
+Denis	28.9	mid	0	0	0.035	0.018	-	-
+Denis	28.9	left	0	0	0.33	0.018	-	-
+Denis	28.9	right	1	5	0.27	0.022	0.119	0.222,0.424
+Denis	34.4	camera	0	0	0.025	0.011	-	-
+Denis	34.4	mid	0	0	0.006	0.017	-	-
+Denis	34.4	left	0	0	0.053	0.022	-	-
+Denis	34.4	right	0	0	0.065	0.02	-	-
+Pati	219.6	camera	0	0	0.42	0.053	-	-
+Pati	118.4	camera	0	0	0.101	0.09	-	-
+Pati	74.0	camera	1	4	0.338	0.09	0.117	0.13,0.377
+Pati	74.0	mid	0	0	0.09	0.078	-	-
+Pati	74.0	left	0	0	0.406	0.085	-	-
+Pati	74.0	right	1	5	0.258	0.101	0.073	0.309,0.757
+Evelyn	48.5	camera	1	4	0.577	0.03	0.046	0.404,0.765
+Evelyn	48.5	mid	0	0	0.257	0.034	-	-
+Evelyn	48.5	left	0	0	0.048	0.043	-	-
+Evelyn	48.5	right	0	0	0.482	0.041	-	-
+Evelyn	38.5	camera	1	6	0.106	0.029	0.052	0.08,0.816
+Evelyn	38.5	mid	0	0	0.608	0.079	-	-
+Evelyn	38.5	left	0	0	0.389	0.08	-	-
+Evelyn	38.5	right	1	7	0.891	0.088	0.046	0.248,0.841
+Ashe	42.5	camera	1	8	0.906	0.059	0.147	0.164,0.471
+Ashe	42.5	mid	1	5	0.793	0.053	0.072	0.12,0.479
+Ashe	42.5	left	0	0	0.419	0.07	-	-
+Ashe	42.5	right	2	0	1.174	0.065	-	0.394,0.998,0.086,0.621
+Ashe	12.2	camera	0	0	0.724	0.035	-	-
+Ashe	12.2	mid	1	8	0.529	0.071	0.183	0.476,0.839
+Ashe	12.2	left	2	0	0.341	0.108	-	0.54,0.844,0.154,0.392
+Ashe	12.2	right	0	0	1.399	0.135	-	-
+Helen	176.7	camera	0	0	0.022	0.017	-	-
+Helen	176.7	mid	0	0	0.024	0.019	-	-
+Helen	176.7	left	0	0	0.016	0.022	-	-
+Helen	176.7	right	0	0	0.047	0.023	-	-
+Helen	184.1	camera	0	0	0.012	0.013	-	-
+Helen	184.1	mid	0	0	0.016	0.014	-	-
+Helen	184.1	left	0	0	0.024	0.015	-	-
+Helen	184.1	right	0	0	0.048	0.018	-	-
+Helen	400.6	camera	0	0	0.23	0.023	-	-
+Helen	400.6	mid	0	0	0.249	0.025	-	-
+Helen	400.6	left	0	0	0.321	0.026	-	-
+Helen	400.6	right	0	0	0.18	0.03	-	-
+Helen	404.2	camera	0	0	0.104	0.028	-	-
+Helen	404.2	mid	0	0	0.074	0.031	-	-
+Helen	404.2	left	0	0	0.096	0.03	-	-
+Helen	404.2	right	1	5	0.057	0.041	0.068	0.354,0.756
+Helen	407.6	camera	0	0	0.087	0.032	-	-
+Helen	407.6	mid	0	0	0.11	0.035	-	-
+Helen	407.6	left	0	0	0.092	0.031	-	-
+Helen	407.6	right	0	0	0.128	0.043	-	-
+Helen	348.1	camera	0	0	0.452	0.033	-	-
+Helen	348.1	mid	0	0	0.386	0.033	-	-
+Helen	348.1	left	0	0	0.334	0.034	-	-
+Helen	348.1	right	0	0	0.438	0.037	-	-
+Helen	357.2	camera	0	0	0.125	0.036	-	-
+Helen	357.2	mid	0	0	0.157	0.041	-	-
+Helen	357.2	left	0	0	0.11	0.044	-	-
+Helen	357.2	right	0	0	0.21	0.045	-	-
+Iceland · pink	186.7	camera	1	8	0.146	0.041	0.076	0.097,0.507
+Iceland · pink	186.7	mid	1	5	0.177	0.041	0.072	0.168,0.49
+Iceland · pink	186.7	left	2	0	0.174	0.04	-	0.569,0.872,0.131,0.5
+Iceland · pink	186.7	right	1	3	0.184	0.044	0.03	0.202,0.477
+Iceland · pink	202.9	camera	2	0	0.03	0.045	-	0.204,0.898,0.25,0.647
+Iceland · pink	202.9	mid	1	4	0.009	0.044	0.11	0.229,0.904
+Iceland · pink	202.9	left	2	0	0.031	0.038	-	0.205,0.894,0.225,0.631
+Iceland · pink	202.9	right	1	7	0.04	0.053	0.098	0.259,0.914
+Allan	44.6	camera	0	0	0.071	0.022	-	-
+Allan	44.6	mid	0	0	0.099	0.024	-	-
+Allan	44.6	left	1	7	0.155	0.026	0.058	0.35,0.875
+Allan	44.6	right	0	0	0.073	0.027	-	-
+Allan	50.0	camera	0	0	0.178	0.017	-	-
+Allan	50.0	mid	0	0	0.149	0.02	-	-
+Allan	50.0	left	1	7	0.223	0.023	0.083	0.306,0.726
+Allan	50.0	right	0	0	0.076	0.022	-	-
+Allan	54.1	camera	0	0	0.36	0.012	-	-
+Allan	54.1	mid	0	0	0.063	0.018	-	-
+Allan	54.1	left	1	8	0.096	0.024	0.048	0.252,0.739
+Allan	54.1	right	0	0	0.05	0.02	-	-
+Allan	57.4	camera	0	0	0.01	0.017	-	-
+Allan	57.4	mid	0	0	0.016	0.017	-	-
+Allan	57.4	left	0	0	0.022	0.018	-	-
+Allan	57.4	right	0	0	0.014	0.021	-	-
+Jane	923.7	camera	0	0	0.019	0.025	-	-
+Jane	923.7	mid	2	0	0.039	0.025	-	0.096,0.8,0.199,0.788
+Jane	923.7	left	1	6	0.081	0.026	0.025	0.238,0.782
+Jane	923.7	right	0	0	0.023	0.03	-	-
+Jane	925.8	camera	0	0	0.007	0.022	-	-
+Jane	925.8	mid	1	7	0.013	0.023	0.038	0.172,0.816
+Jane	925.8	left	1	8	0.022	0.026	0.057	0.183,0.821
+Jane	925.8	right	0	0	0.005	0.028	-	-
+Jane	927.9	camera	0	0	0.04	0.03	-	-
+Jane	927.9	mid	0	0	0.051	0.03	-	-
+Jane	927.9	left	1	8	0.056	0.03	0.032	0.199,0.835
+Jane	927.9	right	0	0	0.047	0.036	-	-
+Espaço Latino	378.5	camera	1	8	0.235	0.039	0.062	0.176,0.875
+Espaço Latino	378.5	mid	0	0	0.031	0.04	-	-
+Espaço Latino	378.5	left	1	5	0.158	0.043	0.081	0.204,0.664
+Espaço Latino	378.5	right	1	8	0.143	0.065	0.096	0.14,0.854
+Espaço Latino	383.4	camera	0	0	0.025	0.038	-	-
+Espaço Latino	383.4	mid	0	0	0.09	0.037	-	-
+Espaço Latino	383.4	left	0	0	0.087	0.054	-	-
+Espaço Latino	383.4	right	1	6	0.094	0.044	0.151	0.152,0.906
+Espaço Latino	388.3	camera	0	0	0.072	0.04	-	-
+Espaço Latino	388.3	mid	0	0	0.088	0.036	-	-
+Espaço Latino	388.3	left	0	0	0.1	0.057	-	-
+Espaço Latino	388.3	right	0	0	0.079	0.04	-	-
+Tiago	98.7	camera	0	0	0.084	0.017	-	-
+Tiago	98.7	mid	0	0	0.06	0.017	-	-
+Tiago	98.7	left	0	0	0.078	0.017	-	-
+Tiago	98.7	right	0	0	0.044	0.021	-	-
+Tiago	102.6	camera	0	0	0.043	0.019	-	-
+Tiago	102.6	mid	0	0	0.035	0.02	-	-
+Tiago	102.6	left	0	0	0.037	0.022	-	-
+Tiago	102.6	right	0	0	0.032	0.025	-	-
+Tiago	106.3	camera	0	0	0.053	0.021	-	-
+Tiago	106.3	mid	0	0	0.085	0.025	-	-
+Tiago	106.3	left	0	0	0.033	0.021	-	-
+Tiago	106.3	right	0	0	0.198	0.032	-	-
+Tiago	546.0	camera	0	0	0.02	0.009	-	-
+Tiago	546.0	mid	0	0	0.021	0.008	-	-
+Tiago	546.0	left	0	0	0.025	0.01	-	-
+Tiago	546.0	right	0	0	0.017	0.009	-	-
+Tiago	549.5	camera	0	0	0.054	0.013	-	-
+Tiago	549.5	mid	0	0	0.045	0.01	-	-
+Tiago	549.5	left	0	0	0.096	0.012	-	-
+Tiago	549.5	right	0	0	0.066	0.013	-	-
+Tiago	552.9	camera	0	0	0.029	0.01	-	-
+Tiago	552.9	mid	0	0	0.027	0.009	-	-
+Tiago	552.9	left	0	0	0.036	0.009	-	-
+Tiago	552.9	right	0	0	0.025	0.013	-	-
+Tiago	646.7	camera	0	0	0.049	0.015	-	-
+Tiago	646.7	mid	0	0	0.082	0.015	-	-
+Tiago	646.7	left	1	4	0.084	0.021	0.035	0.016,0.886
+Tiago	646.7	right	0	0	0.083	0.018	-	-
+Tiago	650.8	camera	0	0	0.089	0.011	-	-
+Tiago	650.8	mid	0	0	0.102	0.016	-	-
+Tiago	650.8	left	0	0	0.145	0.019	-	-
+Tiago	650.8	right	0	0	0.078	0.017	-	-
+Tiago	654.3	camera	0	0	0.018	0.012	-	-
+Tiago	654.3	mid	0	0	0.04	0.011	-	-
+Tiago	654.3	left	1	5	0.062	0.02	0.008	0.216,0.98
+Tiago	654.3	right	0	0	0.023	0.019	-	-
+Ashe	31.12	camera	0	0	0.441	0.067	-	-
+Ashe	31.12	mid	0	0	0.545	0.06	-	-
+Ashe	31.12	left	0	0	0.423	0.069	-	-
+Ashe	31.12	right	0	0	0.666	0.082	-	-
+Ashe	32.24	camera	0	0	0.255	0.018	-	-
+Ashe	32.24	mid	2	0	0.444	0.022	-	0.439,0.663,0.107,0.445
+Ashe	32.24	left	2	0	0.806	0.051	-	0.104,0.631,0.361,0.576
+Ashe	32.24	right	1	5	0.105	0.039	0.053	0.278,0.796
+Ashe	519.1	camera	0	0	0.524	0.098	-	-
+Ashe	197.9	camera	1	8	0.862	0.127	0.18	0.562,0.948
+Hugo	86.5	camera	0	0	0.038	0.023	-	-
+Hugo	86.5	mid	0	0	0.072	0.02	-	-
+Hugo	86.5	left	0	0	0.052	0.019	-	-
+Hugo	86.5	right	0	0	0.098	0.024	-	-
+Hugo	218.7	camera	1	5	0.059	0.024	0.061	0.104,0.511
+Hugo	218.7	mid	1	5	0.085	0.025	0.044	0.087,0.523
+Hugo	218.7	left	0	0	0.109	0.031	-	-
+Hugo	218.7	right	1	7	0.062	0.021	0.053	0.085,0.523
+Hugo	271.0	camera	0	0	0.28	0.031	-	-
+Hugo	271.0	mid	0	0	0.249	0.036	-	-
+Hugo	271.0	left	0	0	0.255	0.035	-	-
+Hugo	271.0	right	0	0	0.716	0.044	-	-
+Lisboa · partner	323.4	camera	1	7	0.078	0.022	0.056	0.065,0.537
+Lisboa · partner	323.4	mid	1	7	0.177	0.022	0.024	0.064,0.522
+Lisboa · partner	323.4	left	1	7	0.124	0.025	0.042	0.054,0.542
+Lisboa · partner	323.4	right	1	8	0.233	0.022	0.022	0.069,0.505
+Lisboa · partner	342.0	camera	1	3	0.075	0.046	0.072	0.107,0.273
+Lisboa · partner	342.0	mid	0	0	0.298	0.041	-	-
+Lisboa · partner	342.0	left	0	0	0.042	0.033	-	-
+Lisboa · partner	342.0	right	1	5	0.569	0.052	0.141	0.165,0.613
+Flap · follower	43.45	camera	1	5	0.489	0.025	0.101	0.077,0.257
+Flap · follower	43.45	mid	1	2	0.524	0.03	0.024	0.113,0.313
+Flap · follower	43.45	left	1	3	0.499	0.034	0.047	0.359,0.673
+Flap · follower	43.45	right	2	0	0.575	0.04	-	0.194,0.353,0.154,0.669
+Flap · follower	76.98	camera	1	8	0.312	0.018	0.03	0.132,0.676
+Flap · follower	76.98	mid	1	8	0.386	0.019	0.038	0.067,0.664
+Flap · follower	76.98	left	1	8	0.366	0.018	0.06	0.138,0.62
+Flap · follower	76.98	right	0	0	0.406	0.023	-	-
+Letícia lesson	197.7	camera	0	0	0.169	0.026	-	-
+Letícia lesson	197.7	mid	0	0	0.079	0.024	-	-
+Letícia lesson	197.7	left	1	8	0.38	0.038	0.131	0.557,0.961
+Letícia lesson	197.7	right	0	0	0.538	0.037	-	-
+Letícia lesson	210.6	camera	1	5	0.236	0.035	0.108	0.136,0.81
+Letícia lesson	210.6	mid	1	6	0.176	0.04	0.252	0.245,0.833
+Letícia lesson	210.6	left	0	0	0.04	0.051	-	-
+Letícia lesson	210.6	right	2	0	0.332	0.058	-	0.383,0.785,0.357,0.904
+Baila con Gabi	7.28	camera	1	4	0.477	0.082	0.082	0.276,0.956
+Baila con Gabi	7.28	mid	1	6	0.102	0.084	0.08	0.118,0.767
+Baila con Gabi	7.28	left	1	4	0.32	0.089	0.143	0.083,0.375
+Baila con Gabi	7.28	right	1	5	0.398	0.088	0.101	0.484,0.749
+Baila con Gabi	20.6	camera	1	7	0.386	0.051	0.051	0.216,0.718
+Baila con Gabi	20.6	mid	0	0	0.177	0.039	-	-
+Baila con Gabi	20.6	left	1	8	0.095	0.037	0.037	0.353,0.941
+Baila con Gabi	20.6	right	0	0	0.303	0.051	-	-
+Baila con Gabi	58.6	camera	0	0	0.9	0.068	-	-
+Baila con Gabi	58.6	mid	1	1	0.39	0.075	0.215	0.267,0.481
+Baila con Gabi	58.6	left	2	0	0.373	0.078	-	0.521,0.968,0.263,0.417
+Baila con Gabi	58.6	right	1	5	0.424	0.087	0.074	0.306,0.87
+Layssa	128.4	camera	0	0	0.037	0.009	-	-
+Layssa	128.4	mid	0	0	0.056	0.012	-	-
+Layssa	128.4	left	0	0	0.046	0.014	-	-
+Layssa	128.4	right	0	0	0.066	0.014	-	-
+Layssa	131.2	camera	0	0	0.051	0.016	-	-
+Layssa	131.2	mid	0	0	0.057	0.014	-	-
+Layssa	131.2	left	0	0	0.042	0.016	-	-
+Layssa	131.2	right	0	0	0.073	0.016	-	-
+Layssa	133.9	camera	0	0	0.032	0.014	-	-
+Layssa	133.9	mid	0	0	0.041	0.017	-	-
+Layssa	133.9	left	0	0	0.044	0.022	-	-
+Layssa	133.9	right	0	0	0.04	0.014	-	-
+Arthur	126.7	camera	0	0	0.068	0.013	-	-
+Arthur	126.7	mid	0	0	0.023	0.015	-	-
+Arthur	126.7	left	0	0	0.012	0.015	-	-
+Arthur	126.7	right	0	0	0.048	0.022	-	-
+Arthur	129.9	camera	0	0	0.025	0.009	-	-
+Arthur	129.9	mid	0	0	0.013	0.009	-	-
+Arthur	129.9	left	0	0	0.015	0.008	-	-
+Arthur	129.9	right	0	0	0.041	0.017	-	-
+Arthur	132.6	camera	0	0	0.025	0.011	-	-
+Arthur	132.6	mid	0	0	0.027	0.012	-	-
+Arthur	132.6	left	0	0	0.017	0.009	-	-
+Arthur	132.6	right	0	0	0.038	0.018	-	-
+Helen	308.5	camera	0	0	1.558	0.038	-	-
+Helen	308.5	mid	1	4	0.234	0.045	0.031	0.56,0.914
+Helen	308.5	left	1	5	0.098	0.052	-	0.6,0.985
+Helen	308.5	right	0	0	0.397	0.055	-	-
+Helen	341.5	camera	1	7	1.067	0.037	0.134	0.517,0.809
+Helen	341.5	mid	2	0	0.015	0.046	-	0.416,0.902,0.4,0.969
+Helen	341.5	left	0	0	0.739	0.06	-	-
+Helen	341.5	right	1	3	0.788	0.043	0.304	0.036,0.627
+Rau 25° · clockwise	0	camera	0	0	0.028	0.0	-	-
+Rau 25° · clockwise	0	mid	0	0	0.028	0.0	-	-
+Rau 25° · clockwise	0	left	0	0	0.027	0.0	-	-
+Rau 25° · clockwise	0	right	0	0	0.028	0.0	-	-
+Rau 45° · clockwise	0	camera	0	0	0.043	0.0	-	-
+Rau 45° · clockwise	0	mid	0	0	0.042	0.0	-	-
+Rau 45° · clockwise	0	left	0	0	0.042	0.0	-	-
+Rau 45° · clockwise	0	right	0	0	0.043	0.0	-	-
+Rau 65° · clockwise	0	camera	0	0	0.057	0.0	-	-
+Rau 65° · clockwise	0	mid	0	0	0.055	0.001	-	-
+Rau 65° · clockwise	0	left	0	0	0.053	0.001	-	-
+Rau 65° · clockwise	0	right	0	0	0.057	0.0	-	-
+Rau 90° · clockwise	0	camera	0	0	0.072	0.0	-	-
+Rau 90° · clockwise	0	mid	0	0	0.069	0.001	-	-
+Rau 90° · clockwise	0	left	0	0	0.066	0.002	-	-
+Rau 90° · clockwise	0	right	0	0	0.072	0.0	-	-
+Rau 25° · eight	0	camera	1	8	0.042	0.006	0.02	0.5,1.0
+Rau 25° · eight	0	mid	1	8	0.042	0.006	0.017	0.501,0.998
+Rau 25° · eight	0	left	1	8	0.041	0.006	0.016	0.503,0.995
+Rau 25° · eight	0	right	1	8	0.042	0.006	0.02	0.5,1.0
+Rau 45° · eight	0	camera	1	8	0.066	0.009	0.032	0.5,1.0
+Rau 45° · eight	0	mid	1	8	0.064	0.009	0.025	0.502,0.995
+Rau 45° · eight	0	left	1	8	0.062	0.008	0.022	0.504,0.99
+Rau 45° · eight	0	right	1	8	0.066	0.009	0.032	0.5,1.0
+Rau 65° · eight	0	camera	1	8	0.086	0.012	0.041	0.5,1.0
+Rau 65° · eight	0	mid	1	8	0.083	0.011	0.033	0.502,0.994
+Rau 65° · eight	0	left	1	8	0.08	0.011	0.026	0.504,0.988
+Rau 65° · eight	0	right	1	8	0.086	0.012	0.041	0.5,1.0
+Rau 90° · eight	0	camera	1	8	0.109	0.015	0.052	0.5,1.0
+Rau 90° · eight	0	mid	1	8	0.104	0.014	0.04	0.502,0.993
+Rau 90° · eight	0	left	1	8	0.099	0.014	0.032	0.504,0.986
+Rau 90° · eight	0	right	1	8	0.109	0.015	0.052	0.5,1.0
+Body roll 25° · clockwise	0	camera	0	0	0.032	0.0	-	-
+Body roll 25° · clockwise	0	mid	0	0	0.032	0.0	-	-
+Body roll 25° · clockwise	0	left	0	0	0.032	0.0	-	-
+Body roll 25° · clockwise	0	right	0	0	0.032	0.0	-	-
+Body roll 45° · clockwise	0	camera	0	0	0.045	0.001	-	-
+Body roll 45° · clockwise	0	mid	0	0	0.045	0.0	-	-
+Body roll 45° · clockwise	0	left	0	0	0.045	0.001	-	-
+Body roll 45° · clockwise	0	right	0	0	0.045	0.001	-	-
+Body roll 65° · clockwise	0	camera	0	0	0.056	0.001	-	-
+Body roll 65° · clockwise	0	mid	0	0	0.055	0.001	-	-
+Body roll 65° · clockwise	0	left	0	0	0.055	0.001	-	-
+Body roll 65° · clockwise	0	right	0	0	0.056	0.001	-	-
+Body roll 90° · clockwise	0	camera	0	0	0.067	0.003	-	-
+Body roll 90° · clockwise	0	mid	0	0	0.066	0.003	-	-
+Body roll 90° · clockwise	0	left	0	0	0.066	0.003	-	-
+Body roll 90° · clockwise	0	right	0	0	0.067	0.003	-	-
+Body roll 25° · eight	0	camera	1	8	0.031	0.002	0.002	0.398,0.902
+Body roll 25° · eight	0	mid	1	8	0.031	0.002	0.002	0.403,0.9
+Body roll 25° · eight	0	left	1	8	0.03	0.002	0.002	0.409,0.897
+Body roll 25° · eight	0	right	1	8	0.031	0.002	0.002	0.398,0.902
+Body roll 45° · eight	0	camera	1	8	0.043	0.004	0.009	0.397,0.903
+Body roll 45° · eight	0	mid	1	8	0.042	0.004	0.002	0.405,0.9
+Body roll 45° · eight	0	left	1	8	0.042	0.004	0.003	0.413,0.897
+Body roll 45° · eight	0	right	1	8	0.043	0.004	0.009	0.397,0.903
+Body roll 65° · eight	0	camera	1	8	0.053	0.007	0.011	0.397,0.903
+Body roll 65° · eight	0	mid	1	8	0.052	0.006	0.008	0.403,0.901
+Body roll 65° · eight	0	left	1	8	0.051	0.006	0.006	0.411,0.899
+Body roll 65° · eight	0	right	1	8	0.053	0.007	0.011	0.397,0.903
+Body roll 90° · eight	0	camera	1	8	0.066	0.011	0.021	0.395,0.905
+Body roll 90° · eight	0	mid	1	8	0.063	0.011	0.014	0.399,0.904
+Body roll 90° · eight	0	left	1	8	0.06	0.01	0.014	0.403,0.903
+Body roll 90° · eight	0	right	1	8	0.066	0.011	0.021	0.395,0.905

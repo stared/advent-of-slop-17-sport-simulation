@@ -1,4 +1,4 @@
-// Run with node studies/rau-directions.mjs. Sample the posed rig after leg constraints.
+// Run with node studies/rau-directions.mjs. Add --roll for Body roll. Sample the posed rig after leg constraints.
 import { pose, settings, tau, period } from '../src/model.ts'
 
 // Output arrays in order
@@ -6,6 +6,7 @@ import { pose, settings, tau, period } from '../src/model.ts'
 // hip — height lag vs forward in degrees, pelvic pitch lag vs forward, height power fractions H1 and H2
 // sternum, head — height lag of hips vs hip-relative landmark in degrees, relative and world H1
 // amplitudes (cm), world vertical range (cm), signed side area (cm²), forward peak time (s)
+const figure = process.argv.includes('--roll') ? 5 : 4
 const n = 400
 const sum = a => a.reduce((s, v) => s + v, 0)
 const dot = (a, b) => sum(a.map((x, i) => x * b[i]))
@@ -43,8 +44,8 @@ function spatial(bends, h) {
 }
 
 for (const bend of [5,15,25,35,45,50,55,60,65,70,75,80,85,90]) {
-  for (const hipPath of ['clockwise','counterclockwise','eight']) {
-    Object.assign(settings,{figure:4,bend,hipPath})
+  for (const hipPath of figure === 4 ? ['clockwise','counterclockwise','eight'] : ['clockwise','eight']) {
+    Object.assign(settings,{figure,bend,hipPath})
     const poses = Array.from({length:n}, (_,i) => pose(i/n))
     const series = f => centred(poses.map(f))
     const frames = poses.map(p => [...p.frames,p.neck])
