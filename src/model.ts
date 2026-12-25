@@ -97,7 +97,7 @@ export const mobility = Array.from({ length: 17 }, (_, i) => {
     // Side bending is shared by the lumbar spine and neck. The ribs
     // are less mobile. These weights sum to one over the 17 intervals.
     side: (1 + 0.21 * Math.cos(tau * level / 17)) / 17,
-    flex: (8.8 + 5.2 * Math.sin(Math.PI * level / 9)) * lumbar + 3.0 * ribs + 4.5 * neck,
+    flex: (8.8 + 5.2 * Math.sin(Math.PI * level / 9)) * lumbar + 3.6 * ribs + 4.5 * neck,
     extend: 3 * lumbar + 2.4 * ribs + 6 * neck,
   }
 })
@@ -161,8 +161,10 @@ function waveTime(i: number) {
 }
 
 export function hipPeak() {
-  // Let the ribs retreat before the front leg accepts the hips.
-  return waveTime(9) + 1.38
+  // At moderate depth the shoulders lead the hips by about a sixth
+  // of a cycle. Deep folds need more time for the ribs to retreat
+  // before the hips arrive or the pressure moves beyond the front foot.
+  return waveTime(9) + 0.94 + 0.44 * (settings.bend / 90) ** 4
 }
 
 function bodyRoll(phase: number, size: number) {
