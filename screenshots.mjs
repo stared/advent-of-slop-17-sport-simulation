@@ -21,7 +21,7 @@ try {
     await trails.click()
     await page.addStyleTag({
       content: `
-      advent-badge, #app > :is(nav, aside, .transport, #info) { display:none }
+      advent-badge, #app > :is(nav, aside, .playback, .credits) { display:none }
       #app { display:block; padding:0; background-position:0 0;
         background: radial-gradient(ellipse 52% 96% at 70% 50%, #202c49, #111629 54%, #090b14) }
       header { top:49%; left:9%; transform:translateY(-50%) }

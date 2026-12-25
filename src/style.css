@@ -113,7 +113,7 @@ section {
   position: relative;
   grid-area: 1/2/-1/3;
   align-self: stretch;
-  margin: 1vh 0 111px;
+  margin: 1vh 0 74px;
   overflow: hidden;
 }
 canvas {
@@ -155,11 +155,9 @@ canvas {
 }
 .credits a:hover,
 .credits a:focus-visible {
+  color: white;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-#info {
-  margin-bottom: 7px;
 }
 :focus-visible {
   outline: 2px solid var(--gold);
@@ -182,55 +180,6 @@ p {
 }
 .summary.turn p {
   min-height: 4.8em;
-}
-.timeline {
-  margin: 0 6px;
-}
-#time {
-  width: calc(100% + 12px);
-  margin: 0 -6px;
-  height: 24px;
-  position: relative;
-  background-size: calc(100% - 12px) 2px;
-  background-image: linear-gradient(to right, #c6ac8b99 var(--pos), #62698088 var(--pos));
-}
-#stops {
-  position: relative;
-  height: 32px;
-}
-#stops button {
-  position: absolute;
-  transform: translateX(-50%);
-  justify-content: center;
-  min-width: 44px;
-  font-size: 13px;
-  height: 32px;
-}
-#stops button::before,
-#stops button::after {
-  content: '';
-  position: absolute;
-  background: currentColor;
-  pointer-events: none;
-}
-#stops button::before {
-  top: 31px;
-  width: 1px;
-  height: 13px;
-  transform-origin: top;
-  transform: skewX(var(--skew));
-  opacity: 0.55;
-}
-#stops button::after {
-  top: 41px;
-  left: calc(50% + var(--offset) - 3px);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-#stops button:hover,
-#stops [aria-pressed='true'] {
-  color: var(--gold);
 }
 .adjust {
   margin: clamp(22px, 4vh, 42px) 0;
@@ -404,53 +353,6 @@ select {
 option {
   background: #151928;
 }
-dialog {
-  background: #101422;
-  border: 1px solid #30364a;
-  border-radius: 12px;
-  width: min(560px, 94%);
-  padding: 30px;
-}
-dialog::backdrop {
-  background: #030611ba;
-}
-dialog h2 {
-  font-size: 30px;
-}
-dialog p {
-  font-size: 14px;
-}
-dialog .byline {
-  margin-top: 4px;
-  color: #f6f5f2;
-}
-.byline span {
-  margin: 0 4px;
-}
-.byline a {
-  white-space: nowrap;
-}
-dialog details {
-  margin: 0;
-  border-top: 1px solid var(--rule);
-}
-dialog details:first-of-type {
-  margin-top: 20px;
-}
-dialog summary {
-  justify-content: space-between;
-  padding: 12px 0;
-  color: #f6f5f2;
-  font-weight: 600;
-}
-dialog details p {
-  margin: 0 0 14px;
-  color: #c3c6d6;
-}
-#close {
-  float: right;
-  font-size: 26px;
-}
 a {
   color: var(--gold);
 }
@@ -460,44 +362,58 @@ a {
     grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   aside {
+    padding: 36px 0 0;
     align-self: safe center;
   }
-  #app:has(#physics[open]) aside {
-    padding: 36px 0 16px;
+  /* Leave room for both curves so expanding them never moves the controls. */
+  #physics {
+    height: 258px;
+    margin-top: 12px;
   }
-  #app:has(#physics[open]) #physics {
+  .adjust {
+    margin: 16px 0;
+  }
+  .slider {
     margin-top: 10px;
-  }
-  #app:has(#physics[open]) .slider {
-    margin-top: 8px;
-    row-gap: 3px;
-  }
-  #app:has(#physics[open]) .adjust {
-    margin: 8px 0;
+    row-gap: 4px;
   }
   .summary:not(.turn) p {
     min-height: 6.4em;
   }
 }
 @media (min-width: 901px) and (max-height: 740px) {
-  aside {
-    padding: 36px 0 12px;
+  #physics {
+    height: 220px;
+    margin-top: 6px;
   }
-  #physics[open] .graph {
+  .graph {
     margin-top: 5px;
   }
-  #physics[open] .graph svg {
+  .graph svg {
     height: clamp(30px, 7vh - 11px, 40px);
   }
-  #app:has(#physics[open]) .summary p {
+  .summary p {
     margin-top: 5px;
   }
-  #app:has(#physics[open]) .slider {
+  .adjust {
+    margin: 8px 0;
+  }
+  .slider {
     margin-top: 5px;
     row-gap: 0;
   }
-  #app:has(#physics[open]) #physics {
-    margin-top: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #physics::details-content {
+    overflow: hidden;
+    interpolate-size: allow-keywords;
+    height: 0;
+    opacity: 0;
+    transition: height 220ms ease, opacity 180ms ease, content-visibility 220ms allow-discrete;
+  }
+  #physics[open]::details-content {
+    height: auto;
+    opacity: 1;
   }
 }
 @media (min-width: 901px) and (max-width: 1210px) {
@@ -564,14 +480,6 @@ a {
     max-width: 100%;
     margin: 24px 0 0;
   }
-  #info {
-    position: absolute;
-    top: 45px;
-    min-height: 40px;
-    right: 5%;
-    margin: 0;
-    font-size: 12px;
-  }
   aside {
     display: contents;
   }
@@ -611,28 +519,13 @@ a {
   }
 }
 @media (max-width: 520px) {
-  #info {
-    font-size: 12px;
-  }
   .legend {
     justify-content: space-between;
     gap: 6px;
   }
 }
 @media (max-width: 355px) {
-  dialog {
-    padding: 18px;
-  }
-  dialog h2 {
-    font-size: 26px;
-  }
-  .byline span {
-    margin: 0;
-  }
   h1 {
     font-size: 24px;
-  }
-  #info {
-    top: 40px;
   }
 }

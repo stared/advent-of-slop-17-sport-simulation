@@ -1,12 +1,14 @@
 # Physics of Zouk
 
-By [Piotr Migdał](https://p.migdal.pl/) · [Source on GitHub](https://github.com/stared/advent-of-slop-17-sport-simulation)
+By [Piotr Migdał](https://p.migdal.pl/)
 
 Pati & Luke’s [Organic Flow](https://organicflow.pl/en/about) influenced how I modeled the connection between weight transfer and movement through the spine.
 
 A browser-based study of six Brazilian Zouk figures for [Advent of AI Slop, day 17](https://advent-of-slop.quesma.com). Drag to orbit, scroll to zoom, press Space to pause and use the arrow keys to advance by 0.05 seconds. Open **Inertia & torque** to inspect a moment on either curve.
 
-Switch movements or select a named phase to see the dancer step into the next pose. The loop clock holds during the transition and resumes if it was playing. Selecting Rau starts the scoop at zero seconds. Manual camera angles and zoom carry over. The default camera glides to the view for each figure. Frame stepping, graph scrubbing and reduced-motion mode stay immediate.
+The [research notes](./NOTES.md) document how video comparisons, biomechanics references and feedback shaped each figure. The [movement sources](#sources) include links to individual demonstrations.
+
+Switch movements to see the dancer step into the next pose. The loop clock holds during the transition and resumes if it was playing. Selecting Rau starts the scoop at zero seconds. Manual camera angles and zoom carry over. The default camera glides to the view for each figure. Frame stepping, graph scrubbing and reduced-motion mode stay immediate.
 
 ## Movement model
 
@@ -30,7 +32,7 @@ In all four waves a sine travels through the local bends at equal time intervals
 
 Blue points form 24 vertebrae and a sacrum along 16 fixed-length links. In turns, a short gold line shows the direction of the measurement axis above the head. Hide **Body** to see the full axis against the spine. The glowing arrow follows the chest in a plane perpendicular to the axis and expands in overhead views. In waves, the graphs use a horizontal axis through the sacrum. It runs back to front in Snake and Tree and right to left in Rau and Body roll. Switch on **Pelvic tilt** to see a short gold arc rock with the pelvis.
 
-Each bright tip marks a current position. Its pink trail fades over the preceding three quarters of a cycle (three seconds of model time). Pause for labels or pick a phase to isolate one point. Trails start on for waves. In Snake and Tree they follow the head, ribs and sacrum. In Rau and Body roll they follow the head, sternum and midpoint between the hip joints. In turns, enable **Trails** to follow the head, sternum and wrists. Your choice carries across figures. The anatomy review links open with trails hidden.
+Each bright tip marks a current position. Its pink trail fades over the preceding three quarters of a cycle (three seconds of model time). Pause for labels. Trails start on for waves. In Snake and Tree they follow the head, ribs and sacrum. In Rau and Body roll they follow the head, sternum and midpoint between the hip joints. In turns, enable **Trails** to follow the head, sternum and wrists. Your choice carries across figures. The anatomy review links open with trails hidden.
 
 The WebGL renderer adds light from the body, hair, spine, trails and axis in linear RGB before mapping the result to the display. The white tips and pink trails are small 3D Gaussian light sources. Their brightness depends on how much of the dancer lies between the light and the camera. The renderer approximates this using the first entry and exit along each ray and an illustrative attenuation coefficient. Overlapping limbs can hide further layers from this calculation. The surface and spine use glowing points. This is a visual aid, with no simulation of tissue scattering.
 
@@ -40,7 +42,12 @@ Leg positions follow foot contact and pelvic motion via inverse kinematics. The 
 
 The hair has 288 tapered strands that interpolate between 23 simulated chains of nine links each. Gravity, damping and bend resistance act on the chains 64 times a second. Neighboring chains move together near the scalp and spread out at the tips. Contact with the head, neck, shoulders and back is approximate. The browser caches one loop so the hair follows the same path when you scrub backward.
 
+For positive torque, point your right thumb along the axis. In turns it points toward the upper end of the axis, in Snake and Tree toward the dancer’s front, and in Rau and Body roll toward her left. Your fingers curl in the positive direction. The model sums m r² for inertia and the axial component of r × m a for torque. Positions are relative to the moving axis and accelerations use the room as a fixed frame. Point masses represent the trunk (24.8 kg), head (4.6 kg) and arms (3.3 kg each). These estimates exclude the legs, individual partner forces and joint loads.
+
 ## Anatomy review
+
+Compare [the hip paths in both waves](https://p.migdal.pl/advent-of-slop-17-sport-simulation/waves.html), [Rau and the two directions of each turn](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) or [all eight movements before and after the support changes](https://p.migdal.pl/advent-of-slop-17-sport-simulation/movement-review.html). The earlier studies also show [Rau trails](./public/rau-trails.png), [Rau at 90°](./public/rau-comparison.mp4) and [Body roll at 90°](./public/body-roll-comparison.mp4).
+
 
 In the [illustrated comparison](./public/visual-study.pdf), the first two pages hold the camera and time fixed across two versions of the dancer. Look at the inside of the diagonal leg in Tree at 1.00 s. The previous mesh narrowed and widened abruptly here. The next pages place the model beside OpenStax drawings and show the forward waves and turns. [Page 7](./public/visual-study.pdf#page=7) compares the hip paths from two passages of Jane’s lesson with both versions of Rau. The [review sheets](./public/review.pdf) link 144 stills to the corresponding camera angles and times in the live model.
 
