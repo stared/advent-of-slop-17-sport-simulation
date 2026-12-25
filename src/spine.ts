@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { randomSequence } from './points'
 import type { Pose } from './model'
-import { link, spineLength } from './rig.ts'
+import { segments } from './column.ts'
 
 // Each vertebra is a small cloud in its own local frame. Most of the
 // lights sit on the rounded body. The wings and rear process give the
@@ -48,24 +48,10 @@ function sacrum(rand: () => number) {
   })
 }
 
-// Spread 5 lumbar, 12 thoracic and 7 cervical vertebrae over the same
-// 16-link motion path. The smaller neck vertebrae are closer together.
-const heights = [...Array(5).fill(0.035), ...Array(12).fill(0.026), ...Array(7).fill(0.0195)]
-const total = heights.reduce((a, b) => a + b, 0)
 const up = new V(0, 1, 0)
-function location(p: Pose, distance: number) {
-  const n = distance / link
-  const i = Math.min(15, Math.floor(n))
-  const rotation = p.frames[i]!.clone().slerp(p.frames[i + 1]!, n - i)
-  const offset = p.spine[i]!.clone().lerp(p.spine[i + 1]!, n - i)
-  // Gentle front-to-back curvature within the torso, separate from the
-  // larger bends and twists animated by the kinematic chain.
-  const depth = -0.003 + 0.018 * Math.sin(distance * 12.3 + 0.28)
-  return offset.add(new V(0, 0, depth).applyQuaternion(rotation))
-}
 export function spineSamples() {
   const rand = randomSequence()
-  const bones = heights.map(() => vertebra(rand))
+  const bones = segments.map(() => vertebra(rand))
   const base = sacrum(rand)
   const count = base.length + bones.reduce((sum, dots) => sum + dots.length, 0)
   const positions = new BufferAttribute(new Float32Array(count * 3), 3)
@@ -83,24 +69,16 @@ export function spineSamples() {
     }
     matrix.makeRotationFromQuaternion(p.frames[0]!).setPosition(p.pivot)
     place(base)
-    let h = 0
-    let low = location(p, 0)
-    for (const [i, height] of heights.entries()) {
-      const span = (height * spineLength) / total
-      const high = location(p, h + span)
-      const frame = (h + span / 2) / link
-      const j = Math.floor(frame)
-      const twist = p.frames[j]!.clone().slerp(p.frames[j + 1]!, frame - j)
+    for (const [i, twist] of p.rotations.entries()) {
+      const low = p.column[i]!, high = p.column[i + 1]!
       const align = new Quaternion().setFromUnitVectors(
         up.clone().applyQuaternion(twist),
         high.clone().sub(low).normalize(),
       )
       const width = 0.043 - 0.016 * (i / 23)
       size.set(width, low.distanceTo(high), width * 0.77)
-      matrix.compose(low.lerp(high, 0.5), align.multiply(twist), size)
+      matrix.compose(low.clone().lerp(high, 0.5), align.multiply(twist), size)
       place(bones[i]!)
-      low = high
-      h += span
     }
     positions.needsUpdate = true
   }

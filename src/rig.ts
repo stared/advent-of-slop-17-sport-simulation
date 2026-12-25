@@ -21,7 +21,6 @@ export const hipOffsets = [-1, 1].map((side) => joint('UpLeg', side).sub(restRoo
 export const spineLength = joint('Head').y - restRoot.y
 export const link = spineLength / 16
 export const shoulderLevel = 12
-export const restSpine = Array.from({ length: 17 }, (_, i) => restRoot.clone().add(new V(0, i * link, 0)))
 
 // Local -Y runs along the segment. Its plane of flexion fixes the twist.
 export function basis(along: V, forward: V) {

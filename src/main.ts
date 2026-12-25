@@ -153,7 +153,7 @@ function phaseStops() {
       },
       {
         name: 'Catch',
-        seconds: 0.9,
+        seconds: period / 4,
         point: 2,
         cue: 'At the front of the oval, the hips move straight down as the knees bend.',
       },

@@ -1,7 +1,8 @@
+import { articulate, bindSpine, segments } from './column.ts'
 import { supportPlan, type Transfer } from './support.ts'
 import { groundedFeet, leg, placePelvis, turningStep } from './steps.ts'
 import { Vector3 as V, Quaternion } from 'three'
-import { dimensions, hands, hipOffsets, joint, link, restSpine, shoulderLevel, spineLength } from './rig.ts'
+import { dimensions, hands, hipOffsets, joint, link, restRoot, shoulderLevel, spineLength } from './rig.ts'
 export const tau = 2 * Math.PI
 const X = new V(1, 0, 0),
   Y = new V(0, 1, 0),
@@ -32,13 +33,15 @@ function lateralAngles(phase: number) {
   // Distribute that turn as a travelling wave, keeping the sacrum tangent.
   const turn = 8 * bow / (spineLength + neckLength)
   const angles = [0, 0]
-  let vertical = link, lateral = 0
   for (let i = 2; i <= 17; i++) {
-    const angle = angles[i - 1]! + turn / 16 * wave((i - 1.5) / 16)
-    angles.push(angle)
-    const length = i === 17 ? neckLength : link
-    vertical += length * Math.cos(angle)
-    lateral += length * Math.sin(angle)
+    angles.push(angles[i - 1]! + turn / 16 * wave((i - 1.5) / 16))
+  }
+  let vertical = neckLength * Math.cos(angles[17]!)
+  let lateral = neckLength * Math.sin(angles[17]!)
+  for (const { base, mix, step } of segments) {
+    const angle = angles[base]! * (1 - mix) + angles[base + 1]! * mix
+    vertical += step * link * Math.cos(angle)
+    lateral += step * link * Math.sin(angle)
   }
   // Rotate the chain as a whole to satisfy the two horizontal endpoints.
   const tilt = -Math.asin((head - hip) / Math.hypot(vertical, lateral)) - Math.atan2(lateral, vertical)
@@ -50,10 +53,9 @@ function lateralAngles(phase: number) {
 // Locate it in the same coordinate that the Front view displays.
 export function ribPeak() {
   const right = (t: number) => {
-    const { hip, angles, tilt } = lateralAngles(t * tau / period)
-    let x = hip
-    for (let i = 1; i <= ribs; i++) x -= link * Math.sin(tilt + angles[i]!)
-    return x
+    const { hip, frame } = lateralAngles(t * tau / period)
+    const frames = Array.from({ length: 17 }, (_, i) => frame(i))
+    return hip + articulate(new V(), frames, frame(17)).spine[ribs]!.x
   }
   let t = period / 4 + sideDelay(ribFraction)
   for (let step = period / 16; step > 0.0001; step /= 2) {
@@ -80,47 +82,57 @@ function lateralWave(phase: number) {
   }
 }
 
-// A travelling cosine in pitch gives a travelling sine in local bend.
-// Use a positive envelope so the ribs bend less without changing timing.
-const joints = Array.from({ length: 17 }, (_, i) => {
-  const u = (i + 0.5) / 17
-  return { u, mobility: 1 + 0.63 * Math.cos(tau * u) }
-})
-function bendPerSwing(lag: number) {
-  // Symmetry cancels the odd component about the middle. Scale the even
-  // component so the head receives the same swing as the pelvis.
-  const projection = joints.reduce((sum, { u, mobility }) =>
-    sum + mobility * Math.cos(lag * (u - 0.5)), 0)
-  return 2 * Math.sin(lag / 2) / projection
-}
+// Flexion and extension excursions of each motion interval relative to
+// the bind posture. The lumbar region opens progressively above L5,
+// the rib cage shares a smaller bend, and the neck finishes the wave.
+const mobility = [
+  [5, 3], [6, 3], [8, 3], [9, 3], [9, 3],
+  ...Array.from({ length: 8 }, () => [2.4, 2.4]),
+  ...Array.from({ length: 4 }, () => [6, 6]),
+].map(([flex, extend], j) => ({
+  u: (j + 0.5) / 17,
+  mean: (flex! - extend!) / 2,
+  range: (flex! + extend!) / 2,
+}))
 
-function travellingPitch(phase: number, lag: number, swing: number, bias: number, curve: number) {
-  const amplitude = swing * bendPerSwing(lag)
-  const angles = [bias + swing * Math.cos(phase)]
-  for (const { u, mobility } of joints) {
-    // Bias flexion toward the lower back and leave the neck near neutral.
-    const mean = curve * (1 + Math.cos(Math.PI * u)) / joints.length
-    const bend = amplitude * Math.sin(phase - lag * u)
-    angles.push(angles.at(-1)! + mobility * (mean + bend))
+// Separate a travelling field of relative joint rotations from the
+// inclination of the whole torso. A common rotation cannot change the
+// bend at any joint. Both terms have exactly one temporal harmonic.
+function sagittal(phase: number, size: number, ascending: boolean) {
+  const delay = ascending ? 0.75 : settings.delay
+  const span = tau * delay / period
+  const crest = ascending ? 3.24 : waveTime(0) - period / 4
+  const wave = phase - tau * crest / period
+  // For a small wave the bend scales with the excursion. In a deep
+  // fold the hips take the remaining angle as spinal mobility runs out.
+  // When the roll delay reaches zero, the spine moves as a single unit.
+  const demand = size * (ascending ? 2.12 : 2.45 * Math.sin(span / 2))
+  const magnitude = demand / (1 + demand ** 4) ** 0.25
+  const angles = [0]
+  let total = 0
+  for (const { u, mean, range } of mobility) {
+    const bend = mean + range * Math.cos(wave + (ascending ? -span : span) * u)
+    angles.push(angles.at(-1)! + magnitude * bend)
+    if (angles.length <= shoulderLevel + 1) total += angles.at(-1)!
   }
-  return (i: number) => rot(X, angles[i]!)
+  const peak = ascending ? 2.53 : waveTime(8.5)
+  const tilt = size * (34 + 59 * Math.cos(phase - tau * peak / period))
+  const hinge = tilt - total / shoulderLevel
+  return (i: number) => rot(X, (hinge + angles[i]!) * Math.PI / 180)
 }
 
 // Both waves use the hip sockets as the root of the leg chain. Orient
 // the sacrum around that midpoint so pitch cannot lift the hip trail.
 const hipCentre = hipOffsets[0]!.clone().lerp(hipOffsets[1]!, 0.5)
 function standingWave(frame: (i: number) => Quaternion, orbit: number, stride: number,
-  radius: number, drop: number, centre: number, slope = 0) {
+  radius: number, drop: number, centre: number) {
   // At the forward extremum horizontal speed is zero
   // and vertical speed is negative. The comparison page changes height only.
   const vertical = settings.hipPath === 'eight'
     ? Math.sin(2 * orbit)
     : (settings.hipPath === 'counterclockwise' ? -1 : 1) * Math.cos(orbit)
   const forward = stride * (centre + radius * Math.sin(orbit))
-  // A descending roll transfers weight onto a yielding front leg.
-  // Incline its oval in proportion to reach. Keep the study eight level.
-  const yieldAtFront = settings.hipPath === 'eight' ? 0 : slope * (forward - stride * centre)
-  const height = 0.85 + stride * (drop * vertical - 0.077) - yieldAtFront
+  const height = 0.85 + stride * (drop * vertical - 0.077)
   const pelvis = frame(0)
   const pivot = new V(0, height, forward).sub(hipCentre.clone().applyQuaternion(pelvis))
   return { pivot, forward, pelvis, frame, neck: frame(17), stride }
@@ -128,13 +140,8 @@ function standingWave(frame: (i: number) => Quaternion, orbit: number, stride: n
 
 function stationaryRau(t: number, size: number) {
   const phase = tau * t
-  const degree = size * Math.PI / 180
-  // Pitch leads the ribs. Bias the swing around a more upright trunk,
-  // leaving room to open behind vertical before the ascending curl.
-  const frame = travellingPitch(phase - tau * 2.24 / period, tau * 0.75 / period,
-    59 * degree, 24 * degree, 13 * degree)
-  const orbit = phase + 0.14 * Math.sin(phase)
-  return standingWave(frame, orbit, size ** 0.7, 0.147, 0.055, 0.004)
+  const frame = sagittal(phase, size, true)
+  return standingWave(frame, phase, size ** 0.7, 0.16, 0.064, 0.004)
 }
 
 function waveTime(i: number) {
@@ -142,25 +149,15 @@ function waveTime(i: number) {
 }
 
 export function hipPeak() {
-  // Leave the hips behind the rib crest by just over a quarter cycle.
-  return waveTime(9) + 1.16
+  // Let the ribs retreat before the front leg accepts the hips.
+  return waveTime(9) + 1.38
 }
 
 function bodyRoll(phase: number, size: number) {
-  const lag = tau * settings.delay / period
-  const mid = phase - tau * waveTime(8.5) / period
-  // A common hinge adds no local curvature. Resolve the swing into
-  // a travelling component and the remaining in-phase motion about
-  // the hips. Bound the total spinal bend even for a long wave.
-  const amplitude = 1.04 * size
-  const demand = amplitude * joints.length * bendPerSwing(lag)
-  const swing = amplitude / (1 + (demand / 1.19) ** 4) ** 0.25
-  const hinge = (amplitude - swing * Math.cos(lag / 2)) * Math.cos(mid)
-  const frame = travellingPitch(mid - lag / 2, -lag, swing,
-    0.59 * size + hinge, 0.14 * lag * swing)
+  const frame = sagittal(phase, size, false)
   const orbit = phase - tau * hipPeak() / period + Math.PI / 2
   const stride = Math.sqrt(size)
-  return standingWave(frame, orbit, stride, 0.163, 0.052, -0.02 * size, 0.27 * stride)
+  return standingWave(frame, orbit, stride, 0.145, 0.054, -0.012 * size)
 }
 
 // Read the actual tilt crest after superposing the hinge and wave.
@@ -171,7 +168,8 @@ export function rollPeak(i: number) {
     const q = bodyRoll(quarter * tau / 4, size).frame(i)
     return 2 * Math.atan2(q.x, q.w)
   }
-  return period * Math.atan2(pitch(1) - pitch(3), pitch(0) - pitch(2)) / tau
+  const phase = Math.atan2(pitch(1) - pitch(3), pitch(0) - pitch(2))
+  return period * ((phase + tau) % tau) / tau
 }
 
 // The two waves distribute the fold differently. Calibrate against the
@@ -370,25 +368,20 @@ export function assemblePose(
 ) {
   const pelvis = frames[0]!
   const hipsInSpace = placePelvis(pivot, pelvis, feet, softness)
-  const spine = [pivot]
-  const masses: [V, number][] = []
-  for (const frame of frames.slice(1)) {
-    const point = spine.at(-1)!.clone().add(new V(0, link, 0).applyQuaternion(frame))
-    spine.push(point)
-    masses.push([point, 1.55])
-  }
+  const { column, rotations, spine } = articulate(pivot, frames, neck)
+  const masses: [V, number][] = spine.slice(1).map(point => [point, 1.55])
   const local = (origin: V, q: Quaternion, x: number, y: number, z: number) =>
     new V(x, y, z).applyQuaternion(q).add(origin)
   // Sternum: front of the mid-chest, on the rib-bearing level of the spine.
   // It is the leading chest point in Body roll and Rau.
-  const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12)
+  const sternum = local(spine[10]!, frames[10]!, 0, 0, 0.12 + restRoot.z - bindSpine[10]!.z)
   const chest = frames[shoulderLevel]!
   const head = local(spine[16]!, neck, 0, neckLength, 0.035)
   masses.push([head, 4.6])
   const limbs = arms.map(({ girdle, arm, fore, palm }, i) => {
     const s = i === 0 ? -1 : 1
     const clavicle = joint('Clavicle', s)
-      .sub(restSpine[shoulderLevel]!)
+      .sub(bindSpine[shoulderLevel]!)
       .applyQuaternion(chest)
       .add(spine[shoulderLevel]!)
     const shoulder = joint('Arm', s).sub(joint('Clavicle', s)).applyQuaternion(girdle).add(clavicle)
@@ -420,7 +413,7 @@ export function assemblePose(
   // sacrum pivot and in front of the coccyx. Use it as the hip trail point.
   const hips = limbs[0]!.hip.clone().add(limbs[1]!.hip).multiplyScalar(0.5)
   return {
-    spine,
+    spine, column, rotations,
     frames,
     head,
     neck,

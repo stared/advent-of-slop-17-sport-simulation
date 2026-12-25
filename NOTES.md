@@ -2,6 +2,30 @@
 
 23 December 2026 · [Matched cycles and trails](https://p.migdal.pl/advent-of-slop-17-sport-simulation/scoop-review.html) · [Six frames at 90°](public/phases/rau.png) · [Hip paths at the catch](public/phases/oval.png)
 
+## Where the forward bend happens · 25 December 2026
+
+**Trunk inclination, lumbar shape and lumbar motion answer different questions.** The trunk angle follows the hip-to-shoulder line. The signed shape here is the orientation of the displayed L1 axis minus that of L5, in the sagittal plane. Positive values mean forward rounding. Movement toward flexion can begin while the back is still arched. The change from the model’s resting shape measures that motion. The displayed angles exclude the lumbosacral joint and cannot be compared directly to radiographic L1–S1 measurements.
+
+The starting point was `8a2f9d9`. Its mesh followed a straight reference chain. The lights used a separate sinusoidal depth offset. That produced a resting L5-to-L1 angle of −17.6°. The rebuilt model integrates 24 fixed-length links from a curved bind posture, with 17 motion intervals including the head. Skin, lights and landmarks now follow that column. The resting L5-to-L1 angle is −21.0°. The lower lumbar region retains more of the arch, the upper region takes more of the rounding and the pelvis carries increasing depth as spinal excursion saturates. Those distributions are animation choices.
+
+| Figure and max bend | Peak forward shape before | Rebuilt peak | Shape at deepest trunk tilt | Peak rounding time |
+| --- | ---: | ---: | ---: | ---: |
+| Body roll 45° | −3.7° | +6.2° | −1.2° | 0.39 s |
+| Body roll 90° | +3.9° | +10.3° | +2.4° | 0.39 s |
+| Rau 45° | −5.9° | +5.7° | −9.4° | 3.38 s |
+| Rau 90° | +6.5° | +10.4° | −6.7° | 3.38 s |
+
+With 83% arm reach and 1.4 s wave delay, the 45° Body roll reaches maximum trunk inclination around 0.98 s. At that instant a rigid hip hinge retains −21° and a simultaneous rounded fold reaches +6.2°. Both illustrative controls use the same feet, hip midpoint and shoulder-line tilt as the wave. The wave has already begun to unfold. In Rau the deepest tilt precedes the rounding. For both figures at 45° the posterior mesh also rounds with three different choices of lower reference height. Its angles vary substantially with the landmarks.
+
+I sampled 400 times per cycle, separating hip translation, pelvic pitch and local bends by sine and cosine projection. Across 324 combinations of figure, depth, delay and reach, the largest error in peak trunk inclination was 0.013° and the first-harmonic pitch peaks kept their order. At zero delay the spine hinges as a unit. The hip orbits now use a single sine and cosine pair. In Rau the front is at 1 s. In Body roll the hips follow the rib wave by 1.38 s. The sternum still turns tightly in deep Rau.
+
+### Biomechanics references
+
+- [Standing lordosis distribution, systematic review](https://pubmed.ncbi.nlm.nih.gov/37065105/) describes how much of the resting curve is distal and how much it varies.
+- [Open MRI in 34 healthy adults](https://pubmed.ncbi.nlm.nih.gov/11718199/) found several combinations of local arch and rounding in forward flexion. The whole region need not change sign together.
+- [Continuous fluoroscopy of flexion and extension](https://pubmed.ncbi.nlm.nih.gov/24487626/) tracks the changing contribution of individual levels through the cycle.
+- [Lumbar and hip motion during forward bending](https://pubmed.ncbi.nlm.nih.gov/9122766/) separates early, middle and late trunk inclination. These studies do not establish Zouk choreography, dance-specific timing or safe individual limits.
+
 ## Refining the six figures · 25 December 2026
 
 [90° trails](studies/wave-orbits.jpg) · [Rau and Body roll](studies/waves-cycles.jpg) · [Snake and Tree](studies/lateral-cycles.jpg) · [Roasted both ways](studies/roasted-cycles.jpg) · [Tilt both ways](studies/tilt-cycles.jpg)
@@ -518,3 +542,76 @@ Project onto 32 horizontal directions. Allow 21 cm behind and 10 cm ahead of the
 ### Further reading and reproduction
 
 Compare [timing and excursion](https://pmc.ncbi.nlm.nih.gov/articles/PMC5639918/), [lateral bending](https://pubmed.ncbi.nlm.nih.gov/27630428/) and [pirouette preparation](https://pubmed.ncbi.nlm.nih.gov/25325768/). These studies provide mechanical context. For the app audit run `node studies/measure.mjs` from the repository root with TypeScript support. Set SAMPLE_RATE=480 to repeat at double resolution.
+
+### 25 December 2026 · Back surface versus vertebral column
+
+I held each pose fixed and changed only how the exported body follows it. The original mesh retained a waist hollow even with limb influences removed. In the standing fold, removing those influences alone changed the surface angle from −13.6° to −6.9°. The column underneath turned +5.4°.
+
+For the side projection, take the mean posterior mesh position within 45 mm of the midline and 25 mm of each rest height above the root. Subtract the direction of the 14–26 cm chord from that of the 22–34 cm chord, measured forward from vertical. Positive means rounding forward. These overlapping spans describe the region near the lower ribs, separate from L5–L1.
+
+| Pose | Previous surface | Rebuilt surface | Column |
+| --- | ---: | ---: | ---: |
+| Standing fold, 44° lumbar input, 142.2° trunk tilt | −13.59° | +5.40° | +5.36° |
+| Rau, 90° setting, phase 0.6275 | −19.25° | +0.54° | +0.89° |
+| Body roll, 90° setting, phase 0.24 | −16.70° | +1.88° | +2.20° |
+
+The measurements come from the local mesh and pose generator. The standing fold is a constructed reference pose. The tapered back profile and transverse response in `src/torso.ts` are artistic approximations. A shorter transition into the pelvis increased triangle stretch near the sacrum. The broader transition retains some hollow there. At 400 phases for each of 24 cycles, the sine and cosine projections of root travel, pelvic rotation and local joint bends were unchanged.
+
+### 25 December 2026 · External checks of the rebuilt back
+
+Three observables give different answers. Matching the local turn of the vertebral chain still leaves a shallow overall silhouette, excessive stretch near the pelvis and a discrepancy in the direction of skin sliding. The comparisons below concern a constructed standing fold. They establish no rule about a dance figure.
+
+#### Contour from photographs
+
+I manually marked 9–16 points on each visible outline, starting at the highest point over the hips and stopping behind the shoulder. I oriented each chord from hip to shoulder, normalized by chord length and intersected the outline with perpendiculars. For the model I took the outer projected triangle edges of the posterior trunk, excluding arms, and ended at the shoulder-centre plane perpendicular to the upper spine. This is the side silhouette, which can include the scapulae and clothing. It differs from the central strip in the preceding measurement.
+
+| Full fold | Chord angle below horizontal | Outward distance at halfway, % of chord |
+| --- | ---: | ---: |
+| [Yoga Journal](https://www.yogajournal.com/poses/standing-forward-bend-2/) · palms down, pale edge | 39.7° | 14.2 |
+| [Fb1](https://commons.wikimedia.org/wiki/File:Fb1.jpg) · palms down, loose top | 45.9° | 15.7 |
+| [YogaEasy](https://www.yogaeasy.com/artikel/standing-forward-bend) · close fold | 53.8° | 15.9 |
+| [Yoga Collective](https://www.theyogacollective.com/poses/standing-forward-fold-uttanasana/) · arms wrapped | 61.8° | 17.5 |
+| [Advanced Uttanasana](https://commons.wikimedia.org/wiki/File:Advanced_version_of_uttanasana.jpg) · bound arms | 50.8° | 19.9 |
+| [3Uttanasana](https://commons.wikimedia.org/wiki/File:3Uttanasana.JPG) · oblique, loose top | 39.8° | 17.2 |
+| Previous surface, 44° lumbar input | 46.5° | 7.4 |
+| Rebuilt, same pose | 46.5° | 8.9 |
+
+The median is 16.5% across six photos. Omitting any one gives 15.9–17.2%. The closest chord inclination is Fb1. Trimming the first or last traced point or both gives 13.1–15.7% there. Across all six, the lowest trimmed reading was 10.9%. Changing the model shoulder plane by ±35 mm and viewing yaw by up to 0.30 radians gave 6.7–10.3% at 44° input and 8.4–12.0% at 50°. A nearly level hip contour makes the highest point unstable. The measured chord can jump when the highest vertex switches during a continuous movement. Use these as shape checks only. Photo estimates have a single rater, uncontrolled perspective, different builds and different grips.
+
+Two half lifts gave different results, [YogaEasy](https://www.yogaeasy.com/artikel/half-standing-forward-bend) at 0.0% and [Yoga Collective](https://www.theyogacollective.com/poses/halfway-forward-fold-ardha-uttanasana) at −0.9%. At the closest chord angles the 44° model passing through a fold gave +3.6% and +2.3%. A [third half lift](https://www.yogajournal.com/poses/standing-half-forward-bend/) has a knot masking the waist. I excluded it from inference. A held half lift and a moving fold are different tasks.
+
+#### Relative motion of skin and bone
+
+[Xi et al. (2022), Table 2 and §3.1](https://pmc.ncbi.nlm.nih.gov/articles/PMC9428558/) measured six healthy women during quasi-static bending with paired radiographs. For each of 13 sites I intersected a ray with a rest triangle and tracked the same material point using barycentric coordinates. I took the five segment mid-heights as proxies for L5 through L1. L5, L3 and L1 use the midline and ±50 mm. L4 and L2 use ±25 mm. I matched a 45° change in the fitted line through five vertebral centres, then removed each vertebra's translation and rotation before subtracting its standing reference. Positive means anterior and proximal following the authors’ results text. The subtraction wording in the methods is ambiguous. The model has no explicit spinous processes, uses slightly bent knees and has different arms.
+
+| Midline | Reported forward / headward, mm | Model forward / headward, mm |
+| --- | ---: | ---: |
+| L5 | +13.4 / +14.8 | −6.3 / −20.4 |
+| L3 | +9.6 / +3.7 | −3.6 / −1.8 |
+| L1 | +4.7 / +3.4 | −3.8 / −0.8 |
+
+The forward direction disagreed at all 13 sites, including after shifting the grid −10, +10 or +30 mm and varying the fold input from 30° to 50°. The L5 midline headward discrepancy persisted. Other headward signs were placement-sensitive. [Dynamic biplane radiography in people with chronic pain](https://pubmed.ncbi.nlm.nih.gov/39368319/) also identifies substantial landmark placement errors. [Open MRI in seated postures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3489463/) found much less skin shift. The tasks and populations differ.
+
+#### Stretch and cause isolation
+
+[Gibbons et al. (2025), Table 1, Figures 1 and 4 and equations 10–14](https://pmc.ncbi.nlm.nih.gov/articles/PMC12483186/) studied 30 participants reaching toward the floor. I reconstructed 36 marker locations and 42 triangles, using mean vertical gaps of 37.4 mm from S2 to L5, 19.8 mm per step up to L1 and 20 mm per step to T11. At 51 samples from standing to full fold I took the largest Green–Lagrange principal strain in each triangle and averaged the peaks by region. This is dimensionless. A value of 1.03 corresponds to a principal length ratio of about 1.75.
+
+| Region | Published | Previous | Rebuilt | Rebuilt using model link heights |
+| --- | ---: | ---: | ---: | ---: |
+| Triangles 1–26 | 0.91 | 1.34 | 1.49 | 1.38 |
+| Triangles 27–42 | 0.47 | 0.85 | 0.77 | 0.29 |
+| Triangle 5 | 1.03 | 1.32 | 1.39 | 1.39 |
+
+The upper result changes direction with landmark spacing. The lower excess survives both placements. The rebuilt mesh peaks near L5–L4 instead of triangle 5 near S2–L5. Scaling only the thigh contributions before dual quaternion normalization isolates their role.
+
+| Fraction of thigh weight | L5 headward displacement at 45°, mm | Mean lower peak strain in full fold |
+| --- | ---: | ---: |
+| 0 | −0.9 | 0.29 |
+| ¼ | −6.7 | 0.66 |
+| ½ | −11.8 | 0.99 |
+| ¾ | −16.3 | 1.27 |
+| 1 | −20.4 | 1.49 |
+
+The current section model changes lateral width and posterior depth. It has no independent longitudinal sliding along the back. The thigh blend pulls the sacral region distally. A future model needs to separate attachment to the pelvis, tangential tissue travel and change of thickness. Check those against the marker and strain fields independently of the visible outline. These observations do not identify a unique deformation law.
+
+[Open the interactive study](studies/Compare.html) locally to compare traces, vary landmark placement and inspect the strain map. The original photos load from the linked publishers. The numerical snapshot works offline.

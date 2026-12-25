@@ -1,10 +1,11 @@
+import { makeTorso } from './torso.ts'
+import { bindColumn } from './column.ts'
 import { Matrix4, Quaternion, Vector3 as V } from 'three'
-import { basis, hands, joint, link, restRoot, restSpine } from './rig.ts'
+import { basis, hands, joint } from './rig.ts'
 import type { Pose } from './model'
 
-// Slots 0–16 follow the spine, 17 follows the head. Each side then
-// has one clavicle, three arm and four leg segments including the toes.
-const head = restSpine.length
+// Spine slots follow the physical endpoints of the vertebrae.
+const head = bindColumn.length
 const stride = 8
 const influences = 5 // each trunk influence may straddle two links
 
@@ -55,11 +56,15 @@ export function makeSkin(data: ArrayBuffer) {
       if (!w) continue
       total += w
       if (id === 0) {
-        const level = Math.min(16, Math.max(0, (rest[3 * i + 1]! - restRoot.y) / link))
-        const j = Math.floor(level),
-          u = level - j
-        ids[at] = j
-        weights[at++] = w * (1 - u)
+        const height = rest[3 * i + 1]!
+        let j = 0
+        while (j < head - 2 && bindColumn[j + 1]!.y < height) j++
+        const u = Math.max(0, Math.min(1, (height - bindColumn[j]!.y) /
+          (bindColumn[j + 1]!.y - bindColumn[j]!.y)))
+        if (u < 1) {
+          ids[at] = j
+          weights[at++] = w * (1 - u)
+        }
         if (u > 0) {
           ids[at] = j + 1
           weights[at++] = w * u
@@ -71,6 +76,7 @@ export function makeSkin(data: ArrayBuffer) {
     }
     for (let j = start; j < at; j++) weights[j] = weights[j]! / total
   }
+  const deform = makeTorso(rest, ids, weights, influences)
   const indices = new Uint16Array(data, offset)
   const transforms = Array.from({ length: head + 1 + 2 * stride }, () => new Matrix4())
   const rotations = transforms.map(() => new Quaternion())
@@ -82,10 +88,9 @@ export function makeSkin(data: ArrayBuffer) {
     duals[i]!.set(t.x / 2, t.y / 2, t.z / 2, 0).multiply(q)
   }
   function skin(p: Pose) {
-    for (const [j, bind] of restSpine.entries()) {
-      const q = p.frames[j]!.clone()
-      if (j > 0) q.slerp(p.frames[j + 1] ?? p.neck, 0.5)
-      bone(j, bind, p.spine[j]!, q)
+    for (const [j, bind] of bindColumn.entries()) {
+      const q = j === 0 ? p.frames[0]! : p.rotations[j - 1]!.clone().slerp(p.rotations[j] ?? p.neck, 0.5)
+      bone(j, bind, p.column[j]!, q)
     }
     bone(head, joint('Head'), p.spine[16]!, p.neck)
     for (const [i, b] of sides.entries()) {
@@ -107,6 +112,7 @@ export function makeSkin(data: ArrayBuffer) {
 
     // Dual quaternion skinning (Kavan et al.). Each point receives a
     // rigid motion. Opposite quaternion signs represent the same pose.
+    const surface = deform(rotations)
     const real = new Quaternion(),
       dual = new Quaternion(),
       point = new V()
@@ -124,7 +130,7 @@ export function makeSkin(data: ArrayBuffer) {
         dual.set(dual.x + d.x * w, dual.y + d.y * w, dual.z + d.z * w, dual.w + d.w * w)
       }
       const factor = 2 / real.length()
-      point.fromArray(rest, 3 * i).applyQuaternion(real.normalize())
+      point.fromArray(surface, 3 * i).applyQuaternion(real.normalize())
       dual.multiply(real.conjugate())
       positions[3 * i] = point.x + factor * dual.x
       // The sole compresses against the floor when the heel lifts.
